@@ -489,6 +489,12 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
 .online-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .online-actions .btn{flex:1 1 150px}
 .online-sync{font-size:12.5px!important;margin-top:10px!important}
+.online-privacy{font-size:12px!important;line-height:1.55!important;margin-top:10px!important;color:#57534E}
+.online-danger{margin-top:14px;border:2px solid #FECACA;background:#FFF7F7;border-radius:14px;padding:12px}
+.online-danger h4{margin:0 0 6px;color:#991B1B;font-size:14px}
+.online-danger p{font-size:12.5px!important;line-height:1.55!important;margin:0 0 10px!important}
+.online-danger .btn{width:100%;min-height:48px}
+.online-danger .btn:disabled{opacity:.45;cursor:not-allowed}
 .online-lb{margin-top:8px}
 .online-divider{display:flex;align-items:center;gap:10px;color:#78716C;font-weight:900;font-size:12px;margin:16px 0 4px}
 .online-divider:before,.online-divider:after{content:"";height:2px;background:#E7E5E4;flex:1}
@@ -885,6 +891,12 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
           <button class="btn btn-white" data-online-btn onclick="onlineRefreshLeaderboard()">🔄 Leaderboard Online</button>
         </div>
         <p class="online-sync" id="onlineSyncStatus">Cloud save manual: belum ada sinkronisasi di sesi ini.</p>
+        <p class="online-privacy">🔒 Privasi: email dan password online <b>tidak ditampilkan ke publik</b>. Leaderboard hanya menampilkan username dan statistik permainan. Cloud save bersifat privat dan hanya bisa diakses akun online milikmu.</p>
+        <div class="online-danger">
+          <h4>⚠️ Zona Bahaya</h4>
+          <p>Hapus profil online, cloud save, statistik leaderboard, dan riwayat impor Kode Simpan milik akun online ini. Progres lokal di HP ini dan akun email/Auth <b>tidak</b> ikut terhapus.</p>
+          <button class="btn btn-red" data-online-btn id="btnOnlineDeleteData" onclick="onlineDeleteData()" disabled>🗑️ Hapus Data Online</button>
+        </div>
         <h3 style="margin-top:16px">🏆 Leaderboard Online</h3>
         <p>Trofi dari akun permanen. Tamu online bisa cloud-save, tetapi harus upgrade ke email sebelum mengirim statistik.</p>
         <div class="online-lb" id="onlineLeaderboard"><div class="lb-row"><span>Memuat leaderboard…</span><b>🏆</b></div></div>
@@ -4981,9 +4993,10 @@ function onlineFormatTime(v){
 function onlineRender(){
   var st=onlineEl("onlineStatus"); if(!st)return;
   var user=onlineState.user, profile=onlineState.profile;
-  var upgrade=onlineEl("btnOnlineUpgrade"), logout=onlineEl("btnOnlineLogout");
+  var upgrade=onlineEl("btnOnlineUpgrade"), logout=onlineEl("btnOnlineLogout"), del=onlineEl("btnOnlineDeleteData");
   if(upgrade)upgrade.disabled=onlineState.busy||!onlineIsAnonymous(user);
   if(logout)logout.disabled=onlineState.busy||!user;
+  if(del)del.disabled=onlineState.busy||!user;
   if(!user){
     st.innerHTML="Belum masuk online. Pilih <b>Tamu Online</b> untuk cloud-save cepat, atau daftar/masuk memakai email agar bisa pindah HP.";
     return;
@@ -5024,6 +5037,27 @@ function onlineErrorMessage(data,status){
     return data.msg||data.message||data.error_description||data.error||data.hint||("Permintaan online gagal ("+status+").");
   }
   return "Permintaan online gagal ("+status+").";
+}
+function onlineFriendlyError(e){
+  var raw=String(e&&e.message?e.message:e||"");
+  var status=e&&e.status?Number(e.status):0;
+  var wait=raw.match(/Tunggu sekitar\s+(\d+)\s+detik/i);
+  var waitText=wait?(" Tunggu sekitar "+wait[1]+" detik lalu coba lagi."):" Tunggu sebentar lalu coba lagi.";
+  if(/save_revision_conflict/i.test(raw))return "Cloud save berubah di perangkat lain, jadi progres lokal tidak menimpa cloud. Tekan Muat dari Cloud untuk melihat versi terbaru, atau Simpan ke Cloud lagi bila memang ingin memakai progres perangkat ini.";
+  if(/rate_limited_save/i.test(raw))return "Terlalu sering menyimpan ke cloud."+waitText+" Progres lokal tetap aman.";
+  if(/rate_limited_import/i.test(raw))return "Terlalu sering mengimpor Kode Simpan ke cloud."+waitText+" Cloud tidak diubah.";
+  if(/rate_limited_stats/i.test(raw))return "Terlalu sering mengirim statistik leaderboard."+waitText;
+  if(/rate_limited_delete_online_data/i.test(raw))return "Terlalu sering meminta hapus data online."+waitText+" Data online belum dihapus pada percobaan ini.";
+  if(/rate_limited|too many requests|over_request_rate_limit/i.test(raw)||status===429)return "Permintaan online terlalu sering."+waitText+" Game lokal tetap bisa dimainkan.";
+  if(/username_reserved/i.test(raw))return "Username itu dicadangkan untuk tim Desa Kakang dan tidak boleh dipakai pemain. Pilih username online lain, lalu tekan Simpan Profil Online.";
+  if(/duplicate|unique|profiles_username|username.*(sudah|already|taken|exists)/i.test(raw))return "Username online itu sudah dipakai pemain lain. Ganti username, lalu tekan Simpan Profil Online.";
+  if(/anonymous_stats_not_allowed/i.test(raw))return "Tamu Online belum bisa mengirim statistik leaderboard. Upgrade ke email dulu ya; cloud save tamu tetap bisa dipakai.";
+  if(/delete_confirmation_required/i.test(raw))return "Konfirmasi belum tepat. Ketik persis HAPUS DATA ONLINE untuk melanjutkan penghapusan data online.";
+  if(/not_authenticated|jwt expired|invalid jwt|session.*(expired|not found)|refresh token.*(invalid|expired|not found)|auth session missing/i.test(raw)||status===401)return "Sesi online sudah kedaluwarsa atau tidak valid. Masuk online lagi untuk memakai cloud save; progres lokal tetap aman.";
+  if(/stats_jump_too_large/i.test(raw))return "Perubahan statistik terlalu besar untuk satu kali kirim, jadi leaderboard tidak diubah. Main seperti biasa lalu kirim statistik lagi nanti.";
+  if(/stats_decrease_not_allowed/i.test(raw))return "Total menang/kalah tidak boleh turun, jadi statistik leaderboard tidak diubah.";
+  if(/invalid_player_stats|invalid_league/i.test(raw))return "Statistik yang dikirim tidak valid, jadi leaderboard tidak diubah.";
+  return raw||"Permintaan online gagal. Game lokal tetap bisa dimainkan.";
 }
 async function onlineFetch(path,options){
   options=options||{};
@@ -5132,7 +5166,8 @@ async function onlineEnsureProfile(manual){
     }
     onlineState.profile=rows&&rows.length?rows[0]:payload;
   }catch(e){
-    if(e.status===409||/duplicate|unique/i.test(e.message)){
+    if(/username_reserved/i.test(e.message||""))throw new Error(onlineFriendlyError(e));
+    if(e.status===409||/duplicate|unique/i.test(e.message||"")){
       throw new Error("Username @"+username+" sudah dipakai pemain lain. Ganti username online lalu tekan Simpan Profil Online.");
     }
     throw e;
@@ -5174,7 +5209,7 @@ async function onlineAfterLogin(options){
   try{
     await onlineEnsureProfile(false);
   }catch(e){
-    onlineMsg(e.message,"err");
+    onlineMsg(onlineFriendlyError(e),"err");
   }
   var row=null;
   try{row=await onlineFetchCloudRow()}catch(e){onlineMsg(e.message,"err")}
@@ -5204,7 +5239,7 @@ async function onlineRun(action){
   if(onlineState.busy)return;
   onlineSetBusy(true);
   try{await action()}
-  catch(e){onlineMsg(e&&e.message?e.message:String(e),"err")}
+  catch(e){onlineMsg(onlineFriendlyError(e),"err")}
   finally{onlineSetBusy(false)}
 }
 function openOnlineAccount(){
@@ -5431,6 +5466,32 @@ async function onlineLoadLeaderboard(manual){
     if(manual)throw e;
   }
 }
+function onlineDeleteData(){
+  onlineRun(async function(){
+    if(!onlineState.user)throw new Error("Masuk online dulu ya. Tombol Hapus Data Online hanya aktif setelah kamu masuk online.");
+    var first=window.confirm("Hapus data online akun ini?\n\nYang dihapus permanen dari cloud:\n• Profil online\n• Cloud save\n• Statistik leaderboard\n• Riwayat impor Kode Simpan\n\nYang TIDAK dihapus:\n• Progres lokal di HP/browser ini\n• Akun email/Auth dan password online\n\nLanjut ke konfirmasi terakhir?");
+    if(!first){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");return}
+    var typed=window.prompt("Konfirmasi terakhir: ketik persis HAPUS DATA ONLINE untuk menghapus data online akun ini. Progres lokal dan akun email/Auth tidak ikut terhapus.");
+    if(typed===null){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");return}
+    if(typed!=="HAPUS DATA ONLINE"){
+      onlineMsg("Konfirmasi belum tepat, jadi data online tidak dihapus. Ketik persis HAPUS DATA ONLINE bila memang ingin melanjutkan.","err");
+      return;
+    }
+    var rows=await onlineFetch("/rest/v1/rpc/delete_my_online_data",{
+      method:"POST",
+      body:{p_confirmation:"HAPUS DATA ONLINE"}
+    });
+    var row=Array.isArray(rows)?(rows.length?rows[0]:null):rows;
+    onlineState.profile=null;
+    onlineState.revision=null;
+    onlineState.cloudUpdatedAt=null;
+    try{if(onlineState.user)localStorage.removeItem("desakakang_cloud_revision_"+onlineState.user.id)}catch(e){}
+    onlineSyncMsg("Data online sudah dihapus. Belum ada cloud save untuk akun ini; tekan Simpan ke Cloud bila ingin membuat data online baru.");
+    onlineMsg("Data online berhasil dihapus"+(row&&row.profiles_deleted!=null?" (profil, cloud save, statistik, dan riwayat impor sudah dibersihkan)":"")+". Progres lokal dan akun email/Auth tetap aman.","ok");
+    onlineRender();
+    onlineLoadLeaderboard(false).catch(function(){});
+  });
+}
 function onlineRefreshLeaderboard(){
   onlineRun(async function(){await onlineLoadLeaderboard(true)});
 }
@@ -5446,7 +5507,7 @@ async function onlineInit(){
     }catch(e){
       onlineStoreSession(null);
       onlineState.profile=null; onlineState.revision=null;
-      onlineMsg("Sesi online lama tidak bisa dipulihkan ("+e.message+"). Masuk online lagi bila ingin cloud-save; progres lokal tetap aman.","err");
+      onlineMsg("Sesi online lama tidak bisa dipulihkan. "+onlineFriendlyError(e),"err");
     }
   }
   onlineState.ready=true;
