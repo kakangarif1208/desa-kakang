@@ -848,7 +848,7 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
         <p id="accountStatus">Kamu bermain sebagai <b>Tamu</b> — progres tamu tidak terikat ke akun mana pun. Masuk dengan akun pemainmu supaya desamu tersimpan atas namamu sendiri.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn btn-green" style="flex:1" id="btnSaveAccount" onclick="saveAccountNow()">💾 Simpan ke Akun</button>
-          <button class="btn btn-white" style="flex:1" id="btnLogout" onclick="doLogout()">🚪 Keluar</button>
+          <button class="btn btn-white" style="flex:1" id="btnLogout" onclick="doLogout()">🚪 Keluar ke Login</button>
         </div>
         <p style="margin-top:8px;font-size:12px">Selama masuk, progres juga tersimpan otomatis ke akun lokalmu tiap beberapa detik. Untuk pindah HP, gunakan Akun Online (Supabase) di kartu berikutnya.</p>
       </div>
@@ -4604,17 +4604,25 @@ function playAsGuest(){
   if(window.AudioSys) AudioSys.play("pop");
 }
 function doLogout(){
-  if(!authCurrent){ $("authOverlay").classList.add("open"); return; }
-  authSaveNow(false);
-  var name=authCurrent.name;
+  var name=authCurrent?authCurrent.name:null;
+  /* Tampilkan gerbang login seketika, sebelum proses simpan/reset yang berat. */
+  var overlay=$("authOverlay");
+  if(overlay){ overlay.classList.add("open"); overlay.scrollTop=0; }
+  var continueBox=$("authContinueBox"); if(continueBox) continueBox.style.display="none";
+  ["loginPin","regPin","regPin2"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
+  authTab("login");
+  try{ window.scrollTo(0,0); }catch(e){}
+  try{
+    if(authCurrent) authSaveNow(false);
+  }catch(e){}
   authCurrent=null;
   try{ localStorage.removeItem(AUTH_SES); }catch(e){}
   document.querySelectorAll(".sheet.open").forEach(function(s){ s.classList.remove("open"); });
   var bo=$("battleOverlay"); if(bo) bo.classList.remove("open");
-  authApply(null);
-  authRefreshUI();
-  $("authOverlay").classList.add("open");
-  toast("🚪 Sampai jumpa, "+name+"! Progresmu tersimpan di akunmu.");
+  try{ authApply(null); }catch(e){}
+  try{ authRefreshUI(); }catch(e){}
+  if(overlay) overlay.classList.add("open");
+  toast(name?("🚪 Sampai jumpa, "+name+"! Kamu sudah keluar ke layar login."):("🚪 Kamu sudah keluar ke layar login."));
 }
 function saveAccountNow(){
   if(!authCurrent){ toast("👀 Tamu tidak punya akun — masuk atau daftar dulu lewat tombol 👤 di atas ya."); $("authOverlay").classList.add("open"); return; }
@@ -4639,7 +4647,7 @@ function authRefreshUI(){
     if(name) as.innerHTML="Masuk sebagai <b>"+name+"</b> • Desa Level "+S.level+" • 🏆 "+fmt(S.trophies)+" trofi. Desa &amp; progres di halaman ini adalah milik akunmu — pemain lain yang masuk dengan akun berbeda akan melihat desanya sendiri.";
     else as.innerHTML="Kamu bermain sebagai <b>Tamu</b> — progres tamu tidak terikat ke akun mana pun. Masuk dengan akun pemainmu supaya desamu tersimpan atas namamu sendiri.";
   }
-  var bl=$("btnLogout"); if(bl) bl.textContent=name?"🚪 Keluar":"🔑 Masuk / Daftar";
+  var bl=$("btnLogout"); if(bl) bl.textContent=name?"🚪 Keluar ke Login":"🔑 Masuk / Daftar";
   var bs=$("btnSaveAccount"); if(bs) bs.disabled=!name;
   if(typeof renderMeta==="function") renderMeta();
 }
