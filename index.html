@@ -472,6 +472,26 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
 .card{border-color:#D8C98F}
 .card h3{color:#2A1B54}
 .btn-gold{background:linear-gradient(180deg,#FFD700,#FFB800);box-shadow:0 4px 0 #92400E,0 0 12px rgba(255,184,0,.35)}
+
+/* ===== AKUN ONLINE SUPABASE ===== */
+.online-card{border-color:#99F6E4;background:linear-gradient(180deg,#F0FDF9,#FFFDF5)}
+.online-card h3{color:#065F46}
+.online-status{background:#ECFDF5;border:2px solid #A7F3D0;color:#065F46;border-radius:12px;padding:10px 11px;font-weight:800;font-size:13px;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+.online-msg{display:none;border-radius:12px;padding:9px 11px;font-weight:800;font-size:13px;line-height:1.45;margin-top:10px;overflow-wrap:anywhere}
+.online-msg.show{display:block}
+.online-msg.ok{background:#DCFCE7;border:2px solid #86EFAC;color:#166534}
+.online-msg.err{background:#FEE2E2;border:2px solid #FCA5A5;color:#991B1B}
+.online-msg.info{background:#EFF6FF;border:2px solid #93C5FD;color:#1E40AF}
+.online-field{text-align:left;margin-top:10px}
+.online-field label{display:block;font-weight:900;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#78716C;margin-bottom:4px}
+.online-field input{width:100%;border:2px solid #D1FAE5;border-radius:12px;padding:12px;font-family:inherit;font-weight:800;font-size:15px;background:#fff;color:#1A2E05;min-height:48px}
+.online-field input:focus{outline:none;border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.22)}
+.online-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.online-actions .btn{flex:1 1 150px}
+.online-sync{font-size:12.5px!important;margin-top:10px!important}
+.online-lb{margin-top:8px}
+.online-divider{display:flex;align-items:center;gap:10px;color:#78716C;font-weight:900;font-size:12px;margin:16px 0 4px}
+.online-divider:before,.online-divider:after{content:"";height:2px;background:#E7E5E4;flex:1}
 </style>
 </head>
 <body>
@@ -824,12 +844,55 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
           <button class="btn btn-green" style="flex:1" id="btnSaveAccount" onclick="saveAccountNow()">💾 Simpan ke Akun</button>
           <button class="btn btn-white" style="flex:1" id="btnLogout" onclick="doLogout()">🚪 Keluar</button>
         </div>
-        <p style="margin-top:8px;font-size:12px">Selama masuk, progres juga tersimpan otomatis ke akunmu tiap beberapa detik. Akun tersimpan lokal di perangkat ini — login online (Supabase) menyusul di versi server.</p>
+        <p style="margin-top:8px;font-size:12px">Selama masuk, progres juga tersimpan otomatis ke akun lokalmu tiap beberapa detik. Untuk pindah HP, gunakan Akun Online (Supabase) di kartu berikutnya.</p>
+      </div>
+
+
+      <div class="card online-card" id="onlineCard">
+        <h3>🌐 Akun Online (Supabase)</h3>
+        <p>Cloud save antar-perangkat. Akun lokal nama+PIN dan Main sebagai Tamu lokal tetap bisa dipakai; PIN lokal <b>bukan</b> password online.</p>
+        <div class="online-status" id="onlineStatus">Memeriksa sesi online…</div>
+        <div class="online-msg" id="onlineMsg" role="status" aria-live="polite"></div>
+        <div class="online-field">
+          <label for="onlineUsername">Username Online (unik, 3–20 karakter)</label>
+          <input id="onlineUsername" type="text" autocomplete="username" maxlength="20" placeholder="cth: KakangArif">
+        </div>
+        <div class="online-field">
+          <label for="onlineEmail">Email Akun Online</label>
+          <input id="onlineEmail" type="email" autocomplete="email" placeholder="nama@email.com">
+        </div>
+        <div class="online-field">
+          <label for="onlinePassword">Password Online</label>
+          <input id="onlinePassword" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter">
+        </div>
+        <div class="online-actions">
+          <button class="btn btn-blue" data-online-btn onclick="onlineGuestLogin()">👀 Tamu Online</button>
+          <button class="btn btn-green" data-online-btn onclick="onlineEmailSignUp()">📝 Daftar Email</button>
+          <button class="btn btn-gold" data-online-btn onclick="onlineEmailSignIn()">🔑 Masuk Email</button>
+        </div>
+        <div class="online-actions">
+          <button class="btn btn-white" data-online-btn onclick="onlineSaveProfile()">👤 Simpan Profil Online</button>
+          <button class="btn btn-white" data-online-btn id="btnOnlineUpgrade" onclick="onlineUpgradeGuest()">⬆️ Upgrade Tamu ke Email</button>
+          <button class="btn btn-white" data-online-btn id="btnOnlineLogout" onclick="onlineLogout()">🚪 Keluar Online</button>
+        </div>
+        <div class="online-actions">
+          <button class="btn btn-green" data-online-btn onclick="onlineSaveCloud()">☁️ Simpan ke Cloud</button>
+          <button class="btn btn-blue" data-online-btn onclick="onlineLoadCloud(true)">☁️ Muat dari Cloud</button>
+        </div>
+        <div class="online-actions">
+          <button class="btn btn-white" data-online-btn onclick="onlineImportSaveCode()">📥 Impor Kode Simpan ke Cloud</button>
+          <button class="btn btn-white" data-online-btn onclick="onlineSendStats()">🏆 Kirim Statistik</button>
+          <button class="btn btn-white" data-online-btn onclick="onlineRefreshLeaderboard()">🔄 Leaderboard Online</button>
+        </div>
+        <p class="online-sync" id="onlineSyncStatus">Cloud save manual: belum ada sinkronisasi di sesi ini.</p>
+        <h3 style="margin-top:16px">🏆 Leaderboard Online</h3>
+        <p>Trofi dari akun permanen. Tamu online bisa cloud-save, tetapi harus upgrade ke email sebelum mengirim statistik.</p>
+        <div class="online-lb" id="onlineLeaderboard"><div class="lb-row"><span>Memuat leaderboard…</span><b>🏆</b></div></div>
       </div>
 
       <div class="card">
         <h3>💾 Simpan Progres &amp; Liga Trofi</h3>
-        <p>Ekspor progres desamu jadi <b>kode simpan</b> — tempel kodenya kapan pun untuk memuat desa ini lagi persis seperti sekarang. Akun online &amp; server (Supabase) menyusul di versi server nanti.</p>
+        <p>Ekspor progres desamu jadi <b>kode simpan</b> — tempel kodenya kapan pun untuk memuat desa ini lagi persis seperti sekarang. Akun online &amp; cloud save tersedia di kartu Akun Online (Supabase) di atas.</p>
         <textarea id="saveCode" rows="3" placeholder="Kode simpan muncul di sini — atau tempel kode simpananmu lalu tekan Muat Kode…" style="margin-top:8px"></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button class="btn btn-green" style="flex:1" onclick="exportSave()">💾 Ekspor Kode</button>
@@ -1060,8 +1123,10 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
       <div class="auth-err" id="regErr"></div>
       <button class="btn btn-gold" style="width:100%;margin-top:14px" onclick="doRegister()">📝 Buat Akun &amp; Main</button>
     </div>
-    <button class="btn btn-white" style="width:100%;margin-top:10px" onclick="playAsGuest()">👀 Main sebagai Tamu</button>
-    <div class="auth-note">🔒 Akun &amp; progres tersimpan <b>lokal di perangkat ini</b>, jadi tetap bisa dimainkan offline — tapi belum bisa pindah HP. Jangan pakai PIN yang sama dengan akun pentingmu ya. Login online antar-perangkat pakai Supabase menyusul di versi server.</div>
+    <button class="btn btn-white" style="width:100%;margin-top:10px" onclick="playAsGuest()">👀 Main sebagai Tamu Lokal</button>
+    <div class="online-divider">ATAU ONLINE</div>
+    <button class="btn btn-blue" style="width:100%" onclick="openOnlineAccount()">🌐 Akun Online / Cloud Save</button>
+    <div class="auth-note">🔒 Akun nama+PIN di atas tersimpan <b>lokal di perangkat ini</b> dan tetap bisa dimainkan offline. Untuk pindah HP, pakai Akun Online (Supabase). Jangan pakai PIN lokal yang sama dengan akun pentingmu ya.</div>
   </div>
 </div>
 
@@ -4877,5 +4942,520 @@ if('IntersectionObserver' in window){
 else if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ setTimeout(startTactical3D,400); }); }
 else{ setTimeout(startTactical3D,400); }
 </script>
+
+<script>
+/* ============ AKUN ONLINE SUPABASE (REST/Auth API) ============
+   Hanya Project URL + publishable key publik yang dipakai di browser.
+   Mode lokal nama+PIN, tamu lokal, dan Kode Simpan tetap menjadi fallback.
+   Password online tidak pernah disimpan; sesi Supabase disimpan agar pemain
+   tidak perlu login setiap membuka game. */
+var SUPABASE_URL="https://azgvamluasvdfumrhdhe.supabase.co";
+var SUPABASE_PUBLISHABLE_KEY="sb_publishable_Iv0NBFxGYeuK4_M98FxciA_eZQkmXra";
+var ONLINE_SESSION_KEY="desakakang_supabase_session_v1";
+var onlineState={session:null,user:null,profile:null,revision:null,cloudUpdatedAt:null,busy:false,ready:false};
+
+function onlineEl(id){return document.getElementById(id)}
+function onlineEscape(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function onlineIsAnonymous(user){
+  user=user||onlineState.user;
+  return !!(user&&(user.is_anonymous||(user.app_metadata&&user.app_metadata.provider==="anonymous")||!user.email));
+}
+function onlineSetBusy(busy){
+  onlineState.busy=!!busy;
+  document.querySelectorAll("[data-online-btn]").forEach(function(b){b.disabled=!!busy});
+  if(!busy)onlineRender();
+}
+function onlineMsg(text,type){
+  var el=onlineEl("onlineMsg"); if(!el)return;
+  el.textContent=text||"";
+  el.className="online-msg"+(text?(" show "+(type||"info")):"");
+}
+function onlineSyncMsg(text){
+  var el=onlineEl("onlineSyncStatus"); if(el)el.textContent=text;
+}
+function onlineFormatTime(v){
+  if(!v)return "belum diketahui";
+  var d=new Date(v); if(isNaN(d.getTime()))return String(v);
+  return d.toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function onlineRender(){
+  var st=onlineEl("onlineStatus"); if(!st)return;
+  var user=onlineState.user, profile=onlineState.profile;
+  var upgrade=onlineEl("btnOnlineUpgrade"), logout=onlineEl("btnOnlineLogout");
+  if(upgrade)upgrade.disabled=onlineState.busy||!onlineIsAnonymous(user);
+  if(logout)logout.disabled=onlineState.busy||!user;
+  if(!user){
+    st.innerHTML="Belum masuk online. Pilih <b>Tamu Online</b> untuk cloud-save cepat, atau daftar/masuk memakai email agar bisa pindah HP.";
+    return;
+  }
+  var who=profile&&profile.username?("@"+onlineEscape(profile.username)):(user.email?onlineEscape(user.email):"Tamu Online");
+  if(onlineIsAnonymous(user)){
+    st.innerHTML="Masuk sebagai <b>Tamu Online</b> "+who+". Cloud save aktif di sesi ini; upgrade ke email supaya progres tidak hilang saat ganti HP/browser.";
+  }else{
+    st.innerHTML="Masuk online sebagai <b>"+who+"</b>"+(user.email?(" • "+onlineEscape(user.email)):"")+". Cloud save dan leaderboard permanen tersedia.";
+  }
+  if(profile&&onlineEl("onlineUsername")&&document.activeElement!==onlineEl("onlineUsername")){
+    onlineEl("onlineUsername").value=profile.username||"";
+  }
+  if(user.email&&onlineEl("onlineEmail")&&document.activeElement!==onlineEl("onlineEmail")){
+    onlineEl("onlineEmail").value=user.email;
+  }
+}
+function onlineStoreSession(session){
+  onlineState.session=session||null;
+  onlineState.user=session&&session.user?session.user:null;
+  try{
+    if(session)localStorage.setItem(ONLINE_SESSION_KEY,JSON.stringify(session));
+    else localStorage.removeItem(ONLINE_SESSION_KEY);
+  }catch(e){}
+  onlineRender();
+}
+function onlineLoadStoredSession(){
+  try{
+    var raw=localStorage.getItem(ONLINE_SESSION_KEY);
+    if(!raw)return null;
+    var session=JSON.parse(raw);
+    if(session&&session.access_token&&session.refresh_token)return session;
+  }catch(e){}
+  return null;
+}
+function onlineErrorMessage(data,status){
+  if(data&&typeof data==="object"){
+    return data.msg||data.message||data.error_description||data.error||data.hint||("Permintaan online gagal ("+status+").");
+  }
+  return "Permintaan online gagal ("+status+").";
+}
+async function onlineFetch(path,options){
+  options=options||{};
+  var controller=typeof AbortController!=="undefined"?new AbortController():null;
+  var timer=controller?setTimeout(function(){controller.abort()},20000):null;
+  var headers={"apikey":SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"};
+  var token=options.anonymous?SUPABASE_PUBLISHABLE_KEY:(onlineState.session&&onlineState.session.access_token);
+  if(token)headers["Authorization"]="Bearer "+token;
+  if(options.headers)Object.keys(options.headers).forEach(function(k){headers[k]=options.headers[k]});
+  try{
+    var res=await fetch(SUPABASE_URL+path,{
+      method:options.method||"GET",
+      headers:headers,
+      body:options.body===undefined?undefined:JSON.stringify(options.body),
+      signal:controller?controller.signal:undefined
+    });
+    var text=await res.text(), data=null;
+    if(text){try{data=JSON.parse(text)}catch(e){data=text}}
+    if(!res.ok){
+      var err=new Error(onlineErrorMessage(data,res.status));
+      err.status=res.status; err.data=data; throw err;
+    }
+    return data;
+  }catch(e){
+    if(e&&e.name==="AbortError")throw new Error("Koneksi ke Supabase terlalu lama. Game lokal tetap bisa dimainkan; coba lagi saat jaringan stabil.");
+    if(e instanceof TypeError)throw new Error("Tidak bisa terhubung ke Supabase. Periksa internet; game lokal tetap bisa dimainkan.");
+    throw e;
+  }finally{
+    if(timer)clearTimeout(timer);
+  }
+}
+async function onlineRefreshSession(){
+  var session=onlineState.session;
+  if(!session||!session.refresh_token)return false;
+  var data=await onlineFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:session.refresh_token},anonymous:true});
+  if(data&&data.access_token){onlineStoreSession(data);return true}
+  return false;
+}
+async function onlineEnsureFreshSession(){
+  var session=onlineState.session;
+  if(!session)return false;
+  var expiresAt=session.expires_at?Number(session.expires_at)*1000:0;
+  if(expiresAt&&expiresAt<Date.now()+60000)return onlineRefreshSession();
+  return true;
+}
+async function onlineGetUser(){
+  await onlineEnsureFreshSession();
+  var user=await onlineFetch("/auth/v1/user");
+  onlineState.user=user;
+  if(onlineState.session)onlineState.session.user=user;
+  onlineRender();
+  return user;
+}
+function onlineSuggestUsername(){
+  var raw="";
+  if(authCurrent&&authCurrent.name)raw=authCurrent.name;
+  else if(onlineState.user&&onlineState.user.email)raw=onlineState.user.email.split("@")[0];
+  else raw="PemainDesa";
+  var name=String(raw).replace(/\s+/g,"_").replace(/[^A-Za-z0-9_.-]/g,"").replace(/^[._-]+|[._-]+$/g,"");
+  if(name.length<3)name=(name||"Pemain")+"_Desa";
+  name=name.slice(0,20).replace(/[._-]+$/g,"");
+  if(name.length<3)name="PemainDesa";
+  return name;
+}
+function onlineValidUsername(name){
+  return /^[A-Za-z0-9][A-Za-z0-9_.-]{1,18}[A-Za-z0-9]$/.test(name);
+}
+async function onlineFetchProfile(){
+  if(!onlineState.user)return null;
+  var rows=await onlineFetch("/rest/v1/profiles?select=id,username,display_name,avatar_id,frame_id,hero_id,created_at,updated_at&id=eq."+encodeURIComponent(onlineState.user.id)+"&limit=1");
+  onlineState.profile=rows&&rows.length?rows[0]:null;
+  onlineRender();
+  return onlineState.profile;
+}
+async function onlineEnsureProfile(manual){
+  if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+  var existing=onlineState.profile||await onlineFetchProfile();
+  var input=onlineEl("onlineUsername");
+  var username=input?input.value.trim():"";
+  if(!username)username=existing&&existing.username?existing.username:onlineSuggestUsername();
+  if(input)input.value=username;
+  if(!onlineValidUsername(username)){
+    throw new Error("Username online harus 3–20 karakter, mulai/akhir huruf atau angka, dan hanya boleh berisi huruf, angka, titik, garis bawah, atau strip.");
+  }
+  var payload={
+    id:onlineState.user.id,
+    username:username,
+    display_name:(authCurrent&&authCurrent.name)||username,
+    avatar_id:S.avatar||null,
+    frame_id:S.frame||null,
+    hero_id:S.hero||null
+  };
+  try{
+    var rows;
+    if(existing){
+      var patch={username:payload.username,display_name:payload.display_name,avatar_id:payload.avatar_id,frame_id:payload.frame_id,hero_id:payload.hero_id};
+      rows=await onlineFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(onlineState.user.id),{
+        method:"PATCH",body:patch,
+        headers:{"Prefer":"return=representation"}
+      });
+    }else{
+      rows=await onlineFetch("/rest/v1/profiles",{
+        method:"POST",body:payload,
+        headers:{"Prefer":"return=representation"}
+      });
+    }
+    onlineState.profile=rows&&rows.length?rows[0]:payload;
+  }catch(e){
+    if(e.status===409||/duplicate|unique/i.test(e.message)){
+      throw new Error("Username @"+username+" sudah dipakai pemain lain. Ganti username online lalu tekan Simpan Profil Online.");
+    }
+    throw e;
+  }
+  onlineRender();
+  if(manual)onlineMsg("Profil online @"+onlineState.profile.username+" tersimpan.","ok");
+  return onlineState.profile;
+}
+async function onlineFetchCloudRow(){
+  if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+  var rows=await onlineFetch("/rest/v1/player_saves?select=user_id,save_version,save_data,revision,client_updated_at,server_updated_at&user_id=eq."+encodeURIComponent(onlineState.user.id)+"&limit=1");
+  return rows&&rows.length?rows[0]:null;
+}
+function onlineRememberRevision(revision){
+  onlineState.revision=revision==null?null:Number(revision);
+  if(onlineState.user){
+    try{localStorage.setItem("desakakang_cloud_revision_"+onlineState.user.id,String(onlineState.revision))}catch(e){}
+  }
+}
+function onlineKnownRevision(){
+  if(onlineState.revision!=null)return onlineState.revision;
+  if(!onlineState.user)return null;
+  try{
+    var v=localStorage.getItem("desakakang_cloud_revision_"+onlineState.user.id);
+    return v==null?null:Number(v);
+  }catch(e){return null}
+}
+function onlineApplyCloudData(data){
+  if(!data||typeof data!=="object"||!Array.isArray(data.buildings)||!data.troops){
+    throw new Error("Data cloud save tidak valid, progres lokal tidak diubah.");
+  }
+  authApply(data);
+  if(authCurrent)authSaveNow(false);
+  authRefreshUI();
+}
+async function onlineAfterLogin(options){
+  options=options||{};
+  await onlineGetUser();
+  try{
+    await onlineEnsureProfile(false);
+  }catch(e){
+    onlineMsg(e.message,"err");
+  }
+  var row=null;
+  try{row=await onlineFetchCloudRow()}catch(e){onlineMsg(e.message,"err")}
+  if(row){
+    onlineState.cloudUpdatedAt=row.server_updated_at;
+    var known=onlineKnownRevision();
+    var differs=JSON.stringify(row.save_data)!==JSON.stringify(authSerialize());
+    onlineSyncMsg("Cloud save tersedia: revision "+row.revision+", terakhir disimpan "+onlineFormatTime(row.server_updated_at)+".");
+    if(options.promptLoad&&differs&&(known===null||Number(row.revision)!==known)){
+      var ok=window.confirm("Ada cloud save revision "+row.revision+" dari "+onlineFormatTime(row.server_updated_at)+". Muat cloud save ini dan ganti progres yang sedang tampil di perangkat ini?");
+      if(ok){
+        onlineApplyCloudData(row.save_data);
+        onlineMsg("Cloud save revision "+row.revision+" berhasil dimuat.","ok");
+      }else{
+        onlineMsg("Cloud save tidak dimuat. Progres lokal tetap dipakai; gunakan Muat dari Cloud kapan pun.","info");
+      }
+    }
+    onlineRememberRevision(row.revision);
+  }else{
+    onlineRememberRevision(0);
+    onlineSyncMsg("Belum ada cloud save untuk akun ini. Tekan Simpan ke Cloud untuk membuat revision pertama.");
+  }
+  onlineRender();
+  onlineLoadLeaderboard(false).catch(function(){});
+}
+async function onlineRun(action){
+  if(onlineState.busy)return;
+  onlineSetBusy(true);
+  try{await action()}
+  catch(e){onlineMsg(e&&e.message?e.message:String(e),"err")}
+  finally{onlineSetBusy(false)}
+}
+function openOnlineAccount(){
+  $("authOverlay").classList.remove("open");
+  authRefreshUI();
+  var card=onlineEl("onlineCard");
+  if(card)card.scrollIntoView({behavior:"smooth",block:"center"});
+  setTimeout(function(){var el=onlineEl("onlineUsername");if(el)el.focus()},350);
+}
+function onlineGuestLogin(){
+  onlineRun(async function(){
+    if(onlineState.user){onlineMsg("Kamu sudah masuk online. Keluar Online dulu bila ingin membuat sesi tamu baru.","info");return}
+    var data=await onlineFetch("/auth/v1/signup",{method:"POST",body:{},anonymous:true});
+    if(!data||!data.access_token)throw new Error("Sesi Tamu Online belum terbentuk. Coba lagi sebentar lagi.");
+    onlineStoreSession(data);
+    await onlineAfterLogin({promptLoad:true});
+    onlineMsg("Tamu Online aktif. Tekan Simpan ke Cloud, lalu upgrade ke email agar tidak hilang saat ganti HP.","ok");
+    $("authOverlay").classList.remove("open");
+  });
+}
+function onlineReadEmailPassword(){
+  var email=(onlineEl("onlineEmail").value||"").trim();
+  var password=onlineEl("onlinePassword").value||"";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Isi alamat email yang valid dulu ya.");
+  if(password.length<6)throw new Error("Password online minimal 6 karakter. Jangan memakai PIN lokal sebagai password.");
+  return {email:email,password:password};
+}
+function onlineClearPassword(){var el=onlineEl("onlinePassword");if(el)el.value=""}
+function onlineEmailSignUp(){
+  onlineRun(async function(){
+    if(onlineState.user&&!onlineIsAnonymous()){
+      onlineMsg("Kamu sudah masuk dengan akun permanen. Keluar Online dulu bila ingin daftar akun lain.","info");return;
+    }
+    if(onlineIsAnonymous()){
+      throw new Error("Kamu sedang Tamu Online. Gunakan tombol Upgrade Tamu ke Email agar progres cloud tetap memakai akun yang sama.");
+    }
+    var cred=onlineReadEmailPassword();
+    var data=await onlineFetch("/auth/v1/signup",{method:"POST",body:cred,anonymous:true});
+    onlineClearPassword();
+    if(data&&data.access_token){
+      onlineStoreSession(data);
+      await onlineAfterLogin({promptLoad:true});
+      onlineMsg("Akun email berhasil dibuat dan kamu sudah masuk online.","ok");
+      $("authOverlay").classList.remove("open");
+    }else{
+      onlineMsg("Pendaftaran diterima. Cek email "+cred.email+" dan klik link konfirmasi, lalu kembali ke sini dan tekan Masuk Email.","info");
+    }
+  });
+}
+function onlineEmailSignIn(){
+  onlineRun(async function(){
+    var cred=onlineReadEmailPassword();
+    var data=await onlineFetch("/auth/v1/token?grant_type=password",{method:"POST",body:cred,anonymous:true});
+    onlineClearPassword();
+    if(!data||!data.access_token)throw new Error("Sesi online belum terbentuk. Jika baru daftar, konfirmasi email dulu ya.");
+    onlineStoreSession(data);
+    await onlineAfterLogin({promptLoad:true});
+    onlineMsg("Berhasil masuk online sebagai "+cred.email+".","ok");
+    $("authOverlay").classList.remove("open");
+  });
+}
+function onlineUpgradeGuest(){
+  onlineRun(async function(){
+    if(!onlineIsAnonymous())throw new Error("Upgrade hanya untuk sesi Tamu Online yang sedang aktif.");
+    var cred=onlineReadEmailPassword();
+    var user=await onlineFetch("/auth/v1/user",{method:"PUT",body:{email:cred.email,password:cred.password}});
+    onlineClearPassword();
+    onlineState.user=user;
+    if(onlineState.session)onlineState.session.user=user;
+    try{await onlineRefreshSession()}catch(e){}
+    await onlineAfterLogin({promptLoad:false});
+    if(onlineIsAnonymous()){
+      onlineMsg("Email upgrade sudah diajukan. Cek email "+cred.email+" dan klik link konfirmasi; setelah itu kembali dan tekan Masuk Email bila sesi belum berubah.","info");
+    }else{
+      onlineMsg("Tamu Online berhasil di-upgrade ke "+cred.email+" dengan akun dan cloud save yang sama.","ok");
+    }
+  });
+}
+function onlineLogout(){
+  onlineRun(async function(){
+    if(!onlineState.user){onlineMsg("Belum ada sesi online.","info");return}
+    try{await onlineFetch("/auth/v1/logout",{method:"POST",body:{}})}catch(e){}
+    onlineStoreSession(null);
+    onlineState.profile=null; onlineState.revision=null; onlineState.cloudUpdatedAt=null;
+    onlineSyncMsg("Sudah keluar online. Progres lokal di perangkat ini tidak dihapus.");
+    onlineMsg("Keluar Online berhasil. Progres lokal tetap aman.","ok");
+    onlineRender();
+  });
+}
+function onlineSaveProfile(){
+  onlineRun(async function(){
+    if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+    await onlineEnsureProfile(true);
+  });
+}
+function onlineSaveCloud(){
+  onlineRun(async function(){
+    if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+    await onlineEnsureProfile(false);
+    if(onlineState.revision==null){
+      var existing=await onlineFetchCloudRow();
+      onlineRememberRevision(existing?existing.revision:0);
+    }
+    var expected=onlineState.revision==null?0:onlineState.revision;
+    var rows;
+    try{
+      rows=await onlineFetch("/rest/v1/rpc/upsert_player_save",{
+        method:"POST",
+        body:{p_save_version:2,p_save_data:authSerialize(),p_expected_revision:expected,p_client_updated_at:new Date().toISOString()}
+      });
+    }catch(e){
+      if(/save_revision_conflict/i.test(e.message)){
+        var latest=await onlineFetchCloudRow();
+        if(latest){onlineRememberRevision(latest.revision);onlineState.cloudUpdatedAt=latest.server_updated_at}
+        throw new Error("Cloud save berubah di perangkat lain (revision terbaru "+(latest?latest.revision:"?")+"). Progres lokal tidak menimpa cloud. Tekan Muat dari Cloud untuk melihat versi terbaru, atau Simpan ke Cloud lagi bila memang ingin memakai progres perangkat ini.");
+      }
+      throw e;
+    }
+    var row=rows&&rows.length?rows[0]:null;
+    if(row){onlineRememberRevision(row.revision);onlineState.cloudUpdatedAt=row.server_updated_at}
+    onlineSyncMsg("Tersimpan ke cloud: revision "+onlineState.revision+", "+onlineFormatTime(onlineState.cloudUpdatedAt)+".");
+    onlineMsg("Cloud save berhasil disimpan (revision "+onlineState.revision+").","ok");
+    if(window.AudioSys)AudioSys.play("coin");
+  });
+}
+function onlineLoadCloud(manual){
+  onlineRun(async function(){
+    if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+    var row=await onlineFetchCloudRow();
+    if(!row){
+      onlineRememberRevision(0);
+      onlineSyncMsg("Belum ada cloud save untuk akun ini.");
+      onlineMsg("Belum ada cloud save. Tekan Simpan ke Cloud untuk membuat yang pertama.","info");
+      return;
+    }
+    var differs=JSON.stringify(row.save_data)!==JSON.stringify(authSerialize());
+    if(manual&&differs){
+      var ok=window.confirm("Muat cloud save revision "+row.revision+" dari "+onlineFormatTime(row.server_updated_at)+"? Progres yang sedang tampil di perangkat ini akan diganti.");
+      if(!ok){onlineMsg("Muat dari Cloud dibatalkan; progres lokal tetap dipakai.","info");return}
+    }
+    onlineApplyCloudData(row.save_data);
+    onlineRememberRevision(row.revision);
+    onlineState.cloudUpdatedAt=row.server_updated_at;
+    onlineSyncMsg("Cloud save revision "+row.revision+" dimuat, terakhir disimpan "+onlineFormatTime(row.server_updated_at)+".");
+    onlineMsg("Cloud save berhasil dimuat.","ok");
+  });
+}
+async function onlineSha256Hex(text){
+  if(!window.crypto||!crypto.subtle)throw new Error("Browser ini tidak mendukung SHA-256 aman untuk impor Kode Simpan ke cloud. Kode Simpan lokal tetap bisa dipakai.");
+  var bytes=new TextEncoder().encode(text);
+  var digest=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(digest)).map(function(b){return b.toString(16).padStart(2,"0")}).join("");
+}
+function onlineImportSaveCode(){
+  onlineRun(async function(){
+    if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+    await onlineEnsureProfile(false);
+    var code=($("saveCode").value||"").trim();
+    if(!code)throw new Error("Tempel Kode Simpan dulu di kotak Kode Simpan, lalu tekan Impor Kode Simpan ke Cloud.");
+    var data;
+    try{data=JSON.parse(decodeURIComponent(escape(atob(code))))}catch(e){throw new Error("Kode Simpan tidak valid; cloud tidak diubah.")}
+    if(!data||!Array.isArray(data.buildings)||!data.troops)throw new Error("Format Kode Simpan tidak valid; cloud tidak diubah.");
+    var ok=window.confirm("Impor Kode Simpan ini ke cloud? Bila akun ini sudah punya cloud save, versi dari Kode Simpan akan menggantikannya. Kode yang sama tidak bisa diimpor dua kali.");
+    if(!ok){onlineMsg("Impor ke cloud dibatalkan.","info");return}
+    var hash=await onlineSha256Hex(code);
+    var rows=await onlineFetch("/rest/v1/rpc/import_player_save",{
+      method:"POST",
+      body:{p_import_hash:hash,p_save_version:data.v||2,p_save_data:data,p_client_updated_at:new Date().toISOString()}
+    });
+    var row=rows&&rows.length?rows[0]:null;
+    if(row&&row.imported){
+      onlineApplyCloudData(data);
+      onlineRememberRevision(row.revision);
+      onlineState.cloudUpdatedAt=row.server_updated_at;
+      onlineSyncMsg("Kode Simpan terimpor ke cloud: revision "+row.revision+", "+onlineFormatTime(row.server_updated_at)+".");
+      onlineMsg("Kode Simpan berhasil diimpor ke cloud dan dimuat ke game.","ok");
+    }else{
+      if(row&&row.revision!=null)onlineRememberRevision(row.revision);
+      onlineMsg("Kode Simpan ini sudah pernah diimpor ke akun online ini, jadi cloud tidak ditimpa lagi.","info");
+    }
+  });
+}
+function onlineLeagueName(trophies){
+  if(trophies>=1000)return "Legenda";
+  if(trophies>=700)return "Berlian";
+  if(trophies>=450)return "Emas";
+  if(trophies>=250)return "Perak";
+  return "Perunggu";
+}
+function onlineSendStats(){
+  onlineRun(async function(){
+    if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+    if(onlineIsAnonymous())throw new Error("Tamu Online belum bisa mengirim statistik leaderboard. Upgrade ke email dulu ya.");
+    await onlineEnsureProfile(false);
+    var war=typeof ensureWar==="function"?ensureWar():(S.war||{});
+    var horde=typeof ensureHorde==="function"?ensureHorde():(S.horde||{});
+    var versus=S.builder&&S.builder.versus?S.builder.versus:{};
+    var wins=(war.wins||0)+(horde.wins||0)+(versus.wins||0);
+    var total=(war.totalWars||0)+(horde.total||0)+(versus.total||0);
+    var losses=Math.max(0,total-wins);
+    var rows=await onlineFetch("/rest/v1/rpc/upsert_player_stats",{
+      method:"POST",
+      body:{p_trophies:Math.max(0,S.trophies|0),p_league:onlineLeagueName(S.trophies|0),p_wins:wins,p_losses:losses}
+    });
+    onlineMsg("Statistik terkirim: "+fmt(S.trophies)+" trofi, liga "+onlineLeagueName(S.trophies|0)+", "+wins+" menang, "+losses+" kalah.","ok");
+    await onlineLoadLeaderboard(false);
+  });
+}
+async function onlineLoadLeaderboard(manual){
+  var box=onlineEl("onlineLeaderboard"); if(!box)return;
+  try{
+    var rows=await onlineFetch("/rest/v1/public_leaderboard?select=user_id,username,display_name,trophies,league,wins,losses,verified,updated_at&order=trophies.desc,updated_at.asc&limit=10",{anonymous:true});
+    if(!rows||!rows.length){
+      box.innerHTML='<div class="lb-row"><span>Belum ada pemain di leaderboard online.</span><b>🏆 0</b></div>';
+    }else{
+      box.innerHTML=rows.map(function(r,i){
+        var me=onlineState.user&&r.user_id===onlineState.user.id;
+        return '<div class="lb-row'+(me?" me":"")+'"><span>'+(i+1)+". "+onlineEscape(r.display_name||r.username||"Pemain")+" @"+onlineEscape(r.username||"")+(me?" (KAMU)":"")+" • "+onlineEscape(r.league||"")+'</span><b>🏆 '+fmt(r.trophies||0)+'</b></div>';
+      }).join("");
+    }
+    if(manual)onlineMsg("Leaderboard online diperbarui.","ok");
+  }catch(e){
+    box.innerHTML='<div class="lb-row"><span>Leaderboard online belum bisa dimuat. Game lokal tetap jalan.</span><b>⚠️</b></div>';
+    if(manual)throw e;
+  }
+}
+function onlineRefreshLeaderboard(){
+  onlineRun(async function(){await onlineLoadLeaderboard(true)});
+}
+async function onlineInit(){
+  onlineRender();
+  var stored=onlineLoadStoredSession();
+  if(stored){
+    onlineState.session=stored;
+    onlineState.user=stored.user||null;
+    try{
+      await onlineAfterLogin({promptLoad:true});
+      onlineMsg("Sesi online sebelumnya dipulihkan.","info");
+    }catch(e){
+      onlineStoreSession(null);
+      onlineState.profile=null; onlineState.revision=null;
+      onlineMsg("Sesi online lama tidak bisa dipulihkan ("+e.message+"). Masuk online lagi bila ingin cloud-save; progres lokal tetap aman.","err");
+    }
+  }
+  onlineState.ready=true;
+  onlineRender();
+  onlineLoadLeaderboard(false).catch(function(){});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",onlineInit);
+else onlineInit();
+</script>
+
 </body>
 </html>
