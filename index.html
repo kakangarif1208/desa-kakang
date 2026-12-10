@@ -1118,6 +1118,11 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
     <div class="auth-logo">🏰</div>
     <h2 class="fredoka">Desa Kakang</h2>
     <p>Masuk dengan akun pemainmu untuk membuka desa &amp; progresmu sendiri. Tiap pemain punya desa masing-masing!</p>
+    <div id="authContinueBox" style="display:none;margin:14px 0;padding:12px;border:2px solid #facc15;border-radius:14px;background:rgba(250,204,21,.14)">
+      <div style="font-weight:800;margin-bottom:8px">👋 Sesi terakhir tersimpan</div>
+      <button class="btn btn-gold" id="btnContinueSaved" style="width:100%" onclick="continueSavedAccount()">▶️ Lanjutkan Main</button>
+      <div style="font-size:12px;opacity:.85;margin-top:8px">Atau masuk dengan akun lain di bawah ini.</div>
+    </div>
     <div class="auth-tabs">
       <button id="tabLogin" class="active" onclick="authTab('login')">🔑 Masuk</button>
       <button id="tabRegister" onclick="authTab('register')">📝 Daftar</button>
@@ -4584,6 +4589,13 @@ function doRegister(){
   log("👤 Akun pemain baru dibuat: "+name+".");
   if(window.AudioSys) AudioSys.play("win");
 }
+function continueSavedAccount(){
+  if(!authCurrent){ toast("Belum ada sesi tersimpan. Masuk atau daftar dulu ya."); return; }
+  $("authOverlay").classList.remove("open");
+  authRefreshUI();
+  toast("👋 Selamat datang kembali, "+authCurrent.name+"! Desamu sudah dimuat.");
+  if(window.AudioSys){ AudioSys.resume(); AudioSys.play("win"); }
+}
 function playAsGuest(){
   authCurrent=null;
   $("authOverlay").classList.remove("open");
@@ -4640,7 +4652,13 @@ function authRefreshUI(){
   if(ses&&st.accounts[ses]){
     authCurrent={key:ses, name:st.accounts[ses].name};
     authApply(st.accounts[ses].data);
-    $("authOverlay").classList.remove("open");
+    /* Halaman awal selalu gerbang login: sesi tersimpan tidak langsung masuk desa. */
+    $("authOverlay").classList.add("open");
+    var continueBox=$("authContinueBox"), continueBtn=$("btnContinueSaved"), loginUser=$("loginUser");
+    if(continueBox) continueBox.style.display="block";
+    if(continueBtn) continueBtn.textContent="▶️ Lanjutkan sebagai "+authCurrent.name;
+    if(loginUser) loginUser.value=authCurrent.name;
+    authTab("login");
   } else if(Object.keys(st.accounts).length===0){
     authTab("register");
   }
