@@ -410,7 +410,7 @@ body.vfx-glowoff .scene3d-wrap::after,body.vfx-glowoff .battle3d-inner::after{di
 .auth-card h2{margin:6px 0 2px;font-size:27px;color:#14532D}
 .auth-card>p{margin:0;color:#57534E;font-weight:700;font-size:13.5px;line-height:1.5}
 .auth-tabs{display:flex;background:#E7E5E4;border-radius:999px;padding:4px;gap:4px;margin:16px 0 4px}
-.auth-tabs button{flex:1;border:none;border-radius:999px;padding:9px;font-weight:900;font-size:14px;background:transparent;color:#78716C;min-height:40px}
+.auth-tabs button{flex:1;border:none;border-radius:999px;padding:9px;font-weight:900;font-size:14px;background:transparent;color:#78716C;min-height:44px}
 .auth-tabs button.active{background:#FFB800;color:#422006;box-shadow:0 2px 0 #92400E}
 .auth-field{text-align:left;margin-top:10px}
 .auth-field label{display:block;font-weight:900;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#78716C;margin-bottom:4px}
@@ -498,6 +498,56 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
 .online-lb{margin-top:8px}
 .online-divider{display:flex;align-items:center;gap:10px;color:#78716C;font-weight:900;font-size:12px;margin:16px 0 4px}
 .online-divider:before,.online-divider:after{content:"";height:2px;background:#E7E5E4;flex:1}
+
+/* ===== FASE 1 UI/UX: tutorial, tujuan berikutnya, login sederhana, label HP ===== */
+.btn{min-height:44px}
+.view-toggle button,.scene-controls button{min-height:44px;padding:9px 14px}
+.quick button{min-height:60px;font-size:14px;line-height:1.15}
+.close-x{min-width:44px;min-height:44px}
+.tile .bname{font-size:10.5px;line-height:1.08}
+.tile .lvl{font-size:10px;padding:2px 5px}
+.tile .store-badge{font-size:10.5px}
+@media(max-width:520px){
+  .tile .icon{font-size:16px}
+  .tile .bname{font-size:10px}
+  .tile .lvl{font-size:10px;padding:1px 4px}
+  .board-head span{font-size:12.5px}
+  .card p{font-size:14px}
+}
+/* Peta taktis: geser vertikal = scroll halaman, geser menyamping = putar kamera.
+   Mode Putar Kamera (tombol) mengembalikan orbit penuh. */
+#tacticalThree{touch-action:pan-y}
+#tacticalThree.tac-orbit{touch-action:none}
+.goal-card{margin:0 2px 14px;background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:3px solid #F59E0B;border-radius:20px;padding:14px 16px;box-shadow:0 6px 0 rgba(146,64,14,.25)}
+.goal-card .goal-kicker{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#92400E}
+.goal-card h2{margin:3px 0 4px;font-size:21px;color:#451A03}
+.goal-card p{margin:0;font-size:14px;font-weight:750;color:#57534E;line-height:1.5}
+.goal-card .goal-reward{display:inline-block;margin-top:8px;background:#fff;border:2px dashed #F59E0B;border-radius:999px;padding:5px 12px;font-weight:900;font-size:13.5px;color:#92400E}
+.goal-card .goal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.goal-card .goal-actions .btn{flex:1 1 150px}
+.goal-card.ready{border-color:#65A30D;background:linear-gradient(135deg,#F7FEE7,#ECFCCB)}
+.fase1-highlight{outline:4px solid #FFD700!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,215,0,.35),0 0 22px rgba(255,184,0,.8)!important;position:relative;z-index:5;animation:fase1Pulse 1s ease-in-out infinite}
+@keyframes fase1Pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@media (prefers-reduced-motion: reduce){.fase1-highlight{animation:none}}
+.tutorial-coach{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:90;max-width:560px;max-height:min(46vh,340px);overflow:auto;margin:0 auto;background:#1F2937;color:#fff;border:3px solid #FFB800;border-radius:20px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.45);display:none}
+.tutorial-coach.open{display:block}
+.tutorial-coach.tc-hidden{display:none!important}
+.tutorial-coach .tc-step{font-size:11.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#FDE68A}
+.tutorial-coach h3{margin:2px 0;font-size:17px}
+.tutorial-coach p{margin:0;font-size:13.5px;font-weight:700;line-height:1.4;color:#E5E7EB}
+.tutorial-coach .tc-arrow{font-size:13px;margin-top:4px;color:#FFD700;font-weight:900}
+.tutorial-coach .tc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tutorial-coach .tc-actions .btn{flex:1 1 130px;min-height:44px}
+.tutorial-coach .tc-small{display:flex;gap:8px;margin-top:8px}
+.tutorial-coach .tc-small button{flex:1;background:transparent;border:1.5px solid #6B7280;color:#E5E7EB;border-radius:999px;font-weight:850;font-size:13px;padding:10px 8px;min-height:44px}
+body.fase1-coach-visible .app{padding-bottom:calc(var(--fase1-coach-h,240px) + 28px + env(safe-area-inset-bottom,0px))}
+.toast{z-index:95}
+body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + env(safe-area-inset-bottom,0px))}
+.auth-main-btn{width:100%;min-height:58px;font-size:19px;margin-top:14px}
+.auth-main-note{font-size:12.5px;font-weight:750;color:#57534E;margin-top:8px;line-height:1.5}
+.auth-other-toggle{width:100%;margin-top:12px}
+#caraMasukLain{margin-top:6px}
+#btnContinueSaved{min-height:52px;font-size:16px}
 </style>
 </head>
 <body>
@@ -539,6 +589,18 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
       <div style="font-size:12px;font-weight:800;color:#78716C;margin-top:6px">Naik level dengan membangun &amp; memenangkan serangan</div>
     </div>
   </div>
+
+  <section class="goal-card" id="goalCard" aria-label="Tujuan Berikutnya">
+    <div class="goal-kicker">🎯 Tujuan Berikutnya</div>
+    <h2 id="goalTitle">Memuat tujuan…</h2>
+    <p id="goalDesc">Satu target jelas buat langkahmu berikutnya.</p>
+    <span class="goal-reward" id="goalReward">Hadiah: —</span>
+    <div class="goal-actions">
+      <button class="btn btn-gold" id="goalGoBtn" onclick="goalGo()">▶️ Kerjakan Tujuan Ini</button>
+      <button class="btn btn-green" id="goalClaimBtn" onclick="goalClaim()" style="display:none">🎁 Klaim Hadiah</button>
+      <button class="btn btn-white" onclick="startTutorial(true)">🎓 Ulangi Tutorial</button>
+    </div>
+  </section>
 
   <main class="layout">
     <!-- BOARD -->
@@ -641,22 +703,23 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
           <div id="tacticalThree"></div>
           <div class="scene-badge"><i></i> PETA TAKTIS 3D • THREE.JS • PETAK 9×9</div>
           <div class="tactical-build-banner" id="tacticalBuildBanner"><span id="tacticalBuildText">Mode Bangun</span><button onclick="cancelBuildMode()">✕ Batal</button></div>
-          <div class="scene-hint">👆 Ketuk petak = pilih / bangun • Geser = putar kamera • Scroll = zoom</div>
+          <div class="scene-hint">👆 Ketuk petak = pilih / bangun • Geser menyamping = putar • Geser atas/bawah = scroll halaman</div>
           <div class="scene-controls">
             <button onclick="tacticalPreset('iso')">🧊 Isometrik</button>
             <button onclick="tacticalPreset('top')">⬇️ Tampak Atas</button>
             <button class="gold" onclick="resetTacticalCamera()">📷 Reset Kamera</button>
+            <button id="btnTacticalOrbit" aria-pressed="false" onclick="toggleTacticalOrbit(this)">🔄 Putar Kamera: OFF</button>
           </div>
         </div>
         <div class="grid grid-hidden" id="grid" style="margin-top:6px"></div>
         <p style="color:#D9F99D;font-weight:800;font-size:12.5px;line-height:1.5;margin:8px 2px 0">🧊 <b style="color:#fff">BARU: Peta Taktis sekarang 3D penuh pakai Three.js!</b> Semua bangunan desamu tampil timbul di atas papan taktis 9×9 — putar kameranya buat lihat susunan pertahanan dari segala sudut, pakai <b style="color:#fff">Tampak Atas</b> buat ngatur formasi kayak peta perang beneran, lalu ketuk petaknya langsung di 3D buat bangun &amp; upgrade. Petak terpilih menyala emas, dan pas Mode Bangun ada bayangan bangunan hijau (bisa ditaruh) / merah (sudah terisi). Grid 2D lama tetap ada lewat tombol di atas kalau lagi pengen yang ringan.</p>
         <div class="selected-panel" id="selectedPanel"></div>
         <div class="quick">
-          <button class="q-build" onclick="openShop()"><span>🔨</span> BANGUN</button>
-          <button class="q-train" onclick="openTrain()"><span>⚔️</span> LATIH PASUKAN</button>
+          <button class="q-build" id="qBuild" onclick="openShop()"><span>🔨</span> BANGUN</button>
+          <button class="q-train" id="qTrain" onclick="openTrain()"><span>⚔️</span> LATIH PASUKAN</button>
           <button class="q-attack" onclick="openAttack()"><span>🎯</span> SERANG DESA</button>
-          <button class="q-collect" onclick="collectAll()"><span>🪙</span> KUMPULKAN</button>
-          <button style="background:#0F7668;box-shadow:0 4px 0 #134E4A" onclick="openCampaign()"><span>🗺️</span> KAMPANYE</button>
+          <button class="q-collect" id="qCollect" onclick="collectAll()"><span>🪙</span> KUMPULKAN</button>
+          <button style="background:#0F7668;box-shadow:0 4px 0 #134E4A" id="qCampaign" onclick="openCampaign()"><span>🗺️</span> KAMPANYE</button>
           <button style="background:#B45309;box-shadow:0 4px 0 #78350F" onclick="document.getElementById('clanCard').scrollIntoView({behavior:'smooth',block:'center'})"><span>🏕️</span> KLAN</button>
           <button style="background:#991B1B;box-shadow:0 4px 0 #450A0A" onclick="openWar()"><span>⚔️</span> PERANG KLAN — 5 vs 5</button>
           <button style="background:#7C2D12;box-shadow:0 4px 0 #431407" onclick="openHorde()"><span>🌊</span> SERANGAN MASSAL</button>
@@ -1117,12 +1180,17 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
   <div class="auth-card">
     <div class="auth-logo">🏰</div>
     <h2 class="fredoka">Desa Kakang</h2>
-    <p>Masuk dengan akun pemainmu untuk membuka desa &amp; progresmu sendiri. Tiap pemain punya desa masing-masing!</p>
+    <p>Satu ketuk langsung main. Progresmu bisa disimpan online, atau pakai cara masuk lain di bawah.</p>
     <div id="authContinueBox" style="display:none;margin:14px 0;padding:12px;border:2px solid #facc15;border-radius:14px;background:rgba(250,204,21,.14)">
       <div style="font-weight:800;margin-bottom:8px">👋 Sesi terakhir tersimpan</div>
       <button class="btn btn-gold" id="btnContinueSaved" style="width:100%" onclick="continueSavedAccount()">▶️ Lanjutkan Main</button>
-      <div style="font-size:12px;opacity:.85;margin-top:8px">Atau masuk dengan akun lain di bawah ini.</div>
+      <div style="font-size:12px;opacity:.85;margin-top:8px">Atau tekan Main Sekarang / Cara masuk lain di bawah ini.</div>
     </div>
+    <button class="btn btn-green auth-main-btn" id="btnMainSekarang" onclick="mainSekarang()">▶️ Main Sekarang</button>
+    <div class="auth-main-note">Masuk cepat sebagai <b>Tamu Online</b> — bisa cloud-save. Nanti bisa di-upgrade ke email biar tidak hilang saat ganti HP.</div>
+    <div class="auth-err" id="mainSekarangErr" role="alert"></div>
+    <button class="btn btn-white auth-other-toggle" id="btnCaraMasukLain" aria-expanded="false" aria-controls="caraMasukLain" onclick="toggleCaraMasukLain()">Cara masuk lain ▾</button>
+    <div id="caraMasukLain" style="display:none">
     <div class="auth-tabs">
       <button id="tabLogin" class="active" onclick="authTab('login')">🔑 Masuk</button>
       <button id="tabRegister" onclick="authTab('register')">📝 Daftar</button>
@@ -1142,8 +1210,23 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
     </div>
     <button class="btn btn-white" style="width:100%;margin-top:10px" onclick="playAsGuest()">👀 Main sebagai Tamu Lokal</button>
     <div class="online-divider">ATAU ONLINE</div>
-    <button class="btn btn-blue" style="width:100%" onclick="openOnlineAccount()">🌐 Akun Online / Cloud Save</button>
+    <button class="btn btn-blue" style="width:100%" onclick="openOnlineAccount()">📧 Daftar / Masuk Email &amp; Cloud Save</button>
+    </div>
     <div class="auth-note">🔒 Akun nama+PIN di atas tersimpan <b>lokal di perangkat ini</b> dan tetap bisa dimainkan offline. Untuk pindah HP, pakai Akun Online (Supabase). Jangan pakai PIN lokal yang sama dengan akun pentingmu ya.</div>
+  </div>
+</div>
+
+<div class="tutorial-coach" id="tutorialCoach" role="dialog" aria-label="Tutorial pemain baru" aria-live="polite">
+  <div class="tc-step" id="tcStep">Tutorial • Langkah 1 dari 5</div>
+  <h3 id="tcTitle">Selamat datang!</h3>
+  <p id="tcText"></p>
+  <div class="tc-arrow" id="tcArrow">⬇️ Ikuti tombol yang menyala emas</div>
+  <div class="tc-actions">
+    <button class="btn btn-gold" id="tcActionBtn" onclick="tutorialDoAction()">Mulai</button>
+  </div>
+  <div class="tc-small">
+    <button onclick="tutorialNextFallback()">Lewati langkah ini ›</button>
+    <button onclick="tutorialSkip()">Lewati tutorial</button>
   </div>
 </div>
 
@@ -1313,8 +1396,56 @@ var S = {
   queue:[], training:null, trainTimer:0,
   selected:null, buildType:null,
   missions:{build:false,train:false,win:false,collect:0},
+  fase1:{tutorial:{status:"new",step:0,rewardClaimed:false},goal:{claimed:{}}},
   logs:[]
 };
+
+/* ===== FASE 1: state tutorial + tujuan (backward compatible) =====
+   Save lama tanpa field fase1 tetap valid: ensureFase1() mengisi default,
+   field lain tidak disentuh. Ikut tersimpan di akun lokal, Kode Simpan & cloud
+   karena authSerialize()/exportSave() menyertakannya. */
+function defaultFase1(){return {tutorial:{status:"new",step:0,rewardClaimed:false},goal:{claimed:{}}}}
+function ensureFase1(){
+  function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+  function salvageClaimed(src,out){
+    if(!src)return out;
+    if(typeof src==="string"){src.split(",").forEach(function(id){id=id.trim();if(id)out[id]=true});return out}
+    if(Array.isArray(src)){src.forEach(function(it){
+      if(typeof it==="string"&&it)out[it]=true;
+      else if(Array.isArray(it)&&typeof it[0]==="string"&&it[0])out[it[0]]=it.length>1?!!it[1]:true;
+      else if(plain(it)&&typeof it.id==="string"&&it.id)out[it.id]=it.claimed===undefined?true:!!it.claimed;
+    });return out}
+    if(plain(src))Object.keys(src).forEach(function(k){out[k]=!!src[k]});
+    return out;
+  }
+  if(!plain(S.fase1)){
+    var salvaged=defaultFase1(),raw=S.fase1;
+    if(Array.isArray(raw)){
+      salvageClaimed(raw,salvaged.goal.claimed);
+      raw.forEach(function(it){if(plain(it)){
+        if(plain(it.tutorial))salvaged.tutorial=it.tutorial;
+        if(plain(it.goal))salvaged.goal=it.goal;
+        salvageClaimed(it.claimed,salvaged.goal.claimed);
+      }});
+    }else if(typeof raw==="string"){salvageClaimed(raw,salvaged.goal.claimed)}
+    S.fase1=salvaged;
+  }
+  var f=S.fase1;
+  if(Array.isArray(f.tutorial))f.tutorial={status:f.tutorial[0],step:f.tutorial[1],rewardClaimed:f.tutorial[2]};
+  else if(typeof f.tutorial==="string")f.tutorial={status:f.tutorial,step:0,rewardClaimed:false};
+  else if(!plain(f.tutorial))f.tutorial={status:"new",step:0,rewardClaimed:false};
+  if(["new","active","skipped","done"].indexOf(f.tutorial.status)<0)f.tutorial.status="new";
+  var stepNum=Number(f.tutorial.step); if(!isFinite(stepNum))stepNum=0;
+  f.tutorial.step=Math.max(0,Math.min(4,Math.floor(stepNum)));
+  f.tutorial.rewardClaimed=!!f.tutorial.rewardClaimed;
+  var claimed={};
+  salvageClaimed(f.claimed,claimed);
+  if(Array.isArray(f.goal)){salvageClaimed(f.goal,claimed);f.goal={claimed:claimed}}
+  else if(!plain(f.goal)){salvageClaimed(f.goal,claimed);f.goal={claimed:claimed}}
+  else{salvageClaimed(f.goal.claimed,claimed);f.goal.claimed=claimed}
+  if("claimed" in f)delete f.claimed;
+  return f;
+}
 var SHORT={townhall:"Balai",goldmine:"Tambang",elixirmine:"Elixir",goldstore:"Gudang",barracks:"Barak",camp:"Kamp",cannon:"Meriam",tower:"Menara",wall:"Tembok",bomb:"Bom",spring:"Pegas",builderhall:"Balai Tukang",moonmine:"Tambang Bulan",starwell:"Sumur Bintang",crusher:"Penghancur",doublecannon:"Meriam Ganda",firecracker:"Penangkal",clocktower:"Menara Jam",nightwall:"Tembok Malam"};
 var MAIN_TROOP_KEYS=["barb","archer","giant","justin","wizard","dragon"];
 var NIGHT_TROOP_KEYS=["bomber","sneaky","boxer","nightwitch","justin"];
@@ -2657,7 +2788,7 @@ function exportSave(){
   /* pastikan kedua desa ikut tersimpan apa pun desa yang lagi aktif */
   var mainB=S.buildings,mainT=S.troops;
   if(isNightVillage()){ensureBuilder().buildings=S.buildings;ensureBuilder().troops=S.troops;if(_mainBuildingsCache){mainB=_mainBuildingsCache;mainT=_mainTroopsCache}}
-  var data={v:2,gold:S.gold,elixir:S.elixir,gems:S.gems,trophies:S.trophies,xp:S.xp,xpMax:S.xpMax,level:S.level,buildings:mainB,troops:mainT,activeVillage:S.activeVillage||"utama",builder:JSON.parse(JSON.stringify(ensureBuilder())),spells:S.spells,campaign:S.campaign,missions:S.missions,hero:S.hero,avatar:S.avatar,frame:S.frame,war:JSON.parse(JSON.stringify(ensureWar())),horde:JSON.parse(JSON.stringify(ensureHorde())),pass:JSON.parse(JSON.stringify(ensurePass()))};
+  var data={v:2,gold:S.gold,elixir:S.elixir,gems:S.gems,trophies:S.trophies,xp:S.xp,xpMax:S.xpMax,level:S.level,buildings:mainB,troops:mainT,activeVillage:S.activeVillage||"utama",builder:JSON.parse(JSON.stringify(ensureBuilder())),spells:S.spells,campaign:S.campaign,missions:S.missions,hero:S.hero,avatar:S.avatar,frame:S.frame,war:JSON.parse(JSON.stringify(ensureWar())),horde:JSON.parse(JSON.stringify(ensureHorde())),pass:JSON.parse(JSON.stringify(ensurePass())),fase1:JSON.parse(JSON.stringify(ensureFase1()))};
   $("saveCode").value=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   toast("💾 Kode simpan dibuat — salin & simpan baik-baik ya!");
 }
@@ -2690,6 +2821,7 @@ function importSave(){
     if(data.frame&&FRAMES.some(function(f){return f.id===data.frame}))S.frame=data.frame;
     applyHeroStats();
     if(data.missions)S.missions={build:!!data.missions.build,train:!!data.missions.train,win:!!data.missions.win,collect:data.missions.collect|0};
+    S.fase1=(data.fase1!==undefined&&data.fase1!==null)?data.fase1:defaultFase1(); ensureFase1();
     S.queue=[]; S.training=null; S.selected=null; S.buildType=null;
     idc=1; S.buildings.forEach(function(b){if(b.uid>=idc)idc=b.uid+1;b.stored=b.stored||0;b.construct=0});
     if(S.builder&&S.builder.buildings)S.builder.buildings.forEach(function(b){if(b.uid>=idc)idc=b.uid+1;b.stored=b.stored||0;b.construct=0});
@@ -3056,8 +3188,11 @@ function initVillage3D(){
       lc.clearRect(0,0,256,64);
       lc.fillStyle='rgba(17,24,39,0.92)';lc.beginPath();
       if(lc.roundRect)lc.roundRect(28,8,200,48,20);else lc.rect(28,8,200,48);
-      lc.fill();lc.fillStyle='#FFD700';lc.font='bold '+(h.name.length>7?22:26)+'px sans-serif';lc.textAlign='center';
-      lc.fillText(h.icon+' '+h.name.toUpperCase(),128,42);
+      lc.fill();lc.fillStyle='#FFD700';lc.textAlign='center';
+      var heroLabelText=h.icon+' '+h.name.toUpperCase(),heroFont=26;
+      lc.font='bold '+heroFont+'px sans-serif';
+      while(heroFont>13&&lc.measureText(heroLabelText).width>184){heroFont--;lc.font='bold '+heroFont+'px sans-serif'}
+      lc.fillText(heroLabelText,128,42);
       if(label.material.map)label.material.map.needsUpdate=true;
     }catch(e){}
   };
@@ -4499,7 +4634,8 @@ function authSerialize(){
     clan:{lastReq:(S.clan&&S.clan.lastReq)||0, donated:(S.clan&&S.clan.donated)||0},
     war:JSON.parse(JSON.stringify((typeof ensureWar==="function")?ensureWar():(S.war||{}))),
     horde:JSON.parse(JSON.stringify((typeof ensureHorde==="function")?ensureHorde():(S.horde||{}))),
-    pass:JSON.parse(JSON.stringify((typeof ensurePass==="function")?ensurePass():(S.pass||{})))};
+    pass:JSON.parse(JSON.stringify((typeof ensurePass==="function")?ensurePass():(S.pass||{}))),
+    fase1:JSON.parse(JSON.stringify((typeof ensureFase1==="function")?ensureFase1():(S.fase1||{tutorial:{status:"new",step:0,rewardClaimed:false},goal:{claimed:{}}})))};
 }
 function authApply(data){
   var d=data?JSON.parse(JSON.stringify(data)):JSON.parse(JSON.stringify(authDefaultData));
@@ -4519,6 +4655,8 @@ function authApply(data){
   S.frame=(d.frame&&typeof FRAMES!=="undefined"&&FRAMES.some(function(f){return f.id===d.frame}))?d.frame:"emas";
   if(typeof applyHeroStats==="function") applyHeroStats();
   if(d.missions) S.missions={build:!!d.missions.build,train:!!d.missions.train,win:!!d.missions.win,collect:d.missions.collect|0};
+  S.fase1=(d.fase1!==undefined&&d.fase1!==null)?d.fase1:((typeof defaultFase1==="function")?defaultFase1():{tutorial:{status:"new",step:0,rewardClaimed:false},goal:{claimed:{}}});
+  if(typeof ensureFase1==="function") ensureFase1();
   if(d.clan) S.clan={lastReq:d.clan.lastReq||0,donated:d.clan.donated||0};
   if(d.war&&typeof d.war==="object"&&typeof defaultWarState==="function"){ S.war=d.war; ensureWar(); } else if(typeof defaultWarState==="function"){ S.war=defaultWarState(); }
   if(d.horde&&typeof d.horde==="object"&&typeof defaultHordeState==="function"){ S.horde=d.horde; ensureHorde(); } else if(typeof defaultHordeState==="function"){ S.horde=defaultHordeState(); }
@@ -4785,13 +4923,20 @@ function initTactical3D(){
 
   /* ---------- label nama bangunan (sprite canvas) ---------- */
   function makeLabel(text,y){
-    var cv=document.createElement('canvas'); cv.width=256; cv.height=56;
-    var cx=cv.getContext('2d');
+    text=String(text==null?'':text);
+    var cv=document.createElement('canvas'); cv.height=56;
+    var cx=cv.getContext('2d'),fontPx=27;
+    cx.font='bold '+fontPx+'px sans-serif';
+    var textW=cx.measureText(text).width;
+    cv.width=Math.max(256,Math.min(512,Math.ceil(textW+56)));
+    cx=cv.getContext('2d');
+    cx.font='bold '+fontPx+'px sans-serif';
+    while(fontPx>14&&cx.measureText(text).width>cv.width-48){fontPx--;cx.font='bold '+fontPx+'px sans-serif'}
     cx.fillStyle='rgba(17,24,39,0.88)'; cx.beginPath();
-    if(cx.roundRect)cx.roundRect(18,6,220,44,16); else cx.rect(18,6,220,44);
-    cx.fill(); cx.fillStyle='#FDE68A'; cx.font='bold 23px sans-serif'; cx.textAlign='center'; cx.fillText(text,128,37);
+    if(cx.roundRect)cx.roundRect(18,6,cv.width-36,44,16); else cx.rect(18,6,cv.width-36,44);
+    cx.fill(); cx.fillStyle='#FDE68A'; cx.textAlign='center'; cx.fillText(text,cv.width/2,38);
     var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
-    sp.scale.set(1.85,0.4,1); sp.position.y=y; sp.renderOrder=5; return sp;
+    sp.scale.set(2.2*(cv.width/256),0.48,1); sp.position.y=y; sp.renderOrder=5; return sp;
   }
 
   /* ---------- model bangunan taktis ---------- */
@@ -4911,6 +5056,7 @@ function initTactical3D(){
       if(cell&&typeof onTile==='function'){hoverCell=cell;onTile(cell.x,cell.y);refreshGhost()}
     }
   });
+  container.addEventListener('pointercancel',function(){dragging=false;moved=false});
   container.addEventListener('wheel',function(e){e.preventDefault();radius=Math.max(11,Math.min(29,radius+e.deltaY*0.02));applyCam()},{passive:false});
   window.addEventListener('resize',function(){var w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)});
 
@@ -5542,6 +5688,498 @@ async function onlineInit(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",onlineInit);
 else onlineInit();
+</script>
+
+<script>
+/* ================= FASE 1 UI/UX =================
+   Tutorial pemain baru, kartu Tujuan Berikutnya, login sederhana.
+   Semua hook membungkus fungsi lama (tidak mengubah gameplay/balancing).
+   Tutorial tidak pernah memblokir: ada Lewati, Lewati langkah ini,
+   dan tombol aksi tetap bekerja walau target highlight tidak ditemukan. */
+var TUTORIAL_STEPS=[
+  {title:"1. Panen sumber daya 🪙",target:"qCollect",action:"🪙 Panen Sekarang",
+   text:"Tambang Emas & Pengumpul Elixir bekerja otomatis. Ketuk tombol KUMPULKAN yang menyala emas. Kalau belum ada hasil panen, tunggu sebentar — atau lewati langkah ini."},
+  {title:"2. Bangun / upgrade 1 bangunan 🔨",target:"qBuild",action:"🔨 Buka Menu Bangun",
+   text:"Ketuk BANGUN, pilih bangunan murah (mis. Tembok 🪙50), lalu ketuk tanah kosong di peta. Atau ketuk bangunan yang sudah ada lalu tekan Upgrade."},
+  {title:"3. Latih pasukan ⚔️",target:"qTrain",action:"⚔️ Buka Barak",
+   text:"Ketuk LATIH PASUKAN, lalu latih 1 Barbarian (🧪25). Pasukan masuk antrian barak dan siap menyerang."},
+  {title:"4. Serang Kampanye Goblin Level 1 🗺️",target:"qCampaign",action:"🗺️ Buka Kampanye Goblin",
+   text:"Ketuk KAMPANYE lalu Level 1. Di arena, ketuk tanah di pinggir desa musuh untuk mengerahkan pasukan. Menang atau kalah, langkah ini selesai setelah pertempuran berakhir."},
+  {title:"5. Klaim hadiah tutorial 🎁",target:null,action:"🎁 Klaim Hadiah Tutorial",
+   text:"Hebat, Ketua Desa! Kamu sudah panen, membangun, melatih pasukan, dan menyerang. Klaim hadiah awalmu: +100 🪙 +100 🧪 +5 💎 (sekali saja)."}
+];
+var tutorialActive=false, tutorialBase=null, tutorialBattleDone=false, tutorialEntered=false;
+var _fase1OnlineEnteredKey=null,_mainSekarangWatch=null;
+
+function fase1MainBuildings(){
+  if(typeof isNightVillage==="function"&&isNightVillage()&&typeof _mainBuildingsCache!=="undefined"&&_mainBuildingsCache)return _mainBuildingsCache;
+  return S.buildings||[];
+}
+function fase1MainTroops(){
+  if(typeof isNightVillage==="function"&&isNightVillage()&&typeof _mainTroopsCache!=="undefined"&&_mainTroopsCache)return _mainTroopsCache;
+  return S.troops||{};
+}
+function fase1CampaignStarsTotal(){
+  var t=0,st=(S.campaign&&S.campaign.stars)||{};
+  Object.keys(st).forEach(function(k){t+=st[k]|0});
+  return t;
+}
+function fase1IsFarProgress(){
+  var b=fase1MainBuildings(),maxLv=0;
+  b.forEach(function(x){if((x.level|0)>maxLv)maxLv=x.level|0});
+  return fase1CampaignStarsTotal()>=1||(S.level|0)>=5||(S.trophies|0)>=250||b.length>=10||maxLv>=4;
+}
+function tutorialSnapshot(){
+  var b=fase1MainBuildings(),lv=0;
+  b.forEach(function(x){lv+=x.level|0});
+  var tr=fase1MainTroops(),army=0;
+  ["barb","archer","giant","justin","wizard","dragon"].forEach(function(k){army+=tr[k]|0});
+  return {collect:(S.missions&&S.missions.collect)|0,
+          build:b.length*100+lv,
+          train:army+(S.queue?S.queue.length:0)+(S.training?1:0)};
+}
+function tutorialClearHighlight(){
+  document.querySelectorAll(".fase1-highlight").forEach(function(el){el.classList.remove("fase1-highlight")});
+}
+function fase1OverlayOpen(){
+  if(document.querySelector(".sheet.open"))return true;
+  var ids=["battleOverlay","hordeOverlay","authOverlay"];
+  for(var i=0;i<ids.length;i++){var el=$(ids[i]);if(el&&el.classList.contains("open"))return true}
+  return false;
+}
+function tutorialSyncVisibility(){
+  var coach=$("tutorialCoach"); if(!coach)return false;
+  var f=ensureFase1(),step=TUTORIAL_STEPS[f.tutorial.step];
+  if(!tutorialActive||!step){
+    coach.classList.remove("open"); coach.classList.remove("tc-hidden");
+    document.body.classList.remove("fase1-coach-visible");
+    document.body.style.removeProperty("--fase1-coach-h");
+    tutorialClearHighlight();
+    return false;
+  }
+  coach.classList.add("open");
+  if(fase1OverlayOpen()){
+    /* Sheet/battle/horde/auth terbuka: coach sembunyi sementara supaya
+       deploy bar & tombol sheet tidak tertutup; muncul lagi saat tertutup. */
+    coach.classList.add("tc-hidden");
+    document.body.classList.remove("fase1-coach-visible");
+    tutorialClearHighlight();
+    return false;
+  }
+  coach.classList.remove("tc-hidden");
+  document.body.classList.add("fase1-coach-visible");
+  var h=coach.offsetHeight||240;
+  document.body.style.setProperty("--fase1-coach-h",(h+20)+"px");
+  var target=step.target?$(step.target):null;
+  document.querySelectorAll(".fase1-highlight").forEach(function(el){if(el!==target)el.classList.remove("fase1-highlight")});
+  if(target&&!target.classList.contains("fase1-highlight"))target.classList.add("fase1-highlight");
+  return true;
+}
+function tutorialRender(scroll){
+  var coach=$("tutorialCoach"); if(!coach)return;
+  var f=ensureFase1(),step=TUTORIAL_STEPS[f.tutorial.step];
+  if(!tutorialActive||!step){tutorialSyncVisibility();return}
+  coach.classList.add("open");
+  $("tcStep").textContent="🎓 Tutorial • Langkah "+(f.tutorial.step+1)+" dari 5";
+  $("tcTitle").textContent=step.title;
+  var txt=step.text;
+  if(f.tutorial.step===4&&f.tutorial.rewardClaimed)txt="Hadiah tutorial sudah pernah kamu klaim, jadi tidak dobel. Tekan Selesai untuk menutup tutorial — selamat bermain, Ketua Desa!";
+  $("tcText").textContent=txt;
+  $("tcActionBtn").textContent=(f.tutorial.step===4&&f.tutorial.rewardClaimed)?"✅ Selesai":step.action;
+  var target=step.target?$(step.target):null;
+  $("tcArrow").textContent=target?"⬇️ Ikuti tombol yang menyala emas di layar":"⬇️ Tekan tombol emas di kartu ini";
+  var coachVisible=tutorialSyncVisibility();
+  if(target&&coachVisible&&scroll){try{target.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}}
+}
+function startTutorial(manual){
+  var f=ensureFase1();
+  if(manual){f.tutorial.step=0}
+  f.tutorial.status="active";
+  tutorialActive=true; tutorialBattleDone=false;
+  tutorialBase=tutorialSnapshot();
+  if(typeof isNightVillage==="function"&&isNightVillage()&&typeof switchVillage==="function")switchVillage("utama");
+  tutorialRender(true);
+  if(window.AudioSys)AudioSys.play("pop");
+}
+function maybeStartTutorial(){
+  if(tutorialActive)return;
+  var gate=$("authOverlay");
+  if(gate&&gate.classList.contains("open"))return;
+  var f=ensureFase1();
+  if(f.tutorial.status==="skipped"||f.tutorial.status==="done")return;
+  if(f.tutorial.status==="new"&&fase1IsFarProgress()){
+    /* Pemain lama progres jauh (termasuk save lama tanpa field fase1):
+       jangan paksa tutorial; tetap bisa diulang manual dari kartu tujuan. */
+    f.tutorial.status="skipped";
+    return;
+  }
+  startTutorial(false);
+}
+function fase1CheckOnlineEntry(){
+  var user=(typeof onlineState!=="undefined"&&onlineState)?onlineState.user:null;
+  if(!user){_fase1OnlineEnteredKey=null;return false}
+  var gate=$("authOverlay");
+  if(gate&&gate.classList.contains("open"))return false;
+  if(typeof onlineState!=="undefined"&&onlineState.busy)return false;
+  var key=String(user.id||user.email||"online");
+  if(_fase1OnlineEnteredKey===key)return false;
+  _fase1OnlineEnteredKey=key;
+  tutorialEntered=true;
+  maybeStartTutorial();
+  return true;
+}
+function fase1RefreshAfterLoad(){
+  try{
+    var f=ensureFase1();
+    _goalSig=""; renderGoalCard();
+    if(f.tutorial.status==="skipped"||f.tutorial.status==="done"){
+      tutorialActive=false; tutorialRender(false); return;
+    }
+    if(tutorialActive){
+      tutorialBase=tutorialSnapshot(); tutorialBattleDone=false;
+      tutorialRender(false); return;
+    }
+    var gate=$("authOverlay");
+    if(!gate||!gate.classList.contains("open")){tutorialEntered=true;maybeStartTutorial()}
+  }catch(e){}
+}
+function tutorialAdvance(){
+  var f=ensureFase1();
+  if(f.tutorial.step>=4){tutorialFinish();return}
+  f.tutorial.step++;
+  tutorialBase=tutorialSnapshot();
+  tutorialBattleDone=false;
+  /* tutup sheet langkah sebelumnya supaya langkah berikutnya terlihat */
+  ["shopSheet","trainSheet","campaignSheet"].forEach(function(id){var el=$(id);if(el)el.classList.remove("open")});
+  tutorialRender(true);
+  toast("✅ Langkah tutorial selesai! Lanjut langkah "+(f.tutorial.step+1)+" dari 5.");
+}
+function tutorialFinish(){
+  var f=ensureFase1();
+  f.tutorial.status="done"; f.tutorial.step=4;
+  tutorialActive=false;
+  tutorialRender(false);
+  render();
+}
+function tutorialSkip(){
+  var f=ensureFase1();
+  f.tutorial.status="skipped";
+  tutorialActive=false;
+  tutorialRender(false);
+  toast("🎓 Tutorial dilewati. Bisa diulang kapan saja dari kartu Tujuan Berikutnya.");
+  render();
+}
+function tutorialNextFallback(){
+  if(!tutorialActive)return;
+  if(ensureFase1().tutorial.step>=4){tutorialFinish();return}
+  tutorialAdvance();
+}
+function tutorialDoAction(){
+  if(!tutorialActive)return;
+  var f=ensureFase1(),step=f.tutorial.step;
+  if(typeof isNightVillage==="function"&&isNightVillage()&&typeof switchVillage==="function")switchVillage("utama");
+  try{
+    if(step===0){collectAll()}
+    else if(step===1){openShop()}
+    else if(step===2){openTrain()}
+    else if(step===3){openCampaign()}
+    else if(step===4){
+      if(!f.tutorial.rewardClaimed){
+        f.tutorial.rewardClaimed=true;
+        S.gold+=100; S.elixir+=100; S.gems+=5;
+        if(window.AudioSys)AudioSys.play("win");
+        log("🎓 Hadiah tutorial diklaim: +100 emas, +100 elixir, +5 gems.");
+        toast("🎁 Hadiah tutorial: +100 🪙 +100 🧪 +5 💎 — selamat bermain, Ketua Desa!");
+      }
+      var rs=$("resultSheet"); if(rs)rs.classList.remove("open");
+      tutorialFinish();
+      return;
+    }
+  }catch(e){/* target/fungsi tidak ditemukan: tutorial tidak memblokir, pakai Lewati langkah ini */}
+  setTimeout(tutorialCheck,80);
+}
+function tutorialCheck(){
+  if(!tutorialActive||!tutorialBase)return;
+  var f=ensureFase1(),step=f.tutorial.step,now=tutorialSnapshot(),done=false;
+  if(step===0)done=now.collect>tutorialBase.collect;
+  else if(step===1)done=now.build>tutorialBase.build;
+  else if(step===2)done=now.train>tutorialBase.train;
+  else if(step===3)done=tutorialBattleDone||(((S.campaign&&S.campaign.stars)||{})[1]|0)>0;
+  if(done)tutorialAdvance();
+  else tutorialSyncVisibility();
+}
+
+/* ---------- Tujuan Berikutnya ---------- */
+var GOALS=[
+  {id:"th2",title:"Upgrade Balai Desa ke Lv.2",desc:"Balai Desa adalah jantung desamu. Ketuk Balai Desa di peta lalu tekan Upgrade (🪙400 + 🧪200).",reward:{gold:100},kind:"townhall",
+   done:function(){var th=fase1MainBuildings().find(function(b){return b.type==="townhall"});return !!th&&th.level>=2},
+   prog:function(){var th=fase1MainBuildings().find(function(b){return b.type==="townhall"});return "Balai Desa sekarang Lv."+(th?th.level:1)+" / 2"}},
+  {id:"camp1",title:"Menang Kampanye Goblin Level 1",desc:"Taklukkan Pos Goblin Kayu dengan minimal 1 bintang.",reward:{elixir:100},kind:"campaign",
+   done:function(){return ((((S.campaign&&S.campaign.stars)||{})[1])|0)>=1},
+   prog:function(){return "Bintang Level 1: "+((((S.campaign&&S.campaign.stars)||{})[1])|0)+" / 1 ⭐"}},
+  {id:"army10",title:"Punya 10 pasukan utama",desc:"Latih pasukan di Barak sampai kamp Desa Utama berisi 10 pasukan.",reward:{gold:80},kind:"train",
+   done:function(){var tr=fase1MainTroops(),n=0;["barb","archer","giant","justin","wizard","dragon"].forEach(function(k){n+=tr[k]|0});return n>=10},
+   prog:function(){var tr=fase1MainTroops(),n=0;["barb","archer","giant","justin","wizard","dragon"].forEach(function(k){n+=tr[k]|0});return "Pasukan utama: "+n+" / 10"}},
+  {id:"build8",title:"Punya 8 bangunan di Desa Utama",desc:"Bangun pertahanan & ekonomi baru dari menu BANGUN.",reward:{elixir:80},kind:"shop",
+   done:function(){return fase1MainBuildings().length>=8},
+   prog:function(){return "Bangunan Desa Utama: "+fase1MainBuildings().length+" / 8"}},
+  {id:"camp3",title:"Menang Kampanye Goblin Level 3",desc:"Benteng Goblin Batu menunggu. Raih minimal 1 bintang.",reward:{gems:3},kind:"campaign",
+   done:function(){return ((((S.campaign&&S.campaign.stars)||{})[3])|0)>=1},
+   prog:function(){return "Bintang Level 3: "+((((S.campaign&&S.campaign.stars)||{})[3])|0)+" / 1 ⭐"}},
+  {id:"th3",title:"Upgrade Balai Desa ke Lv.3",desc:"Desa makin besar, Balai Desa ikut naik kelas.",reward:{gold:150,elixir:50},kind:"townhall",
+   done:function(){var th=fase1MainBuildings().find(function(b){return b.type==="townhall"});return !!th&&th.level>=3},
+   prog:function(){var th=fase1MainBuildings().find(function(b){return b.type==="townhall"});return "Balai Desa sekarang Lv."+(th?th.level:1)+" / 3"}},
+  {id:"trophy200",title:"Capai 200 trofi",desc:"Menangkan serangan desa musuh untuk naik trofi.",reward:{gems:3},kind:"attack",
+   done:function(){return (S.trophies|0)>=200},
+   prog:function(){return "Trofi sekarang: "+(S.trophies|0)+" / 200 🏆"}},
+  {id:"camp5",title:"Menang Kampanye Goblin Level 5",desc:"Separuh jalan menuju Tahta Raja Goblin.",reward:{gold:150,gems:2},kind:"campaign",
+   done:function(){return ((((S.campaign&&S.campaign.stars)||{})[5])|0)>=1},
+   prog:function(){return "Bintang Level 5: "+((((S.campaign&&S.campaign.stars)||{})[5])|0)+" / 1 ⭐"}},
+  {id:"th4",title:"Upgrade Balai Desa ke Lv.4",desc:"Benteng desa yang makin disegani goblin.",reward:{gold:200,elixir:100},kind:"townhall",
+   done:function(){var th=fase1MainBuildings().find(function(b){return b.type==="townhall"});return !!th&&th.level>=4},
+   prog:function(){var th=fase1MainBuildings().find(function(b){return b.type==="townhall"});return "Balai Desa sekarang Lv."+(th?th.level:1)+" / 4"}},
+  {id:"trophy350",title:"Capai 350 trofi",desc:"Naik liga trofi Desa Kakang.",reward:{gems:5},kind:"attack",
+   done:function(){return (S.trophies|0)>=350},
+   prog:function(){return "Trofi sekarang: "+(S.trophies|0)+" / 350 🏆"}},
+  {id:"camp10",title:"Taklukkan Tahta Raja Goblin (Level 10)",desc:"Level terakhir kampanye goblin. Raih minimal 1 bintang!",reward:{gold:300,gems:10},kind:"campaign",
+   done:function(){return ((((S.campaign&&S.campaign.stars)||{})[10])|0)>=1},
+   prog:function(){return "Bintang Level 10: "+((((S.campaign&&S.campaign.stars)||{})[10])|0)+" / 1 ⭐"}}
+];
+function goalRewardText(r){
+  var parts=[];
+  if(r.gold)parts.push("+"+r.gold+" 🪙");
+  if(r.elixir)parts.push("+"+r.elixir+" 🧪");
+  if(r.gems)parts.push("+"+r.gems+" 💎");
+  return parts.join("  ");
+}
+function activeGoal(){
+  var claimed=ensureFase1().goal.claimed;
+  for(var i=0;i<GOALS.length;i++)if(!claimed[GOALS[i].id])return GOALS[i];
+  return null;
+}
+var _goalSig="";
+function renderGoalCard(){
+  var card=$("goalCard"); if(!card)return;
+  var g=activeGoal();
+  var sig=g?(g.id+"|"+g.prog()+"|"+(g.done()?"1":"0")):"all-done";
+  if(sig===_goalSig)return;
+  _goalSig=sig;
+  if(!g){
+    card.classList.add("ready");
+    $("goalTitle").textContent="🏆 Semua tujuan selesai!";
+    $("goalDesc").textContent="Kamu sudah menaklukkan semua tujuan Desa Kakang. Lanjut Perang Klan, Serangan Massal, dan Basis Malam ya, Ketua Desa!";
+    $("goalReward").textContent="Hadiah: semua sudah diklaim 🎉";
+    $("goalGoBtn").style.display="none";
+    $("goalClaimBtn").style.display="none";
+    return;
+  }
+  var ready=g.done();
+  card.classList.toggle("ready",ready);
+  $("goalTitle").textContent=(ready?"✅ ":"")+g.title;
+  $("goalDesc").textContent=g.desc+" ("+g.prog()+")"+(ready?" — tercapai! Klaim hadiahnya sekarang.":"");
+  $("goalReward").textContent="🎁 Hadiah: "+goalRewardText(g.reward);
+  $("goalGoBtn").style.display=ready?"none":"";
+  $("goalClaimBtn").style.display=ready?"":"none";
+}
+function goalClaim(){
+  var g=activeGoal(); if(!g)return;
+  var f=ensureFase1();
+  if(f.goal.claimed[g.id]){toast("Hadiah tujuan ini sudah pernah diklaim.");return}
+  if(!g.done()){toast("Tujuannya belum tercapai — selesaikan dulu ya.");return}
+  f.goal.claimed[g.id]=true;
+  S.gold+=g.reward.gold||0; S.elixir+=g.reward.elixir||0; S.gems+=g.reward.gems||0;
+  if(window.AudioSys)AudioSys.play("win");
+  log("🎯 Tujuan selesai: "+g.title+" → "+goalRewardText(g.reward)+".");
+  toast("🎁 Tujuan tercapai! "+goalRewardText(g.reward));
+  _goalSig=""; render();
+}
+function goalGo(){
+  var g=activeGoal(); if(!g)return;
+  if(typeof isNightVillage==="function"&&isNightVillage()&&typeof switchVillage==="function")switchVillage("utama");
+  try{
+    if(g.kind==="townhall"){
+      var th=S.buildings.find(function(b){return b.type==="townhall"});
+      if(th){S.selected=th;render()}
+      var tw=$("tacticalWrap"); if(tw)tw.scrollIntoView({behavior:"smooth",block:"center"});
+      toast("🏰 Balai Desa dipilih — tekan tombol Upgrade di panel bawah peta.");
+    }
+    else if(g.kind==="campaign")openCampaign();
+    else if(g.kind==="train")openTrain();
+    else if(g.kind==="shop")openShop();
+    else if(g.kind==="attack")openAttack();
+  }catch(e){}
+}
+
+/* ---------- Login sederhana ---------- */
+function toggleCaraMasukLain(force){
+  var box=$("caraMasukLain"),btn=$("btnCaraMasukLain");
+  if(!box||!btn)return;
+  var open=(typeof force==="boolean")?force:(box.style.display==="none");
+  box.style.display=open?"block":"none";
+  btn.setAttribute("aria-expanded",open?"true":"false");
+  btn.textContent=open?"Cara masuk lain ▴":"Cara masuk lain ▾";
+}
+function mainSekarangErr(msg){
+  var e=$("mainSekarangErr");
+  if(e){e.textContent=msg||"";e.classList.toggle("show",!!msg)}
+}
+function mainSekarang(){
+  var btn=$("btnMainSekarang");
+  mainSekarangErr("");
+  if(typeof onlineState!=="undefined"&&onlineState.user&&!onlineState.busy){
+    if(_mainSekarangWatch){clearInterval(_mainSekarangWatch);_mainSekarangWatch=null}
+    $("authOverlay").classList.remove("open");
+    toast("👋 Kamu sudah masuk online. Selamat bermain!");
+    tutorialEntered=true; fase1CheckOnlineEntry(); setTimeout(maybeStartTutorial,350);
+    return;
+  }
+  /* Batalkan watcher lama; watcher baru tetap memantau state online yang
+     sama, jadi sukses lambat dari percobaan sebelumnya tidak hilang. */
+  if(_mainSekarangWatch){clearInterval(_mainSekarangWatch);_mainSekarangWatch=null}
+  if(btn){btn.disabled=true;btn.textContent="⏳ Menghubungkan…"}
+  var startedAt=Date.now();
+  /* Catat busy SEGERA: onlineRun() menyetel busy sinkron sebelum await,
+     jadi gagal <300ms tetap terdeteksi di tick pertama. */
+  var sawBusy=!!(typeof onlineState!=="undefined"&&onlineState.busy);
+  var timedOut=false,settled=false;
+  function restoreBtn(){if(btn){btn.disabled=false;btn.textContent="▶️ Main Sekarang"}}
+  function stopWatch(){if(_mainSekarangWatch){clearInterval(_mainSekarangWatch);_mainSekarangWatch=null}}
+  function succeed(){
+    if(settled)return; settled=true; stopWatch(); restoreBtn();
+    mainSekarangErr(""); toggleCaraMasukLain(false);
+    if($("authOverlay"))$("authOverlay").classList.remove("open");
+    tutorialEntered=true; fase1CheckOnlineEntry(); setTimeout(maybeStartTutorial,350);
+  }
+  function fail(){
+    if(settled)return; settled=true; stopWatch(); restoreBtn();
+    if($("authOverlay"))$("authOverlay").classList.add("open");
+    mainSekarangErr("⚠️ Tamu Online belum berhasil (koneksi/server). Kamu tetap di layar login — coba lagi, atau pakai Cara masuk lain di bawah: PIN lokal, Tamu Lokal, atau email.");
+    toggleCaraMasukLain(true);
+  }
+  try{onlineGuestLogin()}catch(e){}
+  if(typeof onlineState!=="undefined"&&onlineState.busy)sawBusy=true;
+  function tick(){
+    if(settled)return;
+    var busy=!!(typeof onlineState!=="undefined"&&onlineState.busy);
+    if(busy)sawBusy=true;
+    var user=(typeof onlineState!=="undefined"&&onlineState.user);
+    var gateOpen=$("authOverlay")&&$("authOverlay").classList.contains("open");
+    var elapsed=Date.now()-startedAt;
+    if(user&&!busy){succeed();return}
+    if(!gateOpen&&!user){
+      /* Pemain masuk lewat jalur lain (PIN lokal/Tamu Lokal/kartu online):
+         watcher berhenti dan tidak boleh membuka lagi gerbang login. */
+      settled=true; stopWatch(); restoreBtn(); return;
+    }
+    if(sawBusy&&!busy&&!user){fail();return}
+    if(!sawBusy&&!busy&&!user&&elapsed>250){fail();return}
+    if(elapsed>25000&&!timedOut){
+      timedOut=true;
+      if(user){succeed();return}
+      /* Timeout hanya pesan + tombol pulih; watcher TETAP jalan supaya
+         sukses yang datang setelah 25 detik tetap menutup gate. */
+      restoreBtn();
+      if($("authOverlay"))$("authOverlay").classList.add("open");
+      mainSekarangErr("⚠️ Koneksi Tamu Online lambat (>25 detik). Tombol sudah aktif lagi — tunggu sebentar (kalau berhasil, kamu otomatis masuk), coba lagi, atau pakai Cara masuk lain di bawah.");
+      toggleCaraMasukLain(true);
+    }
+  }
+  _mainSekarangWatch=setInterval(tick,100);
+  tick();
+}
+
+/* ---------- Peta taktis: mode putar kamera eksplisit ---------- */
+function toggleTacticalOrbit(btn){
+  var c=$("tacticalThree"); if(!c)return;
+  var on=c.classList.toggle("tac-orbit");
+  if(btn){btn.textContent=on?"🔄 Putar Kamera: ON":"🔄 Putar Kamera: OFF";btn.setAttribute("aria-pressed",on?"true":"false")}
+  toast(on?"🔄 Mode Putar Kamera ON — geser bebas untuk memutar peta taktis. Matikan lagi biar bisa scroll halaman dari peta.":"🔄 Mode Putar Kamera OFF — geser atas/bawah di peta sekarang men-scroll halaman.");
+}
+
+/* ---------- Hook ke aksi existing (deteksi tutorial + render tujuan) ---------- */
+(function fase1Hooks(){
+  function wrap(name,after){
+    if(typeof window[name]!=="function")return;
+    var orig=window[name];
+    window[name]=function(){
+      var r=orig.apply(this,arguments);
+      try{after&&after()}catch(e){}
+      return r;
+    };
+  }
+  wrap("collectAll",function(){setTimeout(tutorialCheck,60)});
+  wrap("collectOne",function(){setTimeout(tutorialCheck,60)});
+  wrap("placeBuilding",function(){setTimeout(tutorialCheck,60)});
+  wrap("upgradeBuilding",function(){setTimeout(tutorialCheck,60)});
+  wrap("trainTroop",function(){setTimeout(tutorialCheck,60)});
+  if(typeof window.endBattle==="function"){
+    var _endBattle=window.endBattle;
+    window.endBattle=function(manual){
+      var wasCampaign1=!!(typeof battle!=="undefined"&&battle&&battle.campaign===1);
+      var r=_endBattle.apply(this,arguments);
+      if(wasCampaign1)tutorialBattleDone=true;
+      setTimeout(tutorialCheck,120);
+      return r;
+    };
+  }
+  if(typeof window.render==="function"){
+    var _render=window.render;
+    window.render=function(){
+      var r=_render.apply(this,arguments);
+      try{renderGoalCard()}catch(e){}
+      return r;
+    };
+  }
+  ["authEnter","continueSavedAccount","playAsGuest"].forEach(function(name){
+    wrap(name,function(){tutorialEntered=true;setTimeout(maybeStartTutorial,400)});
+  });
+  wrap("doLogout",function(){
+    tutorialActive=false; tutorialEntered=false; _fase1OnlineEnteredKey=null;
+    if(_mainSekarangWatch){clearInterval(_mainSekarangWatch);_mainSekarangWatch=null}
+    tutorialRender(false);
+    toggleCaraMasukLain(false);
+    mainSekarangErr("");
+    _goalSig=""; renderGoalCard();
+  });
+  /* Refresh coach/goal setelah muat data: Kode Simpan lokal & cloud
+     (Muat Cloud / Impor ke Cloud / prompt muat setelah login online
+     semuanya lewat onlineApplyCloudData). */
+  if(typeof window.importSave==="function"){
+    var _importSave=window.importSave;
+    window.importSave=function(){
+      var before=S.buildings,r=_importSave.apply(this,arguments);
+      if(S.buildings!==before)fase1RefreshAfterLoad();
+      return r;
+    };
+  }
+  wrap("onlineApplyCloudData",function(){fase1RefreshAfterLoad()});
+  /* Jalur online dari kartu (Tamu Online / email): fungsi aslinya async,
+     jadi pemicu tutorial adalah polling sesi+gate tertutup+tidak busy
+     di fase1CheckOnlineEntry — auth/security tidak diubah. */
+  ["onlineGuestLogin","onlineEmailSignIn","onlineEmailSignUp","openOnlineAccount"].forEach(function(name){
+    wrap(name,function(){setTimeout(fase1CheckOnlineEntry,400)});
+  });
+  /* Coach sembunyi/muncul mengikuti sheet/battle/horde/auth secara
+     langsung (class berubah), tanpa menunggu polling. */
+  if(window.MutationObserver&&document.body){
+    var _coachSyncQueued=false;
+    try{
+      new MutationObserver(function(){
+        if(_coachSyncQueued)return; _coachSyncQueued=true;
+        setTimeout(function(){_coachSyncQueued=false;if(tutorialActive)tutorialSyncVisibility()},0);
+      }).observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});
+    }catch(e){}
+  }
+  /* Jaring pengaman: polling ringan untuk deteksi langkah & masuk via online.
+     Tidak menggerakkan scroll; hanya membaca state. */
+  setInterval(function(){
+    fase1CheckOnlineEntry();
+    if(tutorialActive)tutorialCheck();
+    else if(tutorialEntered)maybeStartTutorial();
+    renderGoalCard();
+  },900);
+  renderGoalCard();
+})();
 </script>
 
 </body>
