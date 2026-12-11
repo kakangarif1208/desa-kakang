@@ -10141,5 +10141,992 @@ window.__warHudRefresh=function(){initWarHud();refreshHud(battleHud);refreshHud(
 })();
 </script>
 
+<!-- ================= ADMIN SERVER-VERIFIED + MODE UJI TERISOLASI =================
+     Akses admin HANYA dari RPC Supabase is_desa_kakang_admin() (allowlist
+     privat di server). Tidak ada PIN lokal, query param, atau flag
+     localStorage yang bisa membuka mode ini. Save uji terpisah per akun
+     admin di perangkat ini; cloud/stats/leaderboard/Save Code diblokir
+     selama mode uji. -->
+<style id="admUjiStyle">
+#admUjiBanner{position:fixed;left:50%;transform:translate(-50%,0);top:calc(8px + env(safe-area-inset-top,0px));z-index:66;display:none;max-width:min(94vw,560px);background:linear-gradient(160deg,#7c2d12,#451a03);color:#fff;border:2px solid #ffb800;border-radius:14px;padding:7px 12px;font-family:"Nunito",system-ui,sans-serif;font-weight:900;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .35s,transform .35s}
+#admUjiBanner.show{display:block;opacity:1}
+#admUjiChip{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));z-index:65;display:none;background:rgba(69,26,3,.92);color:#fde68a;border:1.5px solid #ffb800;border-radius:99px;padding:3px 10px;font-family:"Nunito",system-ui,sans-serif;font-weight:900;font-size:11px;line-height:1.3;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#admUjiChip.show{display:block}
+#admUjiFab{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(152px + env(safe-area-inset-bottom,0px));z-index:66;display:none;width:58px;height:58px;min-height:58px;border-radius:18px;border:3px solid #ffb800;background:linear-gradient(160deg,#7c2d12,#451a03);color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.45);flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:"Nunito",system-ui,sans-serif}
+#admUjiFab small{font-size:8.5px;font-weight:900;letter-spacing:.06em}
+#admUjiFab.show{display:flex}
+#admUjiFab:disabled,#admJelSideBtn:disabled,#admHudBtn:disabled{opacity:.55;cursor:wait}
+#admJelSideBtn{border-color:#ffb800;background:linear-gradient(160deg,rgba(124,45,18,.95),rgba(69,26,3,.95))}
+#admUjiSheet{z-index:67}
+#admUjiSheet .sheet-box{max-height:92dvh;overflow:auto;padding:0 16px}
+.adm-panel-head{position:sticky;top:0;z-index:3;background:#FFFBEB;padding:16px 0 10px;border-bottom:2px solid #fde68a}
+.adm-panel-head .adm-status{margin-top:10px;padding:10px 12px}
+.adm-panel-foot{position:sticky;bottom:0;z-index:3;background:#FFFBEB;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));border-top:2px solid #fde68a;margin-top:14px}
+.adm-panel-foot .adm-grid{margin:0}
+.adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.adm-grid button{min-height:52px;border-radius:13px;border:2px solid #92400e;background:linear-gradient(180deg,#fff7ed,#ffedd5);color:#451a03;font-family:inherit;font-weight:900;font-size:13px;line-height:1.25;padding:8px;cursor:pointer}
+.adm-grid button.wide{grid-column:1/-1}
+.adm-grid button.danger{background:linear-gradient(180deg,#fee2e2,#fecaca);border-color:#991b1b;color:#7f1d1d}
+.adm-grid button.go{background:linear-gradient(180deg,#bbf7d0,#86efac);border-color:#166534;color:#14532d}
+.adm-h{margin:18px 0 2px;font-family:Fredoka,sans-serif;font-size:17px}
+.adm-note{font-size:12.5px;font-weight:700;color:#57534e;line-height:1.55}
+.adm-status{background:linear-gradient(160deg,#451a03,#7c2d12);color:#fff;border:2px solid #ffb800;border-radius:16px;padding:12px;font-weight:800;font-size:13px;line-height:1.55}
+.adm-select{width:100%;min-height:52px;border-radius:12px;border:2px solid #d6d3d1;padding:8px 10px;font-family:inherit;font-weight:800;font-size:14px;background:#fff}
+.adm-login-box{margin-top:12px;border:2px solid #ffb800;border-radius:16px;padding:12px;background:rgba(255,184,0,.12);text-align:left}
+.adm-login-box .auth-field input{min-height:52px}
+#btnAdmUjiLogin{min-height:56px;width:100%}
+#btnAdmUjiToggle{width:100%;min-height:48px;background:transparent;border:2px solid #92400e;color:#7c2d12;border-radius:14px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer}
+.adm-msg{font-size:13px;font-weight:800;line-height:1.55;margin-top:10px;display:none;border:2px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:14px;padding:11px 12px;max-height:180px;overflow:auto;overflow-wrap:anywhere}
+.adm-msg.show{display:block}
+.adm-msg.err{color:#991b1b}
+.adm-msg.ok{border-color:#86efac;background:#f0fdf4;color:#166534}
+.adm-msg.info{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+.adm-ctas{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.adm-ctas.show{display:grid}
+.adm-ctas button{min-height:52px;border-radius:13px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;padding:8px}
+#btnAdmMainNormal{border:2px solid #166534;background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff}
+#btnAdmGantiAkun,#btnAdmSecondary{border:2px solid #92400e;background:#fff;color:#7c2d12}
+#btnAdmSecondary{width:100%;min-height:52px;border-radius:13px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;padding:8px;margin-top:10px}
+</style>
+<div id="admUjiBanner" role="status">🛠️ MODE ADMIN UJI — save uji lokal terpisah, tidak masuk cloud/leaderboard</div>
+<div id="admUjiChip" role="status">🛠️ ADMIN UJI • cloud OFF</div>
+<button id="admUjiFab" type="button" aria-label="Buka Panel Admin Uji" title="Panel Admin Uji">🛠️<small>ADMIN</small></button>
+<div class="sheet" id="admUjiSheet" role="dialog" aria-label="Panel Admin Uji">
+  <div class="sheet-box">
+    <div class="adm-panel-head">
+      <button class="close-x" id="admUjiClose" aria-label="Tutup panel admin">✕</button>
+      <h2>🛠️ Panel Admin Uji</h2>
+      <div class="adm-status" id="admUjiStatus">Memuat status uji…</div>
+    </div>
+    <p class="adm-note" style="margin-top:12px">Akses panel ini diverifikasi <b>server Supabase</b> (allowlist akun email). Semua alat di bawah hanya mengubah <b>save uji terpisah di perangkat ini</b>. Selama mode uji: autosave cloud, Simpan/Muat Cloud, statistik, leaderboard, impor Save Code ke cloud, Hapus Data Online, dan ekspor/impor Save Code <b>diblokir</b>.</p>
+
+    <h3 class="adm-h">🪙 Sumber Daya, Level &amp; Trofi</h3>
+    <div class="adm-grid">
+      <button data-adm="gold10k">🪙 +10.000 Emas</button>
+      <button data-adm="elixir10k">🧪 +10.000 Elixir</button>
+      <button data-adm="gems100">💎 +100 Gems</button>
+      <button data-adm="fillRes">👑 Isi Penuh Sumber Daya</button>
+      <button data-adm="levelUp">⭐ Level +1</button>
+      <button data-adm="level20">🌟 Level 20 + XP Penuh</button>
+      <button data-adm="trophy100">🏆 Trofi +100</button>
+      <button data-adm="trophy1500">👑 Trofi 1.500 (Liga Legenda)</button>
+      <button data-adm="versus100">🌙 Trofi Versus +100</button>
+      <button data-adm="harvest">🌾 Panen Instan (+4 jam, 2 desa)</button>
+    </div>
+
+    <h3 class="adm-h">⚔️ Pasukan &amp; Spell</h3>
+    <div class="adm-grid">
+      <button data-adm="fillMainTroops">🪓 Isi Pasukan Utama + Hero</button>
+      <button data-adm="fillNightTroops">🌙 Isi Pasukan Malam + Hero</button>
+      <button data-adm="fillSpells" class="wide">⚡💚👻 Spell Petir/Penyembuh/Gaib Penuh (×4)</button>
+    </div>
+
+    <h3 class="adm-h">🎭 Hero, Avatar &amp; Bingkai</h3>
+    <div class="adm-grid">
+      <select class="adm-select" id="admHeroSel" aria-label="Pilih hero uji"></select>
+      <select class="adm-select" id="admAvatarSel" aria-label="Pilih avatar uji"></select>
+      <select class="adm-select" id="admFrameSel" aria-label="Pilih bingkai uji"></select>
+      <button data-adm="openHero">🎭 Buka Pemilih Hero/Avatar</button>
+    </div>
+
+    <h3 class="adm-h">🏰 Bangunan &amp; Timer</h3>
+    <div class="adm-grid">
+      <button data-adm="unlockBuildings">🏗️ Buka Semua Bangunan + Lv.5 (2 desa)</button>
+      <button data-adm="upgradeAll10">⬆️ Upgrade Semua Bangunan Lv.10</button>
+      <button data-adm="finishTimers" class="wide">⏩ Selesai Instan Timer Bangun &amp; Latih</button>
+    </div>
+
+    <h3 class="adm-h">🎓 Tutorial, Tujuan &amp; Battle Pass</h3>
+    <div class="adm-grid">
+      <button data-adm="tutorialDone">🎓 Tutorial Selesai</button>
+      <button data-adm="tutorialRestart">🔁 Ulang Tutorial</button>
+      <button data-adm="goalClaim">🎁 Klaim Tujuan Berikutnya</button>
+      <button data-adm="goalSkip">⏭️ Lewati Tujuan Berikutnya</button>
+      <button data-adm="goalsAll">🏆 Semua Tujuan Selesai</button>
+      <button data-adm="passXp">🎟️ +500 XP Battle Pass</button>
+      <button data-adm="passTier20">👑 Battle Pass Tier 20 + Premium</button>
+      <button data-adm="passMissions">📋 Selesaikan Semua Misi Pass</button>
+      <button data-adm="passClaimAll" class="wide">🎁 Klaim Semua Hadiah Tier + Misi</button>
+    </div>
+
+    <h3 class="adm-h">🗺️ Kampanye, Klan, Malam &amp; Event</h3>
+    <div class="adm-grid">
+      <button data-adm="campaignAll">⭐ Kampanye Semua Level Bintang 3</button>
+      <button data-adm="campaignReset">↩️ Reset Kampanye Goblin</button>
+      <button data-adm="warReady">⚔️ Perang Klan Siap / Buka Peta</button>
+      <button data-adm="warReset">↩️ Reset Perang Klan</button>
+      <button data-adm="nightUnlock">🌙 Basis Malam Lv.5 + Berlayar</button>
+      <button data-adm="hordeReady">🌊 Serangan Massal Siap / Buka</button>
+      <button data-adm="leagueTop" class="wide">🏆 Liga Trofi: Naik ke Puncak (Trofi 1.500)</button>
+    </div>
+
+    <h3 class="adm-h">🧭 Lompat Mode</h3>
+    <div class="adm-grid">
+      <button data-adm="jumpJelajah">🌍 Mode Jelajah</button>
+      <button data-adm="jumpDesa">🏡 Mode Desa</button>
+      <button data-adm="jumpAttack">🎯 Serang Desa</button>
+      <button data-adm="jumpCampaign">🗺️ Kampanye Goblin</button>
+      <button data-adm="jumpWar">🏕️ Perang Klan</button>
+      <button data-adm="jumpNight">🌙 Basis Malam</button>
+      <button data-adm="jumpHorde">🌊 Serangan Massal</button>
+      <button data-adm="jumpPass">🎟️ Battle Pass</button>
+    </div>
+
+    <h3 class="adm-h">🧪 Reset Save Uji</h3>
+    <div class="adm-grid">
+      <button class="danger" data-adm="resetSave">↩️ Reset Save Uji ke Awal</button>
+      <button class="danger" data-adm="maxVillage">🏰 Desa Uji Maksimal (tes performa)</button>
+    </div>
+    <p class="adm-note" style="margin-top:14px">🔒 Keamanan: panel ini hanya terbuka setelah server menjawab akun email yang sedang masuk ada di allowlist admin. Keluar Admin Uji, Keluar Online, atau reload halaman mengakhiri sesi admin — masuk lagi harus diverifikasi server lagi. Membuka panel juga memverifikasi ulang ke server.</p>
+    <div class="adm-panel-foot">
+      <div class="adm-grid">
+        <button class="go" data-adm="saveNow">💾 Simpan Save Uji Sekarang</button>
+        <button class="danger" data-adm="exitAdmin">🚪 Keluar Admin Uji ke Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= ADMIN SERVER-VERIFIED + MODE UJI ================= */
+(function(){
+"use strict";
+if(window.__admUjiInstalled)return; window.__admUjiInstalled=true;
+function $(id){return document.getElementById(id)}
+function clone(o){try{return JSON.parse(JSON.stringify(o))}catch(e){return null}}
+var admActive=false, admUserId=null, admSnapshot=null, admBusy=false, admPanelBusy=false;
+var admBannerUntil=0, admBannerTimer=null, admLoginStateKey="", admBtnPlayerHijacked=false;
+var admLastSavedJson="", admLeaderboardBackup=null, admSaveCodeBackup=null, admSaveCodePlaceholderBackup=null;
+var BLOCK_MSG="🛠️ Mode Admin Uji aktif: fitur cloud/leaderboard/Save Code diblokir supaya progres uji tidak masuk akun/cloud pemain. Keluar Admin Uji dulu untuk memakai fitur normal.";
+function admToast(m){if(typeof toast==="function")toast(m)}
+function admSaveKey(){return "desakakang_admin_uji_save_v1_"+String(admUserId||"unknown")}
+function admIsAnon(){
+  try{return typeof onlineIsAnonymous==="function"&&onlineIsAnonymous()}catch(e){return false}
+}
+function admOnlineUser(){
+  try{return (typeof onlineState!=="undefined"&&onlineState)?onlineState.user:null}catch(e){return null}
+}
+
+/* ---------- verifikasi server (satu-satunya pintu masuk) ---------- */
+async function admVerifyServer(){
+  var user=admOnlineUser();
+  var uid=user?String(user.id):null;
+  if(!user)return {ok:false,reason:"no-session",msg:"Belum masuk akun email online. Masuk email dulu, lalu cek akses admin."};
+  if(admIsAnon())return {ok:false,reason:"anonymous",msg:"Tamu Online tidak bisa jadi admin. Upgrade Tamu ke email atau Keluar Online lalu masuk akun email yang diizinkan server."};
+  try{
+    if(typeof onlineEnsureFreshSession==="function")await onlineEnsureFreshSession();
+    var nowUser=admOnlineUser();
+    if(!nowUser||String(nowUser.id)!==uid||admIsAnon())
+      return {ok:false,reason:"session-changed",userId:uid,msg:"Sesi online berganti saat verifikasi admin. Masuk lagi lewat Login Admin."};
+    var r=await onlineFetch("/rest/v1/rpc/is_desa_kakang_admin",{method:"POST",body:{}});
+    var afterUser=admOnlineUser();
+    if(!afterUser||String(afterUser.id)!==uid||admIsAnon())
+      return {ok:false,reason:"session-changed",userId:uid,msg:"Sesi online berganti saat verifikasi admin. Masuk lagi lewat Login Admin."};
+    if(r===true)return {ok:true,userId:uid};
+    return {ok:false,reason:"denied",userId:uid,msg:"Server menolak: akun email ini tidak ada di allowlist admin. Sebelum allowlist diisi pemilik project di server, belum ada yang bisa masuk admin."};
+  }catch(e){
+    var raw=String(e&&e.message?e.message:e||"");
+    var status=e&&e.status?Number(e.status):0;
+    if(status===404||/PGRST202|is_desa_kakang_admin|function.*not found|schema cache/i.test(raw))
+      return {ok:false,reason:"not-installed",msg:"Fitur admin belum terpasang di server (RPC is_desa_kakang_admin belum ada). Admin belum bisa dibuka sampai paket SQL admin dijalankan pemilik project."};
+    if(status===401||/jwt|session|not_authenticated/i.test(raw))
+      return {ok:false,reason:"session",msg:"Sesi email kedaluwarsa atau tidak valid. Masuk email lagi, lalu cek akses admin."};
+    return {ok:false,reason:"offline",msg:"Tidak bisa memverifikasi admin ke server (offline/gangguan). Mode admin tidak dibuka tanpa jawaban server. Coba lagi saat koneksi stabil."};
+  }
+}
+
+/* ---------- save uji terpisah ---------- */
+function admSerialize(){return authSerialize()}
+function admFingerprint(data){
+  var d=clone(data); if(!d)return "";
+  function strip(list){if(Array.isArray(list))list.forEach(function(b){if(b){delete b.stored;delete b.construct;delete b.constructTotal}})}
+  strip(d.buildings); if(d.builder)strip(d.builder.buildings);
+  try{return JSON.stringify(d)}catch(e){return ""}
+}
+function admSaveNow(force){
+  if(!admActive||!admUserId)return false;
+  try{
+    var data=admSerialize(), fp=admFingerprint(data);
+    if(!force&&fp&&fp===admLastSavedJson)return true;
+    localStorage.setItem(admSaveKey(),JSON.stringify({v:1,updatedAt:Date.now(),data:data}));
+    admLastSavedJson=fp; return true;
+  }catch(e){return false}
+}
+function admLoadSaveData(){
+  try{
+    var raw=localStorage.getItem(admSaveKey());
+    if(raw){var rec=JSON.parse(raw); if(rec&&rec.data&&Array.isArray(rec.data.buildings)&&rec.data.troops)return rec.data}
+  }catch(e){}
+  return clone(typeof authDefaultData!=="undefined"?authDefaultData:null);
+}
+
+/* ---------- UI login admin di dalam Cara masuk lain ---------- */
+function admMsg(text,type,showCtas){
+  var el=$("admLoginMsg"); if(!el)return;
+  el.textContent=text||""; el.className="adm-msg"+(text?(" show "+(type||"err")):"");
+  if(text)el.scrollTop=0;
+  var ctas=$("admLoginCtas"); if(ctas)ctas.classList.toggle("show",!!(text&&showCtas));
+}
+function admPlainVerdict(v){
+  switch(v&&v.reason){
+    case "denied": return "Akun email ini belum diizinkan jadi admin. Ini bukan kerusakan di HP kamu — server hanya mengizinkan akun pemilik yang sudah didaftarkan sebagai admin. Kamu tetap bisa main normal seperti biasa, atau ganti ke akun email pemilik lalu coba lagi.";
+    case "not-installed": return "Fitur admin belum siap di server, jadi belum ada akun yang bisa masuk admin. Ini perlu disiapkan dulu oleh pemilik project di server (RPC is_desa_kakang_admin). Kamu tetap bisa main normal seperti biasa.";
+    case "anonymous": return "Kamu sedang masuk sebagai Tamu Online. Tamu tidak bisa jadi admin. Upgrade Tamu ke email (progres tamu tetap terbawa) atau keluar online lalu masuk akun email pemilik.";
+    case "no-session": return "Kamu belum masuk akun email. Isi email dan password akun pemilik di atas, lalu tekan tombol masuk.";
+    case "session": case "session-changed": return "Sesi akun emailmu sudah kedaluwarsa atau berganti. Masuk email lagi, lalu cek akses admin.";
+    default: return "Server belum bisa memastikan akses admin (koneksi mungkin terganggu). Mode admin tidak dibuka tanpa jawaban server, supaya akun pemain tetap aman. Coba lagi saat koneksi stabil, atau main normal dulu.";
+  }
+}
+function admRefreshLoginState(force){
+  var box=$("admLoginBox"); if(!box)return;
+  var user=admOnlineUser(), anon=!!(user&&admIsAnon());
+  var key=admActive?"active":(!user?"none":(anon?"guest":"email:"+String(user.id)));
+  if(!force&&key===admLoginStateKey)return;
+  admLoginStateKey=key;
+  var fields=$("admLoginFields"), note=$("admLoginNote"), btn=$("btnAdmUjiLogin"), sec=$("btnAdmSecondary");
+  if(fields)fields.style.display=user?"none":"";
+  if(sec)sec.style.display=user?"":"none";
+  if(!user){
+    if(note)note.textContent="Belum punya akun email / masih Tamu Online? Buka Akun Online untuk daftar email atau upgrade Tamu (email konfirmasi bisa lambat/terbatas), lalu kembali ke sini.";
+    if(btn&&!admBusy)btn.textContent="🔐 Masuk Email & Cek Akses Admin";
+  }else if(anon){
+    if(note)note.textContent="Kamu sedang Tamu Online — admin butuh akun email pemilik. Upgrade Tamu ke email supaya progresmu tetap terbawa, atau keluar online lalu masuk akun email pemilik.";
+    if(btn&&!admBusy)btn.textContent="⬆️ Upgrade Tamu ke Email";
+    if(sec)sec.textContent="🚪 Keluar Online / Ganti Akun";
+  }else{
+    if(note)note.textContent="Kamu sudah masuk akun email. Tidak perlu isi email/password lagi — tinggal tekan tombol cek akses admin di atas.";
+    if(btn&&!admBusy)btn.textContent="🔐 Cek Akses Admin";
+    if(sec)sec.textContent="🔁 Ganti Akun (Keluar Online)";
+    if(user.email&&$("admEmail")&&!$("admEmail").value)$("admEmail").value=user.email;
+  }
+}
+function admGantiAkun(){
+  var user=admOnlineUser();
+  if(!user){
+    if($("admEmail"))$("admEmail").value="";
+    if($("admPassword"))$("admPassword").value="";
+    admMsg("Silakan isi email akun pemilik di atas, lalu tekan tombol masuk.","info");
+    if($("admEmail"))$("admEmail").focus();
+    return;
+  }
+  if(!window.confirm("Keluar dari akun online ini untuk ganti akun? Progres lokal dan cloud akun ini tidak dihapus."))return;
+  admMsg("Mengeluarkan akun online… setelah keluar, isi email akun pemilik di atas lalu tekan tombol masuk.","info");
+  try{if(typeof onlineLogout==="function")onlineLogout()}catch(e){}
+  [400,1200,2500,4000].forEach(function(ms){setTimeout(function(){admRefreshLoginState(true)},ms)});
+}
+function admBuildLoginUI(){
+  var box=$("caraMasukLain"); if(!box||$("admLoginBox"))return;
+  var wrap=document.createElement("div");
+  wrap.innerHTML=
+    '<div class="online-divider">ADMIN SERVER</div>'+
+    '<button id="btnAdmUjiToggle" type="button">🛠️ Login Admin (khusus pemilik)</button>'+
+    '<div class="adm-login-box" id="admLoginBox" style="display:none">'+
+      '<p style="font-size:13px;font-weight:800;line-height:1.55;margin:0 0 10px">Khusus <b>akun email yang diizinkan server</b> (allowlist admin Supabase). Akun lokal nama+PIN dan Tamu Online tidak bisa masuk admin. Sebelum allowlist diisi pemilik project, <b>belum ada yang bisa masuk admin</b>.</p>'+
+      '<div id="admLoginFields">'+
+      '<div class="auth-field"><label for="admEmail">Email Akun Admin</label><input id="admEmail" type="email" autocomplete="username" placeholder="nama@email.com"></div>'+
+      '<div class="auth-field"><label for="admPassword">Password Akun Email</label><input id="admPassword" type="password" autocomplete="current-password" placeholder="Password email online"></div>'+
+      '</div>'+
+      '<button class="btn btn-gold" id="btnAdmUjiLogin" type="button">🔐 Masuk Email &amp; Cek Akses Admin</button>'+
+      '<button id="btnAdmSecondary" type="button" style="display:none">🔁 Ganti Akun (Keluar Online)</button>'+
+      '<p id="admLoginNote" style="font-size:12.5px;font-weight:700;line-height:1.55;margin:10px 0 0"></p>'+
+      '<button class="btn btn-white" style="width:100%;min-height:52px;margin-top:10px" id="btnAdmOpenOnline" type="button">📧 Buka Akun Online (Daftar / Upgrade Tamu)</button>'+
+      '<div class="adm-msg" id="admLoginMsg" role="alert"></div>'+
+      '<div class="adm-ctas" id="admLoginCtas"><button id="btnAdmMainNormal" type="button">▶️ Main Normal</button><button id="btnAdmGantiAkun" type="button">🔁 Ganti Akun</button></div>'+
+    '</div>';
+  box.appendChild(wrap);
+  $("btnAdmUjiToggle").onclick=function(){
+    var b=$("admLoginBox"), open=b.style.display==="none";
+    b.style.display=open?"block":"none";
+    if(open){
+      admRefreshLoginState(true);
+      var user=admOnlineUser();
+      admMsg(user?(admIsAnon()?"Kamu sedang Tamu Online — admin butuh akun email pemilik. Pilih Upgrade Tamu ke Email di atas, atau keluar online untuk ganti akun.":"Kamu sudah masuk akun email. Tekan tombol Cek Akses Admin di atas."):"",user?"info":"");
+    }
+  };
+  $("btnAdmUjiLogin").onclick=function(){
+    var user=admOnlineUser();
+    if(user&&admIsAnon()){if(typeof openOnlineAccount==="function")openOnlineAccount();return}
+    admLoginFlow();
+  };
+  $("btnAdmSecondary").onclick=function(){admGantiAkun()};
+  $("btnAdmGantiAkun").onclick=function(){admGantiAkun()};
+  $("btnAdmMainNormal").onclick=function(){
+    admMsg("");
+    if(typeof mainSekarang==="function")mainSekarang();
+  };
+  $("btnAdmOpenOnline").onclick=function(){
+    if(typeof openOnlineAccount==="function")openOnlineAccount();
+  };
+  var pw=$("admPassword");
+  if(pw)pw.addEventListener("keydown",function(e){if(e.key==="Enter")admLoginFlow()});
+}
+async function admLoginFlow(){
+  if(admBusy||admActive)return;
+  var btn=$("btnAdmUjiLogin");
+  admBusy=true; if(btn){btn.disabled=true;btn.textContent="⏳ Memverifikasi ke server…"}
+  admMsg("");
+  try{
+    var user=admOnlineUser();
+    if(user&&admIsAnon()){
+      admMsg(admPlainVerdict({reason:"anonymous"}),"err",true);
+      return;
+    }
+    if(!user){
+      var email=(($("admEmail")||{}).value||"").trim();
+      var password=(($("admPassword")||{}).value||"");
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){admMsg("Isi alamat email akun admin yang valid dulu ya.");return}
+      if(!password){admMsg("Isi password akun email dulu ya.");return}
+      var data;
+      try{
+        data=await onlineFetch("/auth/v1/token?grant_type=password",{method:"POST",body:{email:email,password:password},anonymous:true});
+      }catch(e){
+        admMsg("Masuk email gagal. Periksa email/password dan pastikan email sudah dikonfirmasi, lalu coba lagi. "+(typeof onlineFriendlyError==="function"?onlineFriendlyError(e):""),"err",true);
+        return;
+      }finally{
+        if($("admPassword"))$("admPassword").value="";
+      }
+      if(!data||!data.access_token){admMsg("Sesi email belum terbentuk. Konfirmasi email dulu bila baru daftar, lalu coba lagi.","err",true);return}
+      onlineStoreSession(data);
+      user=admOnlineUser();
+    }
+    var verdict=await admVerifyServer();
+    if(verdict.ok){
+      if(!admEnter(verdict.userId)){
+        admMsg(admPlainVerdict({reason:"session-changed"}),"err",true);
+        return;
+      }
+      admMsg("✅ Server mengizinkan akun ini sebagai admin. Membuka Mode Admin Uji…","ok");
+      return;
+    }
+    admMsg(admPlainVerdict(verdict),"err",true);
+    /* Sesi emailnya sendiri sah: normalkan profil/cloud/autosave supaya
+       pemain tetap bisa main normal dari gerbang ini. */
+    try{if(typeof onlineAfterLogin==="function")await onlineAfterLogin({promptLoad:true})}catch(e){}
+    if(typeof onlineRender==="function")onlineRender();
+  }finally{
+    admBusy=false;
+    if(btn)btn.disabled=false;
+    admRefreshLoginState(true);
+    if($("admPassword"))$("admPassword").value="";
+  }
+}
+
+/* ---------- masuk / keluar mode uji ---------- */
+function admEnter(expectedUserId){
+  var user=admOnlineUser();
+  if(!user||admIsAnon()||admActive)return false;
+  if(expectedUserId&&String(user.id)!==String(expectedUserId))return false;
+  admSnapshot={
+    data:clone(admSerialize()),
+    authCurrent:(typeof authCurrent!=="undefined"&&authCurrent)?clone(authCurrent):null,
+    myVillage:window.__myVillage||null,
+    cloudBlocked:(typeof cloudAuto!=="undefined"&&cloudAuto)?cloudAuto.blocked:null,
+    cloudDirty:(typeof cloudAuto!=="undefined"&&cloudAuto)?!!cloudAuto.dirty:false
+  };
+  var lb=$("onlineLeaderboard"); admLeaderboardBackup=lb?lb.innerHTML:null;
+  var sc=$("saveCode"); admSaveCodeBackup=sc?sc.value:null; admSaveCodePlaceholderBackup=sc?sc.placeholder:null;
+  /* Hentikan autosave cloud yang menunggu/berjalan: generation naik,
+     snapshot uji tidak akan pernah terkirim ke cloud akun normal. */
+  try{
+    if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("identity");
+    if(typeof cloudAuto!=="undefined"&&cloudAuto&&cloudAuto.userId){cloudAuto.blocked="identity";cloudAuto.dirty=false}
+  }catch(e){}
+  admUserId=String(user.id);
+  admActive=true;
+  window.authCurrent=null;
+  var data=admLoadSaveData();
+  authApply(data);
+  admLastSavedJson=admFingerprint(admSerialize());
+  admSaveNow(true);
+  var gate=$("authOverlay"); if(gate)gate.classList.remove("open");
+  if(typeof toggleCaraMasukLain==="function")toggleCaraMasukLain(false);
+  if($("admPassword"))$("admPassword").value="";
+  admBannerUntil=Date.now()+5000;
+  if(admBannerTimer)clearTimeout(admBannerTimer);
+  admBannerTimer=setTimeout(function(){admBannerTimer=null;admSyncChrome()},5100);
+  admSyncUI(); admRefreshPanel();
+  if(typeof render==="function")render();
+  if(typeof renderGoalCard==="function")renderGoalCard();
+  admToast("🛠️ Mode Admin Uji aktif — save uji terpisah, cloud/leaderboard diblokir.");
+  if(typeof log==="function")log("🛠️ Mode Admin Uji dibuka (terverifikasi server). Progres uji tidak masuk cloud/leaderboard.");
+  return true;
+}
+function admExit(toGate,message){
+  if(!admActive)return;
+  admSaveNow(true);
+  var snap=admSnapshot;
+  admActive=false; admUserId=null; admSnapshot=null; admLastSavedJson="";
+  admBannerUntil=0; if(admBannerTimer){clearTimeout(admBannerTimer);admBannerTimer=null}
+  var sheet=$("admUjiSheet"); if(sheet)sheet.classList.remove("open");
+  document.querySelectorAll(".sheet.open").forEach(function(s){s.classList.remove("open")});
+  ["battleOverlay","hordeOverlay"].forEach(function(id){var el=$(id);if(el)el.classList.remove("open")});
+  try{if(typeof battleInt!=="undefined"&&battleInt)clearInterval(battleInt)}catch(e){}
+  try{if(typeof hordeInt!=="undefined"&&hordeInt)clearInterval(hordeInt)}catch(e){}
+  try{window.battle=null;window.horde=null}catch(e){}
+  window.authCurrent=snap?snap.authCurrent:null;
+  if(snap&&snap.data)authApply(clone(snap.data));
+  if(snap&&snap.myVillage)window.__myVillage=snap.myVillage;
+  var lb=$("onlineLeaderboard");
+  if(lb&&admLeaderboardBackup!==null)lb.innerHTML=admLeaderboardBackup;
+  admLeaderboardBackup=null;
+  var sc=$("saveCode");
+  if(sc&&admSaveCodeBackup!==null)sc.value=admSaveCodeBackup;
+  admSaveCodeBackup=null;
+  try{
+    if(typeof cloudAuto!=="undefined"&&cloudAuto){
+      cloudAuto.blocked=snap?snap.cloudBlocked:null;
+      cloudAuto.dirty=snap?!!snap.cloudDirty:false;
+      if(!cloudAuto.blocked&&cloudAuto.dirty&&typeof cloudAutoSchedule==="function")cloudAutoSchedule();
+    }
+  }catch(e){}
+  if(typeof authRefreshUI==="function")authRefreshUI();
+  if(typeof onlineRender==="function")onlineRender();
+  if(typeof cloudAutoRender==="function")cloudAutoRender();
+  admSyncUI();
+  if(toGate){
+    var gate=$("authOverlay"); if(gate){gate.classList.add("open");gate.scrollTop=0}
+    var cb=$("authContinueBox"),cbtn=$("btnContinueSaved");
+    if(window.authCurrent&&cb){cb.style.display="block";if(cbtn)cbtn.textContent="▶️ Lanjutkan sebagai "+window.authCurrent.name}
+    else if(cb)cb.style.display="none";
+    try{window.scrollTo(0,0)}catch(e){}
+  }
+  admToast(message||"🚪 Keluar Admin Uji. Akun normal utuh, kamu kembali ke layar login.");
+}
+
+/* ---------- sinkron UI / blokir tombol ---------- */
+/* B1/B2: FAB hanya di Mode Desa tanpa overlay/sheet; Jelajah memakai
+   tombol ADMIN di .jel-side; perang/horde hanya chip kecil (tanpa FAB,
+   jadi tidak menutupi Akhiri Serangan/preset kamera); banner besar
+   hanya ±5 detik setelah masuk, sesudahnya pill ringkas yang persisten
+   (cloudAutoHud di Desa, jelCloud di Jelajah, chip di perang). */
+function admSyncChrome(){
+  var battleEl=$("battleOverlay"),hordeEl=$("hordeOverlay"),jelEl=$("jelajahRoot"),gateEl=$("authOverlay");
+  var battle=!!((battleEl&&battleEl.classList.contains("open"))||(hordeEl&&hordeEl.classList.contains("open")));
+  var jel=!!(jelEl&&jelEl.classList.contains("open"));
+  var gate=!!(gateEl&&gateEl.classList.contains("open"));
+  var sheetOpen=!!document.querySelector(".sheet.open");
+  var jelPanelOpen=!!document.querySelector(".jel-panel.open");
+  var banner=$("admUjiBanner"),fab=$("admUjiFab"),chip=$("admUjiChip");
+  if(banner)banner.classList.toggle("show",!!(admActive&&Date.now()<admBannerUntil&&!battle&&!jel&&!gate&&!sheetOpen));
+  if(fab){fab.classList.toggle("show",!!(admActive&&!battle&&!jel&&!gate&&!sheetOpen));fab.disabled=admPanelBusy;fab.setAttribute("aria-busy",admPanelBusy?"true":"false")}
+  if(chip)chip.classList.toggle("show",!!(admActive&&battle&&!sheetOpen));
+  var hudBtn=$("admHudBtn");
+  if(hudBtn){hudBtn.style.display=(admActive&&!jel&&!battle&&!gate)?"":"none";hudBtn.disabled=admPanelBusy}
+  var jelBtn=$("admJelBtn"); if(jelBtn){jelBtn.style.display=admActive?"":"none";jelBtn.disabled=admPanelBusy}
+  var sideBtn=$("admJelSideBtn");
+  if(sideBtn){sideBtn.style.display=(admActive&&jel&&!battle&&!gate&&!sheetOpen&&!jelPanelOpen)?"":"none";sideBtn.disabled=admPanelBusy;sideBtn.setAttribute("aria-busy",admPanelBusy?"true":"false")}
+  if(!admActive){
+    var hud=$("cloudAutoHud");
+    if(hud&&hud.textContent==="🛠️ ADMIN UJI • cloud OFF"){hud.textContent="";hud.classList.remove("show")}
+    var jc=$("jelCloud");
+    if(jc&&jc.textContent==="🛠️ ADMIN UJI • cloud OFF"){jc.textContent="";jc.classList.remove("show")}
+  }
+}
+function admInstallChromeObserver(){
+  if(typeof MutationObserver==="undefined")return;
+  var obs=new MutationObserver(function(){try{admSyncChrome()}catch(e){}});
+  ["battleOverlay","hordeOverlay","jelajahRoot","authOverlay"].forEach(function(id){
+    var el=$(id); if(el)obs.observe(el,{attributes:true,attributeFilter:["class"]});
+  });
+  document.querySelectorAll(".sheet,.jel-panel").forEach(function(el){
+    obs.observe(el,{attributes:true,attributeFilter:["class"]});
+  });
+}
+function admSyncUI(){
+  admSyncChrome();
+  document.querySelectorAll("[data-online-btn]").forEach(function(b){
+    if(admActive){b.disabled=true;b.title=BLOCK_MSG}
+    else{b.disabled=false;if(b.title===BLOCK_MSG)b.title=""}
+  });
+  if(!admActive&&typeof onlineRender==="function"&&!admSyncUI._onlineRestoring){
+    /* onlineRender menentukan ulang Upgrade/Logout/Hapus Data sesuai sesi. */
+    admSyncUI._onlineRestoring=true;
+    try{onlineRender()}catch(e){}
+    admSyncUI._onlineRestoring=false;
+  }
+  ["onlineUsername","onlineEmail","onlinePassword"].forEach(function(id){
+    var el=$(id); if(el)el.disabled=admActive;
+  });
+  document.querySelectorAll('button[onclick*="exportSave"],button[onclick*="copySave"],button[onclick*="importSave"]').forEach(function(b){
+    b.disabled=admActive;
+    if(admActive)b.title=BLOCK_MSG;
+    else if(b.title===BLOCK_MSG)b.title="";
+  });
+  var sc=$("saveCode");
+  if(sc){
+    sc.disabled=admActive;
+    if(admActive)sc.placeholder="Save Code diblokir selama Mode Admin Uji.";
+    else if(sc.placeholder==="Save Code diblokir selama Mode Admin Uji."){
+      sc.placeholder=admSaveCodePlaceholderBackup||"Kode simpan muncul di sini — atau tempel kode simpananmu lalu tekan Muat Kode…";
+      admSaveCodePlaceholderBackup=null;
+    }
+  }
+  var bs=$("btnSaveAccount"); if(bs&&admActive)bs.disabled=true;
+  var bl=$("btnLogout"); if(bl&&admActive)bl.textContent="🛠️ Keluar Admin Uji ke Login";
+  var bp=$("btnPlayer");
+  if(bp&&admActive){bp.textContent="🛠️ Admin Uji";bp.onclick=function(){admOpenPanel()};admBtnPlayerHijacked=true}
+  var hn=$("hudPlayerName"); if(hn&&admActive)hn.textContent="Admin Uji (server)";
+  var as=$("accountStatus");
+  if(as&&admActive)as.innerHTML="🛠️ <b>Mode Admin Uji</b> — save uji terpisah di perangkat ini. Akun normal &amp; cloud tidak disentuh selama mode ini.";
+  var hud=$("cloudAutoHud");
+  if(hud&&admActive){hud.textContent="🛠️ ADMIN UJI • cloud OFF";hud.classList.add("show")}
+  var jelCloud=$("jelCloud");
+  if(jelCloud&&admActive){jelCloud.textContent="🛠️ ADMIN UJI • cloud OFF";jelCloud.classList.add("show")}
+  var lb=$("onlineLeaderboard");
+  if(lb&&admActive)lb.innerHTML='<div class="lb-row"><span>🛠️ Leaderboard diblokir selama Mode Admin Uji.</span><b>OFF</b></div>';
+  if(!admActive&&bp&&admBtnPlayerHijacked){
+    admBtnPlayerHijacked=false;
+    bp.onclick=function(){if(typeof openAccount==="function")openAccount()};
+    if(typeof authRefreshUI==="function"&&!admSyncUI._restoring){
+      admSyncUI._restoring=true;
+      try{authRefreshUI()}catch(e){}
+      admSyncUI._restoring=false;
+    }
+  }
+}
+function admBlocked(what){
+  admToast(BLOCK_MSG);
+  if(typeof onlineMsg==="function")onlineMsg(BLOCK_MSG,"err");
+  return false;
+}
+
+/* ---------- panel ---------- */
+function admRefreshPanel(){
+  var st=$("admUjiStatus"); if(!st)return;
+  var who="akun email terverifikasi server";
+  try{
+    if(typeof onlineState!=="undefined"&&onlineState.profile&&onlineState.profile.username)
+      who="@"+onlineState.profile.username;
+  }catch(e){}
+  st.innerHTML="🛠️ Admin: <b>"+who+"</b> • Desa uji Lv."+S.level+
+    " • 🪙 "+fmt(S.gold)+" • 🧪 "+fmt(S.elixir)+" • 💎 "+fmt(S.gems)+
+    " • 🏆 "+fmt(S.trophies)+" • Bangunan: "+S.buildings.length+
+    " ("+(isNightVillage()?"Basis Malam":"Desa Utama")+")<br>Save uji tersimpan terpisah di perangkat ini. Cloud/leaderboard/Save Code: <b>OFF</b>.";
+  var hs=$("admHeroSel"),as=$("admAvatarSel"),fs=$("admFrameSel");
+  if(hs&&!hs.options.length)Object.keys(HEROES).forEach(function(k){
+    var o=document.createElement("option");o.value=k;o.textContent=HEROES[k].icon+" Hero "+HEROES[k].name;hs.appendChild(o)});
+  if(as&&!as.options.length)AVATARS.forEach(function(a){
+    var o=document.createElement("option");o.value=a.id;o.textContent=a.emoji+" Avatar "+a.name;as.appendChild(o)});
+  if(fs&&!fs.options.length)FRAMES.forEach(function(f){
+    var o=document.createElement("option");o.value=f.id;o.textContent="🖼️ Bingkai "+f.name;fs.appendChild(o)});
+  if(hs)hs.value=S.hero; if(as)as.value=S.avatar; if(fs)fs.value=S.frame;
+}
+async function admOpenPanel(){
+  if(admPanelBusy)return;
+  if(!admActive){admToast("Panel Admin Uji hanya bisa dibuka setelah Login Admin terverifikasi server.");return}
+  var user=admOnlineUser();
+  if(!user||String(user.id)!==String(admUserId)||admIsAnon()){
+    admExit(true,"Sesi admin berakhir karena akun online berubah. Masuk lagi lewat Login Admin.");
+    return;
+  }
+  admPanelBusy=true; admSyncChrome();
+  admToast("⏳ Memverifikasi ulang akses admin ke server…");
+  try{
+    var uidAtStart=String(admUserId);
+    var verdict=await admVerifyServer();
+    if(!admActive)return;
+    var userAfter=admOnlineUser();
+    if(!userAfter||String(userAfter.id)!==uidAtStart||String(admUserId)!==uidAtStart||admIsAnon()){
+      admExit(true,"Sesi admin berakhir karena akun online berganti saat revalidasi. Masuk lagi lewat Login Admin.");
+      return;
+    }
+    if(!verdict.ok||String(verdict.userId||"")!==uidAtStart){
+      admExit(true,"Revalidasi admin gagal: "+admPlainVerdict(verdict));
+      return;
+    }
+    admRefreshPanel();
+    var sheet=$("admUjiSheet"); if(sheet)sheet.classList.add("open");
+  }finally{
+    admPanelBusy=false; admSyncChrome();
+  }
+}
+function admClosePanel(){var s=$("admUjiSheet");if(s)s.classList.remove("open");admSyncChrome()}
+function admAfter(msg){
+  if(typeof render==="function")render();
+  if(typeof renderMeta==="function")renderMeta();
+  if(typeof renderGoalCard==="function")renderGoalCard();
+  if(typeof renderPassCard==="function")renderPassCard();
+  admSaveNow(true); admRefreshPanel(); admSyncUI();
+  if(msg)admToast(msg);
+}
+function admLists(){
+  var night=isNightVillage();
+  var main=night?((typeof _mainBuildingsCache!=="undefined"&&_mainBuildingsCache)||[]):S.buildings;
+  var mainTroops=night?((typeof _mainTroopsCache!=="undefined"&&_mainTroopsCache)||{}):S.troops;
+  var b=ensureBuilder();
+  return {main:main,night:b.buildings,mainTroops:mainTroops,nightTroops:b.troops,builder:b};
+}
+function admEnsureBuildings(list,types,level){
+  var occupied={};
+  list.forEach(function(b){occupied[b.x+","+b.y]=true});
+  types.forEach(function(type){
+    var found=list.find(function(b){return b.type===type});
+    if(found){found.level=Math.max(found.level||1,level);found.construct=0;return}
+    for(var y=0;y<9&&!found;y++)for(var x=0;x<9;x++){
+      if(!occupied[x+","+y]){
+        var nb=mk(type,x,y,level); nb.construct=0; list.push(nb);
+        occupied[x+","+y]=true; found=nb; break;
+      }
+    }
+  });
+  list.forEach(function(b){b.level=Math.max(b.level||1,level);b.construct=0;b.constructTotal=0});
+}
+function admMaxList(types,centerType){
+  var list=[],i=0;
+  for(var y=0;y<9;y++)for(var x=0;x<9;x++){
+    var type=(x===4&&y===4)?centerType:types[i++%types.length];
+    var b=mk(type,x,y,10); b.construct=0;
+    if(BDEF[type]&&BDEF[type].prod)b.stored=500*b.level;
+    list.push(b);
+  }
+  return list;
+}
+function admJump(fn,needMain){
+  admClosePanel();
+  if(needMain&&isNightVillage()&&typeof switchVillage==="function")switchVillage("utama");
+  setTimeout(function(){try{fn()}catch(e){admToast("Mode itu belum bisa dibuka sekarang.")}admSaveNow(true)},60);
+}
+function admAction(act){
+  if(!admActive)return;
+  if(act==="exitAdmin"){
+    if(!window.confirm("Keluar dari Mode Admin Uji? Save uji tersimpan terpisah di perangkat ini dan akun normalmu utuh. Kamu kembali ke layar login."))return;
+    admExit(true); return;
+  }
+  var L=admLists();
+  switch(act){
+    case "saveNow": admAfter(admSaveNow(true)?"💾 Save uji tersimpan di perangkat ini.":"Save uji gagal disimpan."); return;
+    case "gold10k": S.gold+=10000; break;
+    case "elixir10k": S.elixir+=10000; break;
+    case "gems100": S.gems+=100; break;
+    case "fillRes": S.gold=999999;S.elixir=999999;S.gems=9999; break;
+    case "levelUp": S.level=(S.level||1)+1;S.xpMax=Math.round((S.xpMax||500)*1.4); break;
+    case "level20": S.level=20;S.xpMax=5000;S.xp=4999; break;
+    case "trophy100": S.trophies=(S.trophies||0)+100; break;
+    case "trophy1500": case "leagueTop": S.trophies=1500; break;
+    case "versus100": L.builder.versus.trophies=(L.builder.versus.trophies||0)+100; break;
+    case "harvest": {
+      var g=0,e=0;
+      [L.main,L.night].forEach(function(list){list.forEach(function(b){
+        var d=BDEF[b.type]; if(!d||!d.prod)return;
+        var amt=Math.floor((d.prod.gold||d.prod.elixir||0)*(b.level||1)*4)+Math.floor(b.stored||0);
+        if(d.prod.gold)g+=amt; if(d.prod.elixir)e+=amt; b.stored=0;
+      })});
+      S.gold+=g;S.elixir+=e; admAfter("🌾 Panen instan uji: +"+fmt(g)+" 🪙 +"+fmt(e)+" 🧪"); return;
+    }
+    case "fillMainTroops":
+      Object.assign(L.mainTroops,{barb:20,archer:20,giant:10,justin:1,wizard:10,dragon:5});
+      if(!isNightVillage())S.troops=L.mainTroops;
+      break;
+    case "fillNightTroops":
+      Object.assign(L.nightTroops,{bomber:10,sneaky:10,boxer:5,nightwitch:5,justin:1});
+      if(isNightVillage())S.troops=L.nightTroops;
+      break;
+    case "fillSpells": S.spells={lightning:4,heal:4,invis:4}; break;
+    case "openHero": admJump(function(){openHeroPicker()}); return;
+    case "unlockBuildings": {
+      var mainTypes=Object.keys(BDEF).filter(function(k){return !BDEF[k].night});
+      var nightTypes=Object.keys(BDEF).filter(function(k){return BDEF[k].night||["camp","barracks","bomb","spring"].indexOf(k)>=0});
+      admEnsureBuildings(L.main,mainTypes,5);
+      admEnsureBuildings(L.night,nightTypes,5);
+      L.builder.level=Math.max(L.builder.level||1,5);
+      break;
+    }
+    case "upgradeAll10":
+      [L.main,L.night].forEach(function(list){list.forEach(function(b){b.level=Math.max(b.level||1,10);b.construct=0;b.constructTotal=0})});
+      L.builder.level=Math.max(L.builder.level||1,10);
+      break;
+    case "finishTimers": {
+      [L.main,L.night].forEach(function(list){list.forEach(function(b){b.construct=0;b.constructTotal=0})});
+      if(S.training){S.troops[S.training]=(S.troops[S.training]||0)+1;S.training=null;S.trainTimer=0}
+      (S.queue||[]).forEach(function(k){S.troops[k]=(S.troops[k]||0)+1});
+      S.queue=[];
+      break;
+    }
+    case "tutorialDone": {
+      var f=ensureFase1(); f.tutorial.status="done";f.tutorial.step=4;f.tutorial.rewardClaimed=true;
+      if(typeof tutorialFinish==="function")tutorialFinish();
+      break;
+    }
+    case "tutorialRestart":
+      admClosePanel();
+      if(window.Jelajah&&Jelajah.isActive())Jelajah.exit();
+      setTimeout(function(){if(typeof startTutorial==="function")startTutorial(true);admSaveNow(true)},80);
+      return;
+    case "goalClaim": case "goalSkip": {
+      var goal=(typeof activeGoal==="function")?activeGoal():null;
+      if(!goal){admAfter("🏆 Semua Tujuan Berikutnya sudah selesai.");return}
+      ensureFase1().goal.claimed[goal.id]=true;
+      if(act==="goalClaim"){S.gold+=goal.reward.gold||0;S.elixir+=goal.reward.elixir||0;S.gems+=goal.reward.gems||0}
+      admAfter(act==="goalClaim"?"🎁 Tujuan diklaim (uji): "+goal.title:"⏭️ Tujuan dilewati (uji): "+goal.title);
+      return;
+    }
+    case "goalsAll":
+      if(typeof GOALS!=="undefined")GOALS.forEach(function(g){ensureFase1().goal.claimed[g.id]=true});
+      break;
+    case "passXp": {var p1=ensurePass();p1.xp=(p1.xp||0)+500;break}
+    case "passTier20": {var p2=ensurePass();p2.xp=Math.max(p2.xp||0,2000);p2.premium=true;break}
+    case "passMissions": {
+      var p3=ensurePass();
+      PASS_MISSIONS.forEach(function(m){
+        p3.counters[m.period][m.key]=Math.max(p3.counters[m.period][m.key]||0,m.target);
+        delete p3.claimedMissions[m.id];
+      });
+      break;
+    }
+    case "passClaimAll": {
+      var p4=ensurePass(); p4.premium=true; p4.xp=Math.max(p4.xp||0,2000);
+      PASS_MISSIONS.forEach(function(m){
+        p4.counters[m.period][m.key]=Math.max(p4.counters[m.period][m.key]||0,m.target);
+        if(!p4.claimedMissions[m.id]){p4.claimedMissions[m.id]=true;p4.xp+=m.xp}
+      });
+      PASS_TIERS.forEach(function(t,i){
+        var tier=i+1;
+        if(!p4.claimedFree[tier]){p4.claimedFree[tier]=true;passGrantReward(t.f)}
+        if(!p4.claimedPrem[tier]){p4.claimedPrem[tier]=true;passGrantReward(t.p)}
+      });
+      break;
+    }
+    case "campaignAll":
+      if(!S.campaign)S.campaign={stars:{}};
+      for(var n=1;n<=10;n++)S.campaign.stars[n]=3;
+      break;
+    case "campaignReset":
+      if(!window.confirm("Reset bintang Kampanye Goblin di save uji ke kosong? Hanya save uji yang berubah."))return;
+      S.campaign={stars:{}}; break;
+    case "warReady":
+      admJump(function(){
+        var w=ensureWar();
+        if(w.phase==="idle")startClanWar(); else openWar();
+      },true); return;
+    case "warReset": {
+      if(!window.confirm("Reset Perang Klan di save uji? Peta/perang berjalan di save uji akan diulang dari awal (riwayat menang tetap). Hanya save uji yang berubah."))return;
+      var w2=ensureWar(),wins=w2.wins||0,total=w2.totalWars||0;
+      S.war=defaultWarState();S.war.wins=wins;S.war.totalWars=total;
+      break;
+    }
+    case "nightUnlock":
+      admEnsureBuildings(L.night,["builderhall"],5);
+      L.builder.level=Math.max(L.builder.level||1,5);
+      admAfter("🌙 Basis Malam uji Lv.5 siap.");
+      admJump(function(){if(!isNightVillage())switchVillage("malam")});
+      return;
+    case "hordeReady": admJump(function(){openHorde()},true); return;
+    case "jumpJelajah":
+      admJump(function(){
+        if(window.Jelajah)Jelajah.enter();
+        else admToast("Mode Jelajah belum siap di perangkat ini.");
+      }); return;
+    case "jumpDesa":
+      admJump(function(){
+        if(window.Jelajah&&Jelajah.isActive())Jelajah.exit();
+        window.scrollTo(0,0);
+      }); return;
+    case "jumpAttack": admJump(function(){openAttack()},true); return;
+    case "jumpCampaign": admJump(function(){openCampaign()},true); return;
+    case "jumpWar": admJump(function(){openWar()},true); return;
+    case "jumpNight": admJump(function(){if(!isNightVillage())switchVillage("malam")}); return;
+    case "jumpHorde": admJump(function(){openHorde()},true); return;
+    case "jumpPass": admJump(function(){openPass()}); return;
+    case "resetSave":
+      if(!window.confirm("Reset save uji ke awal? Hanya save uji admin di perangkat ini yang direset. Akun normal/cloud tidak disentuh."))return;
+      authApply(clone(authDefaultData));
+      admAfter("↩️ Save uji direset ke awal.");
+      return;
+    case "maxVillage": {
+      if(!window.confirm("Buat desa uji maksimal (9x9 penuh, semua bangunan Lv.10, kedua desa) untuk tes performa? Hanya save uji yang diganti."))return;
+      var mainPat=Object.keys(BDEF).filter(function(k){return !BDEF[k].night&&k!=="townhall"});
+      var nightPat=Object.keys(BDEF).filter(function(k){return (BDEF[k].night||["camp","barracks","bomb","spring"].indexOf(k)>=0)&&k!=="builderhall"});
+      var newMain=admMaxList(mainPat,"townhall");
+      var newNight=admMaxList(nightPat,"builderhall");
+      var bld=ensureBuilder(); bld.buildings=newNight; bld.level=10;
+      bld.versus.trophies=Math.max(bld.versus.trophies||0,1000);
+      if(isNightVillage()){window._mainBuildingsCache=newMain;S.buildings=newNight}
+      else{S.buildings=newMain}
+      S.selected=null;S.buildType=null;S.queue=[];S.training=null;
+      S.gold=999999;S.elixir=999999;S.gems=9999;S.trophies=1500;
+      S.level=20;S.xp=4999;S.xpMax=5000;
+      Object.assign(admLists().mainTroops,{barb:20,archer:20,giant:10,justin:1,wizard:10,dragon:5});
+      Object.assign(bld.troops,{bomber:10,sneaky:10,boxer:5,nightwitch:5,justin:1});
+      S.spells={lightning:4,heal:4,invis:4};
+      if(!S.campaign)S.campaign={stars:{}};
+      for(var m=1;m<=10;m++)S.campaign.stars[m]=3;
+      var f2=ensureFase1();f2.tutorial.status="done";f2.tutorial.step=4;f2.tutorial.rewardClaimed=true;
+      if(typeof GOALS!=="undefined")GOALS.forEach(function(g){f2.goal.claimed[g.id]=true});
+      var p5=ensurePass();p5.xp=Math.max(p5.xp||0,2000);p5.premium=true;
+      admAfter("🏰 Desa uji maksimal siap untuk tes performa.");
+      return;
+    }
+    default: return;
+  }
+  admAfter("🛠️ Alat uji diterapkan ke save uji saja.");
+}
+
+/* ---------- guard fungsi normal/cloud ---------- */
+function admWrapBlock(name,asyncResult){
+  if(typeof window[name]!=="function")return;
+  var orig=window[name];
+  window[name]=function(){
+    if(admActive){admBlocked(name);return asyncResult?Promise.resolve(null):false}
+    return orig.apply(this,arguments);
+  };
+}
+function admInstallGuards(){
+  ["exportSave","copySave","importSave","saveAccountNow",
+   "mainSekarang","doLogin","doRegister","playAsGuest",
+   "continueSavedAccount","authEnter","openOnlineAccount",
+   "onlineGuestLogin","onlineEmailSignUp","onlineEmailSignIn",
+   "onlineUpgradeGuest","onlineSaveProfile","onlineSaveCloud",
+   "onlineLoadCloud","onlineImportSaveCode","onlineSendStats",
+   "onlineRefreshLeaderboard","onlineDeleteData",
+   "cloudAutoSchedule","cloudAutoFlush","cloudAutoResume",
+   "cloudAutoBind","cloudAutoAfterLogin","cloudAutoOnProfileReady",
+   "cloudAutoOnCloudLoaded"].forEach(function(n){admWrapBlock(n,false)});
+  ["onlineLoadLeaderboard","cloudAutoPerformSave","onlineAfterLogin"].forEach(function(n){admWrapBlock(n,true)});
+
+  if(typeof window.authSaveNow==="function"){
+    var _authSaveNow=window.authSaveNow;
+    window.authSaveNow=function(){if(admActive)return false;return _authSaveNow.apply(this,arguments)};
+  }
+  if(typeof window.onlineApplyCloudData==="function"){
+    var _applyCloud=window.onlineApplyCloudData;
+    window.onlineApplyCloudData=function(){
+      if(admActive)throw new Error(BLOCK_MSG);
+      return _applyCloud.apply(this,arguments);
+    };
+  }
+  if(typeof window.onlineEnsureProfile==="function"){
+    var _ensureProfile=window.onlineEnsureProfile;
+    window.onlineEnsureProfile=function(){
+      if(admActive)throw new Error(BLOCK_MSG);
+      return _ensureProfile.apply(this,arguments);
+    };
+  }
+  if(typeof window.onlineFetchCloudRow==="function"){
+    var _fetchRow=window.onlineFetchCloudRow;
+    window.onlineFetchCloudRow=function(){
+      if(admActive)throw new Error(BLOCK_MSG);
+      return _fetchRow.apply(this,arguments);
+    };
+  }
+  /* Pertahanan berlapis: selama mode uji, semua panggilan Supabase
+     diblokir kecuali cek admin + refresh sesi + logout. */
+  if(typeof window.onlineFetch==="function"){
+    var _fetch=window.onlineFetch;
+    window.onlineFetch=function(path,options){
+      if(admActive){
+        var p=String(path||"");
+        var allowed=p.indexOf("/rest/v1/rpc/is_desa_kakang_admin")===0||
+          p.indexOf("/auth/v1/token?grant_type=refresh_token")===0||
+          p==="/auth/v1/logout"||p==="/auth/v1/user";
+        if(!allowed)throw new Error(BLOCK_MSG);
+      }
+      return _fetch.apply(this,arguments);
+    };
+  }
+  /* Keluar ke Login di mode uji = keluar admin saja (sesi online tetap). */
+  if(typeof window.doLogout==="function"){
+    var _doLogout=window.doLogout;
+    window.doLogout=function(){
+      if(admActive){
+        if(!window.confirm("Keluar dari Mode Admin Uji? Save uji tersimpan terpisah di perangkat ini dan akun normalmu utuh. Kamu kembali ke layar login."))return;
+        admExit(true);return;
+      }
+      return _doLogout.apply(this,arguments);
+    };
+  }
+  /* Keluar Online di mode uji = akhiri admin, pulihkan akun normal,
+     lalu jalankan logout online normal. */
+  if(typeof window.onlineLogout==="function"){
+    var _onlineLogout=window.onlineLogout;
+    window.onlineLogout=function(){
+      if(admActive)admExit(false,"🛠️ Sesi Admin Uji berakhir karena Keluar Online.");
+      return _onlineLogout.apply(this,arguments);
+    };
+  }
+  ["render","authRefreshUI","onlineRender","cloudAutoRender"].forEach(function(name){
+    if(typeof window[name]!=="function")return;
+    var orig=window[name];
+    window[name]=function(){
+      var r=orig.apply(this,arguments);
+      if(admActive)try{admSyncUI()}catch(e){}
+      return r;
+    };
+  });
+}
+
+/* ---------- tombol HUD / menu Jelajah / FAB ---------- */
+function admBuildButtons(){
+  var hud=document.querySelector(".hud");
+  if(hud&&!$("admHudBtn")){
+    var b=document.createElement("button");
+    b.className="btn btn-gold";b.id="admHudBtn";b.type="button";
+    b.textContent="🛠️ ADMIN";b.style.display="none";b.style.minHeight="48px";b.title="Buka Panel Admin Uji";
+    b.onclick=function(){admOpenPanel()};
+    hud.appendChild(b);
+  }
+  var menu=document.querySelector("#jelMenu .jel-grid");
+  if(menu&&!$("admJelBtn")){
+    var jb=document.createElement("button");
+    jb.className="jel-menubtn gold wide";jb.id="admJelBtn";jb.type="button";
+    jb.textContent="🛠️ Panel Admin Uji";jb.style.display="none";jb.style.minHeight="52px";
+    jb.onclick=function(){
+      var m=$("jelMenu"); if(m)m.classList.remove("open");
+      admOpenPanel();
+    };
+    menu.appendChild(jb);
+  }
+  var side=document.querySelector(".jel-side");
+  if(side&&!$("admJelSideBtn")){
+    var sb=document.createElement("button");
+    sb.className="jel-iconbtn";sb.id="admJelSideBtn";sb.type="button";
+    sb.innerHTML="🛠️<small>ADMIN</small>";sb.style.display="none";
+    sb.setAttribute("aria-label","Buka Panel Admin Uji");sb.title="Panel Admin Uji";
+    sb.onclick=function(){admOpenPanel()};
+    side.appendChild(sb);
+  }
+  var fab=$("admUjiFab");
+  if(fab)fab.onclick=function(){admOpenPanel()};
+  var close=$("admUjiClose");
+  if(close)close.onclick=function(){admClosePanel()};
+  var sheet=$("admUjiSheet");
+  if(sheet)sheet.addEventListener("click",function(e){
+    var btn=e.target.closest?e.target.closest("[data-adm]"):null;
+    if(btn)admAction(btn.getAttribute("data-adm"));
+  });
+  var hs=$("admHeroSel"),as=$("admAvatarSel"),fs=$("admFrameSel");
+  if(hs)hs.onchange=function(){if(admActive&&typeof selectHero==="function"){selectHero(hs.value);admAfter()}};
+  if(as)as.onchange=function(){if(admActive&&typeof selectAvatar==="function"){selectAvatar(as.value);admAfter()}};
+  if(fs)fs.onchange=function(){if(admActive&&typeof selectFrame==="function"){selectFrame(fs.value);admAfter()}};
+}
+
+/* ---------- init ---------- */
+admBuildLoginUI();
+admBuildButtons();
+admInstallGuards();
+admInstallChromeObserver();
+admRefreshLoginState(true);
+admSyncUI();
+setInterval(function(){if(!admActive)admRefreshLoginState(false)},1500);
+setInterval(function(){
+  if(!admActive)return;
+  var user=admOnlineUser();
+  if(!user||String(user.id)!==String(admUserId)||admIsAnon()){
+    admExit(true,"Sesi admin berakhir karena sesi online berubah. Masuk lagi lewat Login Admin.");
+    return;
+  }
+  admSaveNow(false);
+  admSyncUI();
+},3000);
+window.addEventListener("beforeunload",function(){if(admActive)admSaveNow(true)});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&admActive)admSaveNow(true);
+});
+window.AdmUji={
+  isActive:function(){return admActive},
+  openPanel:function(){return admOpenPanel()},
+  exit:function(){admExit(true)}
+};
+})();
+</script>
+
 </body>
 </html>
