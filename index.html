@@ -596,8 +596,8 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
     </div>
     <div class="levelbar">
       <div class="levelbar-top"><span>⭐ XP Desa</span><span id="xpText">340 / 500</span></div>
-      <div class="progress"><i id="xpBar" style="width:68%"></i></div>
-      <div style="font-size:12px;font-weight:800;color:#78716C;margin-top:6px">Naik level dengan membangun &amp; memenangkan serangan</div>
+      <div class="progress"><i id="xpBar" style="--uib:.68"></i></div>
+      <div style="font-size:12px;font-weight:800;color:#d8c7a5;margin-top:6px">Naik level dengan membangun &amp; memenangkan serangan</div>
     </div>
   </div>
 
@@ -818,7 +818,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
             <div class="pm"><b id="passXpTxt">0 XP</b><span>XP Pass</span></div>
             <div class="pm"><b id="passPremTxt">🔒</b><span>Premium</span></div>
           </div>
-          <div class="pass-bar" aria-hidden="true"><i id="passBarFill" style="width:0%"></i></div>
+          <div class="pass-bar" aria-hidden="true"><i id="passBarFill" style="--uib:0"></i></div>
           <p id="passNextLine" style="font-size:12.5px;font-weight:800;margin-top:8px">Butuh 100 XP Pass buat naik ke Tier 1.</p>
           <p id="passMissionLine" style="font-size:12.5px;font-weight:800;margin-top:2px">Misi selesai musim ini: 0 misi diklaim.</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;position:relative">
@@ -907,7 +907,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
             <div class="ws mid"><b id="warScoreMid">BELUM<br>PERANG</b><span id="warAttacksLine">Seranganmu: 2 / 2</span></div>
             <div class="ws them"><b id="warScoreThem">0 ⭐</b><span id="warEnemyName">Klan Rival</span></div>
           </div>
-          <div class="war-progress" aria-hidden="true"><i class="pus" id="warBarUs" style="width:0%"></i><i class="pth" id="warBarThem" style="width:0%"></i></div>
+          <div class="war-progress" aria-hidden="true"><i class="pus" id="warBarUs" style="--uib:0"></i><i class="pth" id="warBarThem" style="--uib:0"></i></div>
           <p id="warStatusLine" style="font-size:12.5px;font-weight:800;margin-top:8px">Belum ada perang berjalan. Cari lawan perang untuk memulai!</p>
           <p id="warRecordLine" style="font-size:12px;font-weight:800;color:#FDE68A!important;margin-top:2px">Rekor perang: 0 menang • 0 perang dimainkan</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;position:relative">
@@ -981,7 +981,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
         </div>
         <h3 style="margin-top:16px">🏆 Leaderboard Online</h3>
         <p>Trofi dari akun permanen. Tamu online bisa cloud-save, tetapi harus upgrade ke email sebelum mengirim statistik.</p>
-        <div class="online-lb" id="onlineLeaderboard"><div class="lb-row"><span>Memuat leaderboard…</span><b>🏆</b></div></div>
+        <div class="online-lb" id="onlineLeaderboard"><div class="lb-row ui-loading"><span>Memuat leaderboard…</span><b>🏆</b></div></div>
       </div>
 
       <div class="card">
@@ -1587,9 +1587,9 @@ var ENEMY_NAMES=["Desa Goblin","Benteng Batu Api","Desa Kabut Hitam","Kampung Na
 /* ============ HELPERS ============ */
 function $(id){return document.getElementById(id)}
 function fmt(n){return Math.floor(n).toLocaleString("id-ID")}
-function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.remove("show");void t.offsetWidth;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
 function log(msg){S.logs.unshift({t:new Date(),msg:msg});if(S.logs.length>6)S.logs.pop();renderLog()}
-function addXP(n){S.xp+=n;if(S.xp>=S.xpMax){S.xp-=S.xpMax;S.level++;S.xpMax=Math.round(S.xpMax*1.4);toast("🎉 Naik level! Desa sekarang Level "+S.level)}}
+function addXP(n){S.xp+=n;var _lvlUp=false;if(S.xp>=S.xpMax){S.xp-=S.xpMax;S.level++;S.xpMax=Math.round(S.xpMax*1.4);_lvlUp=true;toast("🎉 Naik level! Desa sekarang Level "+S.level)}if(_lvlUp&&window.UIAnim){UIAnim.retrigger($("hudLevel"),"ui-level-pop");UIAnim.retrigger($("xpBar"),"ui-bar-pop")}}
 function capacity(){var c=10;S.buildings.forEach(function(b){if(b.type==="camp")c+=10*b.level});return c}
 function armyCount(){return activeTroopKeys().reduce(function(s,k){return s+(S.troops[k]||0)},0)}
 function prodPerHour(){var g=0,e=0;S.buildings.forEach(function(b){if(b.construct>0)return;var d=BDEF[b.type];if(d.prod){if(d.prod.gold)g+=d.prod.gold*b.level;if(d.prod.elixir)e+=d.prod.elixir*b.level}});return {gold:g,elixir:e}}
@@ -1601,7 +1601,7 @@ function render(){
   $("resGold").textContent=fmt(S.gold); $("resElixir").textContent=fmt(S.elixir);
   $("resGems").textContent=S.gems; $("resTrophy").textContent=S.trophies;
   $("hudLevel").textContent=S.level; renderProfile(); $("xpText").textContent=fmt(S.xp)+" / "+fmt(S.xpMax);
-  $("xpBar").style.width=Math.min(100,S.xp/S.xpMax*100)+"%";
+  $("xpBar").style.setProperty("--uib",Math.min(1,Math.max(0,S.xp/S.xpMax)));
   var grid=$("grid"); grid.innerHTML="";
   for(var y=0;y<9;y++)for(var x=0;x<9;x++){
     (function(x,y){
@@ -1611,7 +1611,7 @@ function render(){
       if(S.selected&&b&&S.selected.uid===b.uid)d.className+=" selected";
       if(b){
         var pct=b.construct>0?100-(b.construct/b.constructTotal*100):100;
-        d.innerHTML='<span class="lvl">Lv'+b.level+'</span>'+(b.stored>=20?'<span class="store-badge">+'+Math.floor(b.stored)+'</span>':"")+'<div class="icon">'+(b.construct>0?"🚧":BDEF[b.type].icon)+'</div><div class="bname">'+(b.construct>0?"Bangun…":(SHORT[b.type]||BDEF[b.type].name))+'</div>'+(b.construct>0?'<div class="build-bar"><i style="width:'+pct+'%"></i></div>':"");
+        d.innerHTML='<span class="lvl">Lv'+b.level+'</span>'+(b.stored>=20?'<span class="store-badge">+'+Math.floor(b.stored)+'</span>':"")+'<div class="icon">'+(b.construct>0?"🚧":BDEF[b.type].icon)+'</div><div class="bname">'+(b.construct>0?"Bangun…":(SHORT[b.type]||BDEF[b.type].name))+'</div>'+(b.construct>0?'<div class="build-bar"><i style="--uib:'+(pct/100)+'"></i></div>':"");
       } else {
         d.innerHTML='<div style="opacity:.25;font-size:14px">🌱</div>';
       }
@@ -1636,6 +1636,7 @@ function render(){
   $("totalBuildings").textContent=S.buildings.length; $("defPower").textContent=defPower();
   renderMissions(); renderSelected(); renderMeta();
   if(typeof renderVillageChrome==="function")renderVillageChrome();
+  if(window.UIAnim)UIAnim.watchResources("hud",[["gold",S.gold,"resGold"],["elixir",S.elixir,"resElixir"],["gems",S.gems,"resGems"],["trophy",S.trophies,"resTrophy"],["versus",(S.builder&&S.builder.versus)?(S.builder.versus.trophies||0):0,"resVersus"]]);
 }
 function renderLog(){
   var el=$("logList"); el.innerHTML=S.logs.map(function(l){return '<li><span>'+l.t.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'</span>'+l.msg+'</li>'}).join("")||'<li>Belum ada aktivitas. Mulai bangun desamu!</li>';
@@ -1648,7 +1649,10 @@ function renderMissions(){
     {done:m.collect>=3,t:"Panen sumber daya 3× ("+Math.min(3,m.collect)+"/3)",r:"+30 🪙"},
     {done:m.win,t:"Menangkan 1 serangan (min. 1 bintang)",r:"+15 🏆"}
   ];
-  $("missions").innerHTML=items.map(function(i){return '<div class="mission"><div class="check '+(i.done?"":"todo")+'">'+(i.done?"✓":"•")+'</div><div style="flex:1">'+i.t+'</div><b style="font-size:12px">'+i.r+'</b></div>'}).join("");
+  var _mBox=$("missions"),_mPrev=(_mBox.dataset.uiSig||"").split(",");
+  _mBox.innerHTML=items.map(function(i){return '<div class="mission"><div class="check '+(i.done?"":"todo")+'">'+(i.done?"✓":"•")+'</div><div style="flex:1">'+i.t+'</div><b style="font-size:12px">'+i.r+'</b></div>'}).join("");
+  _mBox.dataset.uiSig=items.map(function(i){return i.done?"1":"0"}).join(",");
+  if(_mPrev.length===items.length)_mBox.querySelectorAll(".check").forEach(function(c,idx){if(items[idx].done&&_mPrev[idx]==="0")c.classList.add("ui-check-pop")});
 }
 function renderSelected(){
   var panel=$("selectedPanel"); var b=S.selected;
@@ -1693,7 +1697,7 @@ function collectAll(){
 function checkMissionRewards(){/* rewards are visual in mission list; XP granted on actions */}
 
 /* ============ SHOP / BUILD ============ */
-function openShop(){renderShop();var h=document.querySelector("#shopSheet h2");if(h)h.textContent=isNightVillage()?"🌙 Toko Bangunan Malam — Basis Malam":"🔨 Toko Bangunan";$("shopSheet").classList.add("open")}
+function openShop(){renderShop();var h=document.querySelector("#shopSheet h2");if(h)h.textContent=isNightVillage()?"🌙 Toko Bangunan Malam — Basis Malam":"🔨 Toko Bangunan";$("shopSheet").classList.add("open");if(window.UIAnim)UIAnim.sheetEnter($("shopSheet"))}
 function renderShop(){
   var g=$("shopGrid"); g.innerHTML="";
   Object.keys(BDEF).forEach(function(k){
@@ -1728,7 +1732,7 @@ function upgradeBuilding(uid){
 }
 
 /* ============ TRAIN ============ */
-function openTrain(){renderTrain();var h=document.querySelector("#trainSheet h2");if(h)h.textContent=isNightVillage()?"🌙 Barak Malam — Latih Pasukan Malam":"⚔️ Barak — Latih Pasukan";$("trainSheet").classList.add("open")}
+function openTrain(){renderTrain();var h=document.querySelector("#trainSheet h2");if(h)h.textContent=isNightVillage()?"🌙 Barak Malam — Latih Pasukan Malam":"⚔️ Barak — Latih Pasukan";$("trainSheet").classList.add("open");if(window.UIAnim)UIAnim.sheetEnter($("trainSheet"))}
 function renderTrain(){
   var g=$("trainGrid"); g.innerHTML="";
   activeTroopKeys().forEach(function(k){
@@ -1806,7 +1810,7 @@ function startBattle(){
   selectedDeploy=(S.troops.justin||0)>0?"justin":(activeTroopKeys().find(function(k){return (S.troops[k]||0)>0})||"barb");
   $("battleTitle").textContent="⚔️ Menyerang "+enemy.name;
   $("battleOverlay").classList.add("open");
-  renderEnemy(); renderDeployBar(); updateBattleHUD();
+  renderEnemy(); renderDeployBar(); updateBattleHUD(); if(window.UIAnim)UIAnim.warEnter($("battleOverlay"));
   clearInterval(battleInt); battleInt=setInterval(battleTick,450);
 }
 function renderEnemy(){
@@ -1816,7 +1820,7 @@ function renderEnemy(){
       var b=enemy.buildings.find(function(z){return z.x===x&&z.y===y&&z.hp>0&&!(z.trap&&!z.triggered)});
       var d=document.createElement("div"); d.className="tile";
       if(battle&&battle.invisZones&&battle.invisZones.some(function(z){return Math.hypot(x-z.x,y-z.y)<=2.3}))d.className+=" invis-zone";
-      if(b){var pct=Math.max(0,b.hp/b.maxHp*100);d.innerHTML='<span class="lvl">Lv'+b.level+'</span><div class="icon">'+BDEF[b.type].icon+'</div><div class="bname">'+(SHORT[b.type]||BDEF[b.type].name)+'</div><div class="hpbar"><i style="width:'+pct+'%;background:'+(pct>50?"#4ADE80":pct>25?"#FACC15":"#F87171")+'"></i></div>'}
+      if(b){var pct=Math.max(0,b.hp/b.maxHp*100);d.innerHTML='<span class="lvl">Lv'+b.level+'</span><div class="icon">'+BDEF[b.type].icon+'</div><div class="bname">'+(SHORT[b.type]||BDEF[b.type].name)+'</div><div class="hpbar"><i style="--uib:'+(pct/100)+';background:'+(pct>50?"#4ADE80":pct>25?"#FACC15":"#F87171")+'"></i></div>'}
       else d.innerHTML='<div style="opacity:.2;font-size:13px">🌱</div>';
       d.onclick=function(ev){deployAt(x,y,ev)};
       grid.appendChild(d);
@@ -1827,13 +1831,13 @@ function renderEnemy(){
     if(u.hp<=0)return;
     var el=document.createElement("div"); el.className="unit"+(u.invis?" ghost":"");
     el.style.left=(u.px*11.11+5.55)+"%"; el.style.top=(u.py*11.11+5.55)+"%";
-    el.innerHTML='<div class="uhp"><i style="width:'+Math.max(0,u.hp/u.maxHp*100)+'%"></i></div>'+(TDEF[u.type].img?'<img src="'+TDEF[u.type].img+'" alt="Karakter '+TDEF[u.type].name+'">':TDEF[u.type].icon);
+    el.innerHTML='<div class="uhp"><i style="--uib:'+Math.max(0,u.hp/u.maxHp)+'"></i></div>'+(TDEF[u.type].img?'<img src="'+TDEF[u.type].img+'" alt="Karakter '+TDEF[u.type].name+'">':TDEF[u.type].icon);
     if(u.type==="justin"){el.style.width="46px";el.style.height="46px";el.style.margin="-23px 0 0 -23px";el.style.borderColor="#F59E0B";el.style.borderWidth="4px"}
     grid.appendChild(el);
   });
 }
 function renderDeployBar(){
-  var bar=$("deployBar"); bar.innerHTML="";
+  var bar=$("deployBar"); var _prevCnt={};bar.querySelectorAll(".deploy-btn").forEach(function(b){var c=b.querySelector(".slot-cnt");if(c)_prevCnt[b.dataset.key]=c.textContent}); bar.innerHTML="";
   var deployKeys=battle?(battle.village==="malam"?NIGHT_TROOP_KEYS:MAIN_TROOP_KEYS):Object.keys(TDEF);
   if(battle&&battle.replay)deployKeys=Object.keys(TDEF);
   deployKeys.forEach(function(k){
@@ -1842,7 +1846,8 @@ function renderDeployBar(){
     btn.dataset.key=k; btn.title=TDEF[k].name+" × "+left; btn.setAttribute("aria-label",TDEF[k].name+", tersisa "+left);
     btn.innerHTML='<span class="slot-ico">'+(TDEF[k].img?'<img src="'+TDEF[k].img+'" alt="Karakter '+TDEF[k].name+'">':TDEF[k].icon)+'</span><span class="slot-name">'+TDEF[k].name+'</span><span class="slot-cnt">'+left+'</span>';
     btn.disabled=left<=0;
-    btn.onclick=function(){selectedDeploy=k;renderDeployBar()};
+    if(_prevCnt[k]!==undefined&&+_prevCnt[k]!==left){var _sc=btn.querySelector(".slot-cnt");if(_sc)_sc.classList.add("ui-slot-pop")}
+    btn.onclick=function(){selectedDeploy=k;renderDeployBar();if(window.UIAnim)UIAnim.deployPop("deployBar",k)};
     bar.appendChild(btn);
   });
   // tombol spell
@@ -1851,7 +1856,8 @@ function renderDeployBar(){
     btn.dataset.key=sp[0]; btn.title=sp[2]+" × "+sp[3]; btn.setAttribute("aria-label",sp[2]+", tersisa "+sp[3]);
     btn.innerHTML='<span class="slot-ico">'+sp[1]+'</span><span class="slot-name">'+sp[2].replace("Spell ","")+'</span><span class="slot-cnt">'+sp[3]+'</span>';
     btn.disabled=sp[3]<=0;
-    btn.onclick=function(){selectedDeploy=sp[0];renderDeployBar();toast(sp[1]+" "+sp[2]+" dipilih — ketuk titik sasaran di desa musuh untuk melemparnya!")};
+    if(_prevCnt[sp[0]]!==undefined&&+_prevCnt[sp[0]]!==sp[3]){var _sc2=btn.querySelector(".slot-cnt");if(_sc2)_sc2.classList.add("ui-slot-pop")}
+    btn.onclick=function(){selectedDeploy=sp[0];renderDeployBar();if(window.UIAnim)UIAnim.deployPop("deployBar",sp[0]);toast(sp[1]+" "+sp[2]+" dipilih — ketuk titik sasaran di desa musuh untuk melemparnya!")};
     bar.appendChild(btn);
   });
 }
@@ -2020,10 +2026,11 @@ function endBattle(manual){
   $("battleOverlay").classList.remove("open");
   $("resultEmoji").textContent=st>=3?"👑":st>0?"🏆":"💀";
   $("resultTitle").textContent=st>=3?"KEMENANGAN SEMPURNA!":st>0?"Kemenangan!":"Serangan Gagal…";
-  $("resultStars").textContent="★★★".slice(0,st)+"☆☆☆".slice(0,3-st);
+  $("resultStars").innerHTML=("★★★".slice(0,st)+"☆☆☆".slice(0,3-st)).split("").map(function(ch,idx){return '<span class="ui-result-star" style="--ui-delay:'+(idx*110)+'ms">'+ch+"</span>"}).join("");
   $("resultText").innerHTML=versusInfo?("🌙 <b>VERSUS BATTLE SELESAI!</b> Kamu menghancurkan <b>"+pct+"%</b> dari "+enemy.name+". Musuh balas menyerang Basis Malam-mu dan menghancurkan <b>"+versusInfo.foePct+"%</b> — "+(versusInfo.win?"<b style='color:#166534'>KAMU MENANG VERSUS! 🏆</b>":versusInfo.draw?"<b>SERI!</b>":"<b style='color:#991B1B'>Musuh menang tipis kali ini.</b>")+" Pasukan malam yang dikerahkan tidak kembali."):"Kamu menghancurkan <b>"+pct+"%</b> dari "+enemy.name+". Pasukan yang dikerahkan tidak kembali ke desa.";
   $("resultStats").innerHTML=versusInfo?('<div class="stat"><b>+'+fmt(lg)+'</b><span>Emas Dijarah</span></div><div class="stat"><b>+'+fmt(le)+'</b><span>Elixir Dijarah</span></div><div class="stat"><b>'+(versusInfo.delta>=0?"+":"")+versusInfo.delta+' 🌙🏆</b><span>Trofi Versus</span></div>'):('<div class="stat"><b>+'+fmt(lg)+'</b><span>Emas Dijarah</span></div><div class="stat"><b>+'+fmt(le)+'</b><span>Elixir Dijarah</span></div><div class="stat"><b>'+(trophyGain>=0?"+":"")+trophyGain+' 🏆</b><span>Trofi</span></div>');
   $("resultSheet").classList.add("open");
+  if(window.UIAnim)UIAnim.result(st>0);
   log("Serangan ke "+enemy.name+": "+pct+"% hancur, "+st+" bintang, +"+lg+" emas.");
   battle=null; render();
 }
@@ -2152,8 +2159,8 @@ function renderWarCard(){
   var mid=$("warScoreMid");
   if(mid)mid.innerHTML=w.phase==="war"?"PERANG<br>BERJALAN":w.phase==="ended"?(w.result==="win"?"KITA<br>MENANG! 🏆":w.result==="draw"?"SERI":"KITA<br>KALAH"):"BELUM<br>PERANG";
   var al=$("warAttacksLine"); if(al)al.textContent="Seranganmu: "+w.attacksLeft+" / 2 tersisa";
-  var bu=$("warBarUs"); if(bu)bu.style.width=(us/15*100)+"%";
-  var bt=$("warBarThem"); if(bt)bt.style.width=(them/15*100)+"%";
+  var bu=$("warBarUs"); if(bu)bu.style.setProperty("--uib",Math.min(1,us/15));
+  var bt=$("warBarThem"); if(bt)bt.style.setProperty("--uib",Math.min(1,them/15));
   var line=$("warStatusLine");
   if(line){
     if(w.phase==="war")line.textContent="⚔️ Perang melawan "+w.enemyIcon+" "+w.enemyClan+" sedang berjalan! Bintang kita "+us+" — bintang mereka "+them+". Seranganmu tersisa "+w.attacksLeft+"×, serangan kawan tersisa "+warAllyAttacksLeft()+"×.";
@@ -2416,7 +2423,7 @@ function startHorde(){
   hordeLogPush("🌊 Event Serangan Massal dimulai — 5 gelombang goblin menyerbu "+(window.__myVillage||"Desa Kakang")+"!");
   log("🌊 Event Serangan Massal dimulai — goblin menyerbu desa!");
   toast("🌊 SERANGAN MASSAL DIMULAI! Gelombang 1 sebentar lagi — kerahkan Hero & Milisi buat bantu pertahanan!");
-  hordeRenderDeploy(); hordeRender();
+  hordeRenderDeploy(); hordeRender(); if(window.UIAnim)UIAnim.warEnter($("hordeOverlay"));
   window.__hordeFx=[];
   if(window.__hordeArenaStart)window.__hordeArenaStart();
   clearInterval(hordeInt); hordeInt=setInterval(hordeTick,450);
@@ -2515,7 +2522,7 @@ function hordeRender(){
     (function(x,y){
       var b=horde.buildings.find(function(z){return z.x===x&&z.y===y&&z.hp>0});
       var d=document.createElement("div"); d.className="tile";
-      if(b){var pct=Math.max(0,b.hp/b.maxHp*100);d.innerHTML='<span class="lvl">Lv'+b.level+'</span><div class="icon">'+BDEF[b.type].icon+'</div><div class="bname">'+(SHORT[b.type]||BDEF[b.type].name)+'</div><div class="hpbar"><i style="width:'+pct+'%;background:'+(pct>50?"#4ADE80":pct>25?"#FACC15":"#F87171")+'"></i></div>'}
+      if(b){var pct=Math.max(0,b.hp/b.maxHp*100);d.innerHTML='<span class="lvl">Lv'+b.level+'</span><div class="icon">'+BDEF[b.type].icon+'</div><div class="bname">'+(SHORT[b.type]||BDEF[b.type].name)+'</div><div class="hpbar"><i style="--uib:'+(pct/100)+';background:'+(pct>50?"#4ADE80":pct>25?"#FACC15":"#F87171")+'"></i></div>'}
       else d.innerHTML='<div style="opacity:.2;font-size:13px">🌱</div>';
       d.onclick=function(){hordeDeployAt(x,y)};
       grid.appendChild(d);
@@ -2525,7 +2532,7 @@ function hordeRender(){
     var el=document.createElement("div"); el.className="unit "+cls;
     el.style.left=(u.px*11.11+5.55)+"%"; el.style.top=(u.py*11.11+5.55)+"%";
     if(big){el.style.width="46px";el.style.height="46px";el.style.margin="-23px 0 0 -23px";el.style.borderColor="#F59E0B"}
-    el.innerHTML='<div class="uhp"><i style="width:'+Math.max(0,u.hp/u.maxHp*100)+'%"></i></div>'+icon;
+    el.innerHTML='<div class="uhp"><i style="--uib:'+Math.max(0,u.hp/u.maxHp)+'"></i></div>'+icon;
     grid.appendChild(el);
   }
   horde.enemies.forEach(function(e){if(e.hp>0)addUnit(e,HDEF[e.type].boss?"foe foe-boss":"foe",HDEF[e.type].icon,!!HDEF[e.type].boss)});
@@ -2537,7 +2544,7 @@ function hordeRender(){
   var bl=$("hordeBldLeft"); if(bl)bl.textContent=horde.buildings.filter(function(b){return b.hp>0&&!b.trap}).length+" berdiri";
 }
 function hordeRenderDeploy(){
-  var bar=$("hordeDeployBar"); if(!bar||!horde)return; bar.innerHTML="";
+  var bar=$("hordeDeployBar"); if(!bar||!horde)return; var _prevCnt={};bar.querySelectorAll(".deploy-btn").forEach(function(b){var c=b.querySelector(".slot-cnt");if(c)_prevCnt[b.dataset.key]=c.textContent}); bar.innerHTML="";
   var hero=getHero();
   var items=[
     {k:"hero",icon:hero.icon,label:hero.name+" (HERO)",left:horde.heroLeft},
@@ -2550,7 +2557,8 @@ function hordeRenderDeploy(){
     btn.dataset.key=it.k; btn.title=it.label+" × "+it.left; btn.setAttribute("aria-label",it.label+", tersisa "+it.left);
     btn.innerHTML='<span class="slot-ico">'+it.icon+'</span><span class="slot-name">'+it.label.replace("Spell ","").replace(" (HERO)","")+'</span><span class="slot-cnt">'+it.left+'</span>';
     btn.disabled=it.left<=0;
-    btn.onclick=function(){hordeSel=it.k;hordeRenderDeploy();if(it.k.indexOf("spell")===0)toast(it.icon+" "+it.label+" dipilih — ketuk titik sasaran di desamu!")};
+    if(_prevCnt[it.k]!==undefined&&+_prevCnt[it.k]!==it.left){var _sc3=btn.querySelector(".slot-cnt");if(_sc3)_sc3.classList.add("ui-slot-pop")}
+    btn.onclick=function(){hordeSel=it.k;hordeRenderDeploy();if(window.UIAnim)UIAnim.deployPop("hordeDeployBar",it.k);if(it.k.indexOf("spell")===0)toast(it.icon+" "+it.label+" dipilih — ketuk titik sasaran di desamu!")};
     bar.appendChild(btn);
   });
 }
@@ -2732,13 +2740,13 @@ function renderPassCard(){
   var lt=$("passLevelTxt"); if(lt)lt.textContent=lvl+" / "+PASS_MAX_TIER;
   var xt=$("passXpTxt"); if(xt)xt.textContent=fmt(p.xp||0)+" XP";
   var pt=$("passPremTxt"); if(pt)pt.textContent=p.premium?"✅ AKTIF":"🔒 "+PASS_PREMIUM_COST+" 💎";
-  var bf=$("passBarFill"); if(bf)bf.style.width=Math.min(100,(p.xp||0)/(PASS_MAX_TIER*PASS_TIER_XP)*100)+"%";
+  var bf=$("passBarFill"); if(bf)bf.style.setProperty("--uib",Math.min(1,(p.xp||0)/(PASS_MAX_TIER*PASS_TIER_XP)));
   var nl=$("passNextLine");
   if(nl)nl.textContent=lvl>=PASS_MAX_TIER?"🏆 Tier MAKSIMUM tercapai! Klaim semua hadiahmu sebelum musim berakhir.":"Butuh "+(PASS_TIER_XP-((p.xp||0)%PASS_TIER_XP))+" XP Pass lagi buat naik ke Tier "+(lvl+1)+".";
   var ml=$("passMissionLine"); if(ml)ml.textContent="Misi yang sudah diklaim (periode berjalan): "+passClaimedMissionCount()+" misi • Hadiah tier diklaim: "+(Object.keys(p.claimedFree).length+Object.keys(p.claimedPrem).length)+" hadiah.";
   var bp=$("btnPassPremiumCard"); if(bp){bp.disabled=!!p.premium;bp.textContent=p.premium?"✅ Premium Aktif Musim Ini":"💎 Buka Premium — "+PASS_PREMIUM_COST+" Gems"}
 }
-function openPass(){ensurePass();if(window.AudioSys)AudioSys.play("pop");renderPassCard();renderPassSheet();$("passSheet").classList.add("open")}
+function openPass(){ensurePass();if(window.AudioSys)AudioSys.play("pop");renderPassCard();renderPassSheet();$("passSheet").classList.add("open");if(window.UIAnim)UIAnim.sheetEnter($("passSheet"))}
 function renderPassSheet(){
   var p=ensurePass(); var box=$("passSheetBody"); if(!box)return; var lvl=passLevel(); var keys=passDateKeys();
   var html='<div style="background:linear-gradient(135deg,#451A03,#7C2D12 45%,#4C1D95);color:#fff;border-radius:16px;padding:13px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-family:Fredoka;font-size:17px">🎟️ '+ (p.seasonName||passSeasonLabel()) +'</b><b style="font-family:Fredoka;font-size:19px">Tier '+lvl+' / '+PASS_MAX_TIER+'</b><b style="font-size:13px">'+fmt(p.xp||0)+' XP Pass</b></div><div class="pass-bar"><i style="width:'+Math.min(100,(p.xp||0)/(PASS_MAX_TIER*PASS_TIER_XP)*100)+'%"></i></div><p style="color:#FDE68A;font-weight:800;font-size:12.5px;margin:8px 0 0">⏳ Musim berakhir dalam <b style="color:#fff">'+keys.daysLeft+' hari</b> (tanggal '+keys.lastDay+' '+PASS_MONTHS[keys.month]+' '+keys.year+'). Tiap tier butuh '+PASS_TIER_XP+' XP Pass. '+(lvl>=PASS_MAX_TIER?"Kamu sudah di tier maksimum!":("Butuh "+(PASS_TIER_XP-((p.xp||0)%PASS_TIER_XP))+" XP lagi ke Tier "+(lvl+1)+"."))+'</p><div class="pass-tabs"><span class="pass-chip">📅 Harian reset: besok</span><span class="pass-chip">🗓️ Mingguan reset: Senin</span><span class="pass-chip">🌙 Musiman reset: ganti bulan</span><span class="pass-chip">'+(p.premium?"💎 PREMIUM: AKTIF ✅":"💎 PREMIUM: belum aktif")+'</span></div>'
@@ -2759,7 +2767,7 @@ function renderPassSheet(){
     html+='<h3 style="margin:18px 0 2px;font-family:Fredoka">'+g[1]+'</h3><p style="font-size:12.5px;font-weight:700;color:#78716C">'+g[2]+'</p>';
     PASS_MISSIONS.filter(function(m){return m.period===g[0]}).forEach(function(m){
       var prog=Math.min(m.target,passProgress(m.key,m.period)), done=prog>=m.target, claimed=!!p.claimedMissions[m.id];
-      html+='<div class="pass-mission'+(claimed?" done":"")+'"><div class="pm-icon">'+m.icon+'</div><div style="flex:1;min-width:0"><b style="font-size:14px">'+m.name+'</b> <span style="font-weight:900;font-size:12px;color:#B45309">+'+m.xp+' XP Pass</span><div style="font-size:12.5px;font-weight:700;color:#57534E;line-height:1.45">'+m.desc+'</div><div class="pass-prog"><i style="width:'+(prog/m.target*100)+'%"></i></div><div style="font-size:12px;font-weight:900;color:#78716C;margin-top:4px">Progres: '+prog+' / '+m.target+(claimed?" • ✅ XP sudah diklaim":done?" • 🎉 Selesai — siap diklaim!":"")+'</div></div><div style="flex-shrink:0">'+(claimed?'<span style="font-weight:900;color:#166534">✅</span>':'<button class="btn '+(done?"btn-green":"btn-white")+'" '+(done?"":"disabled")+' onclick="claimPassMission(\''+m.id+'\')">'+(done?"Klaim +"+m.xp+" XP":"Belum Selesai")+'</button>')+'</div></div>';
+      html+='<div class="pass-mission'+(claimed?" done":"")+'"><div class="pm-icon">'+m.icon+'</div><div style="flex:1;min-width:0"><b style="font-size:14px">'+m.name+'</b> <span style="font-weight:900;font-size:12px;color:#B45309">+'+m.xp+' XP Pass</span><div style="font-size:12.5px;font-weight:700;color:#57534E;line-height:1.45">'+m.desc+'</div><div class="pass-prog"><i style="--uib:'+(m.target?prog/m.target:0)+'"></i></div><div style="font-size:12px;font-weight:900;color:#78716C;margin-top:4px">Progres: '+prog+' / '+m.target+(claimed?" • ✅ XP sudah diklaim":done?" • 🎉 Selesai — siap diklaim!":"")+'</div></div><div style="flex-shrink:0">'+(claimed?'<span style="font-weight:900;color:#166534">✅</span>':'<button class="btn '+(done?"btn-green":"btn-white")+'" '+(done?"":"disabled")+' onclick="claimPassMission(\''+m.id+'\')">'+(done?"Klaim +"+m.xp+" XP":"Belum Selesai")+'</button>')+'</div></div>';
     });
   });
   html+='<p style="font-size:12px;font-weight:700;color:#78716C;line-height:1.55;margin-top:14px">Progres misi tercatat otomatis dari permainanmu: panen, latih pasukan, bangun/upgrade, racik spell, semua serangan (desa biasa, Kampanye Goblin, Perang Klan, Versus Battle), gelombang Serangan Massal yang ditahan, dan donasi klan — di Desa Utama maupun Basis Malam. Progres Battle Pass tersimpan di akun pemain &amp; Kode Simpan, sama seperti progres lainnya.</p>';
@@ -2777,6 +2785,7 @@ function claimPassMission(id){
   log("🎟️ Misi "+(m.period==="daily"?"Harian":m.period==="weekly"?"Mingguan":"Musiman")+" selesai: "+m.name+" — +"+m.xp+" XP Pass (total "+fmt(p.xp)+" XP, Tier "+after+").");
   toast("🎟️ +"+m.xp+" XP Pass dari misi \""+m.name+"\"!"+(after>before?" 🎉 NAIK TIER "+after+" — ada hadiah baru bisa diklaim di Battle Pass!":" Sekarang Tier "+after+" ("+fmt(p.xp)+" XP)."));
   renderPassCard(); renderPassSheet(); render();
+  if(window.UIAnim){var _mi=PASS_MISSIONS.indexOf(m);var _mr=document.querySelectorAll("#passSheetBody .pass-mission")[_mi];if(_mr)UIAnim.retrigger(_mr,"ui-row-pop")}
 }
 function claimPassTier(tier,isPrem){
   var p=ensurePass();
@@ -2791,6 +2800,7 @@ function claimPassTier(tier,isPrem){
   log("🎟️ Hadiah Battle Pass Tier "+tier+" ("+(isPrem?"Premium":"Gratis")+") diklaim: "+passRewardLabel(r)+".");
   toast("🎁 Hadiah Tier "+tier+" "+(isPrem?"💎 Premium":"Gratis")+" diterima: "+passRewardLabel(r)+"!");
   renderPassCard(); renderPassSheet(); render();
+  if(window.UIAnim){var _tr=document.querySelectorAll("#passSheetBody .pass-tier")[tier-1];if(_tr){UIAnim.retrigger(_tr,"ui-row-pop");UIAnim.burstFrom(_tr,16)}else UIAnim.burstFrom(document.activeElement,16)}
 }
 function unlockPremium(){
   var p=ensurePass();
@@ -2882,7 +2892,7 @@ function startReplay(){
   battle={units:[],time:90,over:false,replay:true,frame:0,invisZones:[],avail:{},used:{},spells:null,campaign:0};
   Object.keys(TDEF).forEach(function(k){battle.avail[k]=0;battle.used[k]=0});
   $("battleTitle").textContent="▶️ REPLAY — "+enemy.name;
-  $("battleOverlay").classList.add("open");
+  $("battleOverlay").classList.add("open"); if(window.UIAnim)UIAnim.warEnter($("battleOverlay"));
   $("deployBar").innerHTML='<div style="flex:1;background:#111827;color:#fff;border-radius:14px;padding:12px;font-weight:900;text-align:center">▶️ Sedang memutar ulang pertempuran terakhir — pasukan &amp; bangunan bergerak persis seperti kejadian aslinya. Tekan Akhiri Serangan untuk berhenti.</div>';
   clearInterval(battleInt);
   if(window.__arenaStart)window.__arenaStart();
@@ -5083,6 +5093,8 @@ var VFX = (function(){
     setQuality:function(q,auto){
       quality=q; if(!auto) userPicked=true;
       document.body.classList.toggle('vfx-ultra', q==='ultra');
+      document.body.classList.toggle('vfx-hemat', q==='hemat');
+      document.body.classList.toggle('vfx-normal', q==='normal');
       ['hemat','normal','ultra'].forEach(function(k){ var b=$('q'+k.charAt(0).toUpperCase()+k.slice(1)); if(b) b.classList.toggle('active', k===q); });
       // kualitas sekarang juga mengatur berat render 3D: resolusi layar & ukuran peta bayangan
       var pr = q==='ultra'?2 : q==='normal'?1.5 : 1;
@@ -5305,6 +5317,7 @@ function authEnter(name){
   authApply(acc?acc.data:null);
   authSaveNow(false);
   $("authOverlay").classList.remove("open");
+  if(window.UIAnim)UIAnim.entered();
   authRefreshUI();
 }
 function doLogin(){
@@ -5339,6 +5352,7 @@ function doRegister(){
 function continueSavedAccount(){
   if(!authCurrent){ toast("Belum ada sesi tersimpan. Masuk atau daftar dulu ya."); return; }
   $("authOverlay").classList.remove("open");
+  if(window.UIAnim)UIAnim.entered();
   authRefreshUI();
   toast("👋 Selamat datang kembali, "+authCurrent.name+"! Desamu sudah dimuat.");
   if(window.AudioSys){ AudioSys.resume(); AudioSys.play("win"); }
@@ -6232,19 +6246,21 @@ function onlineSendStats(){
 }
 async function onlineLoadLeaderboard(manual){
   var box=onlineEl("onlineLeaderboard"); if(!box)return;
+  if(!box.dataset.uiLoaded)box.innerHTML='<div class="lb-row ui-loading"><span>Memuat leaderboard…</span><b>🏆</b></div>';
   try{
     var rows=await onlineFetch("/rest/v1/public_leaderboard?select=user_id,username,display_name,trophies,league,wins,losses,verified,updated_at&order=trophies.desc,updated_at.asc&limit=10",{anonymous:true});
     if(!rows||!rows.length){
-      box.innerHTML='<div class="lb-row"><span>Belum ada pemain di leaderboard online.</span><b>🏆 0</b></div>';
+      box.innerHTML='<div class="lb-row ui-empty"><span><i class="ui-empty-icon">🏆</i> Belum ada pemain di leaderboard online.</span><b>🏆 0</b></div>';
     }else{
       box.innerHTML=rows.map(function(r,i){
         var me=onlineState.user&&r.user_id===onlineState.user.id;
         return '<div class="lb-row'+(me?" me":"")+'"><span>'+(i+1)+". "+onlineEscape(r.display_name||r.username||"Pemain")+" @"+onlineEscape(r.username||"")+(me?" (KAMU)":"")+" • "+onlineEscape(r.league||"")+'</span><b>🏆 '+fmt(r.trophies||0)+'</b></div>';
       }).join("");
     }
+    box.dataset.uiLoaded="1"; if(window.UIAnim)UIAnim.lbEnter(box);
     if(manual)onlineMsg("Leaderboard online diperbarui.","ok");
   }catch(e){
-    box.innerHTML='<div class="lb-row"><span>Leaderboard online belum bisa dimuat. Game lokal tetap jalan.</span><b>⚠️</b></div>';
+    box.innerHTML='<div class="lb-row ui-empty"><span><i class="ui-empty-icon">⚠️</i> Leaderboard online belum bisa dimuat. Game lokal tetap jalan.</span><b>⚠️</b></div>';
     if(manual)throw e;
   }
 }
@@ -7098,6 +7114,8 @@ function tutorialRender(scroll){
   var txt=step.text;
   if(f.tutorial.step===4&&f.tutorial.rewardClaimed)txt="Hadiah tutorial sudah pernah kamu klaim, jadi tidak dobel. Tekan Selesai untuk menutup tutorial — selamat bermain, Ketua Desa!";
   $("tcText").textContent=txt;
+  if(coach.dataset.uiStep!==undefined&&coach.dataset.uiStep!==String(f.tutorial.step)&&window.UIAnim){UIAnim.retrigger($("tcTitle"),"ui-step-in");UIAnim.retrigger($("tcText"),"ui-step-in")}
+  coach.dataset.uiStep=String(f.tutorial.step);
   $("tcActionBtn").textContent=(f.tutorial.step===4&&f.tutorial.rewardClaimed)?"✅ Selesai":step.action;
   var target=step.target?$(step.target):null;
   $("tcArrow").textContent=target?"⬇️ Ikuti tombol yang menyala emas di layar":"⬇️ Tekan tombol emas di kartu ini";
@@ -7203,6 +7221,7 @@ function tutorialDoAction(){
         if(window.AudioSys)AudioSys.play("win");
         log("🎓 Hadiah tutorial diklaim: +100 emas, +100 elixir, +5 gems.");
         toast("🎁 Hadiah tutorial: +100 🪙 +100 🧪 +5 💎 — selamat bermain, Ketua Desa!");
+        if(window.UIAnim)UIAnim.burstFrom($("tcActionBtn"),16);
       }
       var rs=$("resultSheet"); if(rs)rs.classList.remove("open");
       tutorialFinish();
@@ -7304,6 +7323,7 @@ function goalClaim(){
   if(window.AudioSys)AudioSys.play("win");
   log("🎯 Tujuan selesai: "+g.title+" → "+goalRewardText(g.reward)+".");
   toast("🎁 Tujuan tercapai! "+goalRewardText(g.reward));
+  if(window.UIAnim)UIAnim.burstFrom($("goalClaimBtn"),16);
   _goalSig=""; render();
 }
 function goalGo(){
@@ -7342,6 +7362,7 @@ function mainSekarang(){
   if(typeof onlineState!=="undefined"&&onlineState.user&&!onlineState.busy){
     if(_mainSekarangWatch){clearInterval(_mainSekarangWatch);_mainSekarangWatch=null}
     $("authOverlay").classList.remove("open");
+    if(window.UIAnim)UIAnim.entered();
     toast("👋 Kamu sudah masuk online. Selamat bermain!");
     tutorialEntered=true; fase1CheckOnlineEntry(); setTimeout(maybeStartTutorial,350);
     return;
@@ -7361,6 +7382,7 @@ function mainSekarang(){
     if(settled)return; settled=true; stopWatch(); restoreBtn();
     mainSekarangErr(""); toggleCaraMasukLain(false);
     if($("authOverlay"))$("authOverlay").classList.remove("open");
+    if(window.UIAnim)UIAnim.entered();
     tutorialEntered=true; fase1CheckOnlineEntry(); setTimeout(maybeStartTutorial,350);
   }
   function fail(){
@@ -7573,8 +7595,8 @@ function toggleTacticalOrbit(btn){
       <div>
         <div id="jelPlayerName">Desa Kakang</div>
         <div id="jelPlayerSub">Ketua Desa • Lv 3</div>
-        <div class="jel-bar"><i id="jelHpFill" style="width:100%"></i><span id="jelHpText">HP</span></div>
-        <div class="jel-bar"><i id="jelMpFill" style="width:60%"></i><span id="jelMpText">MP</span></div>
+        <div class="jel-bar"><i id="jelHpFill" style="--uib:1"></i><span id="jelHpText">HP</span></div>
+        <div class="jel-bar"><i id="jelMpFill" style="--uib:.6"></i><span id="jelMpText">MP</span></div>
       </div>
     </div>
     <div id="jelRes">
@@ -7694,13 +7716,14 @@ function updateHUD(){
     var pn=$("hudPlayerName");
     $("jelPlayerName").textContent=(pn&&pn.textContent)||"Desa Kakang";
     $("jelPlayerSub").textContent=h.name+" • "+h.title+" • Lv "+S.level;
-    $("jelHpFill").style.width="100%";
+    $("jelHpFill").style.setProperty("--uib",1);
     $("jelHpText").textContent="HP "+h.hp+" / "+h.hp;
     var mpMax=300,mp=Math.min(mpMax,S.elixir);
-    $("jelMpFill").style.width=Math.round(mp/mpMax*100)+"%";
+    $("jelMpFill").style.setProperty("--uib",Math.min(1,mp/mpMax));
     $("jelMpText").textContent="MP "+mp+" / "+mpMax;
     $("jelGold").textContent=fmtN(S.gold); $("jelElixir").textContent=fmtN(S.elixir);
     $("jelGems").textContent=S.gems; $("jelTrophy").textContent=S.trophies;
+    if(window.UIAnim)UIAnim.watchResources("jel",[["gold",S.gold,"jelGold"],["elixir",S.elixir,"jelElixir"],["gems",S.gems,"jelGems"],["trophy",S.trophies,"jelTrophy"]]);
     var sp=S.spells||{};
     $("jelSpellL").textContent=sp.lightning|0; $("jelSpellH").textContent=sp.heal|0; $("jelSpellI").textContent=sp.invis|0;
     document.querySelectorAll("[data-jelspell]").forEach(function(b){
@@ -9551,12 +9574,12 @@ function animate(now){
   renderer.render(scene,camera);
 }
 
-function enterJelajah(manual){
-  if(active||authOpen())return;
+function enterJelajahNow(manual){
+  if(active||authOpen())return false;
   if(webglFailed){
     if(manual&&typeof toast==="function")
       toast("🌍 Mode Jelajah 3D tidak bisa jalan di perangkat ini — Mode Desa tetap bisa dimainkan kok.");
-    return;
+    return false;
   }
   var j=ensureJelajah();
   heroPos={x:j.x,z:j.z};lastSavedPos={x:j.x,z:j.z};
@@ -9565,7 +9588,7 @@ function enterJelajah(manual){
     if(typeof toast==="function")
       toast("🌍 WebGL tidak tersedia — tetap di Mode Desa ya, semua fitur aman.");
     updateModeButton();
-    return;
+    return false;
   }
   /* sinkron dunia dengan desa/hero aktif saat ini */
   var night=(typeof isNightVillage==="function")&&isNightVillage();
@@ -9580,8 +9603,24 @@ function enterJelajah(manual){
   seedChat();updateHUD();drawMinimap();updateModeButton();
   if(animId)cancelAnimationFrame(animId);
   animId=requestAnimationFrame(animate);
+  return true;
 }
-function exitJelajah(saveMode){
+/* Transisi portal HANYA untuk ganti mode manual (tombol Mode Jelajah /
+   Mode Desa). Jalur internal (logout, buka akun/toko, tutorial, auto
+   masuk setelah login) tetap instan tanpa portal. */
+function enterJelajah(manual){
+  if(manual&&!active&&!authOpen()&&!webglFailed&&window.UIAnim&&UIAnim.portal){
+    if(UIAnim.portal("🌍 Mode Jelajah 3D",function(){return enterJelajahNow(true)}))return;
+  }
+  enterJelajahNow(manual);
+}
+function exitJelajah(saveMode,usePortal,done){
+  if(usePortal&&active&&window.UIAnim&&UIAnim.portal){
+    if(UIAnim.portal("🏡 Mode Desa",function(){exitJelajahNow(saveMode);if(done)done();return true}))return;
+  }
+  exitJelajahNow(saveMode); if(done)done();
+}
+function exitJelajahNow(saveMode){
   if(!active)return;
   persistPos(true);
   if(saveMode)ensureJelajah().mode="desa";
@@ -9633,9 +9672,9 @@ function bindInput(){
     if(k==="escape")closePanels(null);
   });
   window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
-  $("jelBtnDesa").onclick=function(){exitJelajah(true);
-    if(typeof toast==="function")toast("🏡 Mode Desa — strategi & bangun desa. Ketuk Mode Jelajah buat jalan-jalan lagi!")};
-  $("jelMenuDesa").onclick=function(){closePanels(null);exitJelajah(true)};
+  $("jelBtnDesa").onclick=function(){exitJelajah(true,true,function(){
+    if(typeof toast==="function")toast("🏡 Mode Desa — strategi & bangun desa. Ketuk Mode Jelajah buat jalan-jalan lagi!")})};
+  $("jelMenuDesa").onclick=function(){closePanels(null);exitJelajah(true,true)};
   $("btnModeJelajah").onclick=function(){enterJelajah(true)};
   $("jelBtnMenu").onclick=function(){togglePanel("jelMenu")};
   $("jelBtnChat").onclick=function(){togglePanel("jelChat")};
@@ -9814,7 +9853,7 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
-window.Jelajah={enter:function(){enterJelajah(true)},exit:function(){exitJelajah(true)},
+window.Jelajah={enter:function(){enterJelajah(true)},exit:function(){exitJelajah(true,true)},
   isActive:function(){return active}};
 })();
 </script>
@@ -9932,7 +9971,7 @@ function buildHud(overlay,kind){
     '<div class="war-avatar" data-war="avatar">⭐</div><div>'+
     '<div class="war-pname" data-war="pname">Hero</div>'+
     '<div class="war-psub" data-war="psub"></div>'+
-    '<div class="war-hpbar"><i data-war="hpfill" style="width:100%"></i><span data-war="hptext">HP</span></div></div>');
+    '<div class="war-hpbar"><i data-war="hpfill" style="--uib:1"></i><span data-war="hptext">HP</span></div></div>');
   overlay.appendChild(player);
   var quest=mk('div','war-card war-quest',
     '<button type="button" class="war-quest-head" aria-expanded="false"><span>🎯 Objektif</span><span data-war="qtoggle">▾</span></button>'+
@@ -10073,10 +10112,10 @@ function refreshHud(hud){
   }
   if(heroUnit){
     var frac=Math.max(0,heroUnit.hp/heroUnit.maxHp);
-    hud.hpfill.style.width=Math.round(frac*100)+'%';
+    hud.hpfill.style.setProperty('--uib',Math.max(0,Math.min(1,frac)));
     hud.hptext.textContent='HP '+Math.ceil(heroUnit.hp)+' / '+heroUnit.maxHp;
   }else if(h){
-    hud.hpfill.style.width=heroAvail>0?'100%':'0%';
+    hud.hpfill.style.setProperty('--uib',heroAvail>0?1:0);
     hud.hptext.textContent=heroAvail>0?'HP '+h.hp+' • siap':'HP '+h.hp+' • belum turun';
   }
   if(hud.follow&&typeof window.__battleFollowState==='function'){
@@ -11371,6 +11410,436 @@ window.HudCollapse={
   setCollapsed:function(v){setCollapsed(!!v,{save:true});},
   isCollapsed:function(){return collapsed;}
 };
+})();
+</script>
+
+
+<!-- ===== UI ANIMATION WOW + TEMA DARK FANTASY PREMIUM (aditif) =====
+     Atmosfer panel gelap cokelat/hitam, bingkai emas, aksen teal & api
+     dengan CSS orisinal tim (tanpa aset/nama/artwork referensi).
+     Animasi transform/opacity saja; HEMAT & reduced-motion mematikan
+     dekorasi animasi (warna/bingkai statis tetap). Tidak mengubah
+     gameplay, login/logout, autosave, admin, atau collapse profil. -->
+<style id="uiAnimStyle">
+:root{--ui-gold:#ffb800;--ui-gold2:#d4af37;--ui-teal:#2dd4bf;--ui-fire:#f97316;--ui-panel:#1c120b;--ui-panel2:#2b1c10;--ui-cream:#fff7e0;--ui-sand:#e7d8b7;--ui-spring:cubic-bezier(.22,1.36,.36,1);--ui-smooth:cubic-bezier(.22,1,.36,1);--ui-press:cubic-bezier(.34,1.56,.64,1)}
+/* ---------- TEMA: panel gelap, bingkai emas, teal/api ---------- */
+.auth-overlay{background:radial-gradient(120% 55% at 50% -5%,rgba(45,212,191,.34),transparent 60%),radial-gradient(120% 50% at 50% 108%,rgba(249,115,22,.38),transparent 62%),linear-gradient(180deg,#17100a 0%,#241407 52%,#120b06 100%)}
+.auth-card{position:relative;background:linear-gradient(165deg,#2b1c10,#1c120b 58%,#140d07);border:3px solid var(--ui-gold2);color:var(--ui-cream);box-shadow:inset 0 0 0 2px #3a2410,inset 0 0 0 4px rgba(255,184,0,.32),0 18px 44px rgba(0,0,0,.6)}
+.auth-card::before,.auth-card::after{content:"◆";position:absolute;top:8px;color:var(--ui-gold);font-size:13px;pointer-events:none;text-shadow:0 0 8px rgba(249,115,22,.8)}
+.auth-card::before{left:12px}.auth-card::after{right:12px}
+.auth-logo{text-shadow:0 0 18px rgba(45,212,191,.55),0 4px 0 rgba(0,0,0,.45)}
+.auth-card h2{font-family:"Fredoka",sans-serif;color:var(--ui-cream);letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #7c2d12,0 0 16px rgba(249,115,22,.45)}
+.auth-card>p{color:var(--ui-sand)}
+.auth-tabs{background:rgba(0,0,0,.45);border:1.5px solid rgba(255,184,0,.45)}
+.auth-tabs button{color:#d6c49a}
+.auth-field label,.online-field label{color:#fbbf24}
+.auth-field input{background:#fff8e7;border:2px solid rgba(255,184,0,.65);color:#2b1c10}
+.auth-note{background:rgba(45,212,191,.09);border:1.5px dashed rgba(45,212,191,.65);color:var(--ui-sand)}
+.auth-main-note{color:#d6c49a}
+.online-divider{color:#d6c49a}.online-divider:before,.online-divider:after{background:rgba(255,184,0,.4)}
+.hud{background:linear-gradient(135deg,#140d07,#2b1c10 58%,#17352e);border-color:var(--ui-gold2);box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,184,0,.22),inset 0 -14px 24px rgba(45,212,191,.10)}
+.hud .hud-handle{background:#2b1c10;border-color:var(--ui-gold)}
+.hud .hud-toggle{background:rgba(0,0,0,.42);border-color:rgba(255,184,0,.7);color:var(--ui-cream)}
+.pill{background:rgba(0,0,0,.55);border-color:rgba(255,184,0,.5)}
+.pill.gem{color:#5eead4}
+.titlebar h1{letter-spacing:.02em;text-shadow:0 2px 0 #3a2410,0 0 18px rgba(249,115,22,.35)}
+.levelbar{background:linear-gradient(160deg,#2b1c10,#17100a);border:2px solid var(--ui-gold2);color:var(--ui-cream);box-shadow:inset 0 0 0 2px rgba(255,184,0,.18),0 6px 16px rgba(0,0,0,.35)}
+.levelbar-top{color:#fde68a}
+.progress{background:rgba(0,0,0,.55);border:1px solid rgba(255,184,0,.45)}
+#xpBar{background:linear-gradient(90deg,var(--ui-teal),#84cc16 45%,var(--ui-gold) 78%,var(--ui-fire))}
+.goal-card{background:linear-gradient(150deg,#2b1c10,#17100a 62%,#12332b);border:3px solid var(--ui-gold2);color:var(--ui-cream);box-shadow:inset 0 0 0 2px rgba(255,184,0,.20),inset 0 -18px 28px rgba(45,212,191,.10),0 8px 0 rgba(0,0,0,.28)}
+.goal-card .goal-kicker{color:#5eead4}
+.goal-card h2{font-family:"Fredoka",sans-serif;color:var(--ui-cream);letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.goal-card p{color:var(--ui-sand)}
+.goal-card .goal-reward{background:rgba(45,212,191,.13);border:2px dashed rgba(45,212,191,.75);color:#99f6e4}
+.goal-card.ready{border-color:#34d399;background:linear-gradient(150deg,#17352e,#17100a 65%,#2b1c10)}
+.card{background:linear-gradient(180deg,#fffdf5,#fef3c7);border-color:#d8b25c}
+.card h3{font-family:"Fredoka",sans-serif;color:#3a2410;letter-spacing:.02em}
+.online-card{border-color:#5eead4}
+.btn-green{background:linear-gradient(180deg,#65a30d,#15803d);border:2px solid rgba(255,215,0,.75);color:#fff;box-shadow:0 4px 0 #14532d,inset 0 1px 0 rgba(255,255,255,.45)}
+.btn-gold{background:linear-gradient(180deg,#fde047,#f59e0b 72%,#ea580c);border:2px solid #fef08a;color:#422006;box-shadow:0 4px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-red,.hud .hud-attack{background:linear-gradient(180deg,#ef4444,#b91c1c 68%,#7c2d12);border:2px solid rgba(255,184,0,.85);color:#fff;letter-spacing:.04em;box-shadow:0 4px 0 #450a0a,inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-blue{background:linear-gradient(180deg,#0d9488,#0f766e);border:2px solid rgba(255,215,0,.6);color:#fff;box-shadow:0 4px 0 #134e4a,inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-white{background:#fff8e7;border:2px solid #d8b25c;color:#3a2410}
+.quick button{border:2px solid rgba(255,215,0,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.55);letter-spacing:.02em}
+.q-attack{background:linear-gradient(180deg,#ef4444,#991b1b)}
+.sheet{background:rgba(10,5,2,.68)}
+.sheet-box{background:linear-gradient(170deg,#2b1c10,#1c120b 55%,#140d07);border-top:3px solid var(--ui-gold2);color:var(--ui-cream);box-shadow:inset 0 0 0 2px rgba(255,184,0,.16),0 -14px 36px rgba(0,0,0,.55)}
+.sheet-box h2{font-family:"Fredoka",sans-serif;color:#fde68a;letter-spacing:.03em;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.sheet-box>p{color:#dcc9a3}
+.sheet-box h3{color:var(--ui-cream)}
+#passSheetBody>p,#warSheetBody>p,#hordeSheetBody>p{color:#dcc9a3!important}
+.close-x{background:#140d07;border:2px solid var(--ui-gold);color:#fde68a}
+.shopitem,.pass-tier,.pass-mission,.pick-item,.hero-pick{background:linear-gradient(165deg,#33200f,#20140c);border:2px solid rgba(255,184,0,.48);color:var(--ui-cream);box-shadow:inset 0 1px 0 rgba(255,215,0,.16),0 5px 12px rgba(0,0,0,.32)}
+.shopitem small,.hero-pick small{color:#d8c7a5}
+.shopitem .icon{text-shadow:0 0 14px rgba(45,212,191,.5),0 3px 0 rgba(0,0,0,.4)}
+.shopitem .icon.has-img{border:2px solid rgba(255,184,0,.65)}
+.shopitem .cost{color:#fbbf24}
+.pass-tier.reached{border-color:var(--ui-gold);background:linear-gradient(165deg,#3a2410,#20140c)}
+.pass-tier .pt-lvl{background:#0d0906;border:1.5px solid var(--ui-gold2)}
+.pass-tier .pt-col b{color:#d8c7a5}
+.pass-tier span{color:#86efac!important}
+.pass-tier .pt-lvl span{color:#fde68a!important}
+.pass-mission.done{border-color:#34d399;background:linear-gradient(165deg,#12332b,#17100a)}
+.pass-mission div{color:#dcc9a3!important}
+.pass-mission span{color:#fbbf24!important}
+.pass-mission .pm-icon{background:#140d07;border:1.5px solid rgba(255,184,0,.6)}
+.pass-mission.done .pm-icon{background:#0d2b23;border-color:#34d399}
+.pick-item.selected,.hero-pick.selected{border-color:var(--ui-teal);background:linear-gradient(165deg,#17352e,#20140c);box-shadow:0 0 0 2px rgba(45,212,191,.4),inset 0 0 18px rgba(45,212,191,.16)}
+.hero-pick b{color:#fde68a;letter-spacing:.02em}
+.hero-pick .hp-stats{color:#99f6e4}
+.hero-pick .hp-face{border-color:var(--ui-gold2);box-shadow:0 0 0 2px rgba(255,184,0,.35),0 6px 14px rgba(0,0,0,.45)}
+.troop{background:linear-gradient(160deg,#2b1c10,#1c120b);border:1.5px solid rgba(255,184,0,.45);color:var(--ui-cream)}
+.troop small{color:#d8c7a5}
+.stat{background:linear-gradient(165deg,#33200f,#1c120b);border:1.5px solid rgba(255,184,0,.55);color:var(--ui-cream)}
+.stat b{color:#fde68a}.stat span{color:#d8c7a5}
+#resultEmoji{text-shadow:0 0 20px rgba(255,184,0,.65),0 4px 0 rgba(0,0,0,.5)}
+#resultTitle{font-family:"Fredoka",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#resultStars{color:var(--ui-gold);text-shadow:0 0 14px rgba(249,115,22,.6)}
+#resultText{color:var(--ui-sand)}
+.tutorial-coach{background:linear-gradient(160deg,#2b1c10,#140d07);border-color:var(--ui-gold2);box-shadow:inset 0 0 0 2px rgba(255,184,0,.18),0 14px 40px rgba(0,0,0,.55)}
+.tutorial-coach .tc-arrow{color:#5eead4}
+.toast{background:linear-gradient(160deg,#2b1c10,#140d07);border:2px solid var(--ui-gold2);color:var(--ui-cream);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.jel-card,.war-card{background:linear-gradient(160deg,rgba(43,28,16,.92),rgba(20,13,7,.9));border-color:rgba(255,184,0,.78)}
+.jel-pill{background:rgba(20,13,7,.86);border-color:rgba(255,184,0,.62)}
+.jel-iconbtn,.jel-skill{background:linear-gradient(160deg,rgba(43,28,16,.94),rgba(23,53,46,.9));border-color:rgba(255,184,0,.8)}
+#btnModeJelajah{background:linear-gradient(160deg,#2b1c10,#17352e);border-color:var(--ui-gold)}
+.battle-top>div:last-child{background:linear-gradient(160deg,rgba(43,28,16,.92),rgba(69,10,10,.9))}
+#deployBar,#hordeDeployBar{background:linear-gradient(160deg,rgba(43,28,16,.95),rgba(20,13,7,.94))}
+#deployBar .deploy-btn,#hordeDeployBar .deploy-btn{background:linear-gradient(160deg,#33200f,#1c120b);border-color:rgba(255,184,0,.42)}
+#deployBar .deploy-btn.active,#hordeDeployBar .deploy-btn.active{border-color:var(--ui-gold);background:linear-gradient(160deg,#7c2d12,#2b1c10);box-shadow:0 0 0 2px rgba(255,184,0,.55),0 0 16px rgba(249,115,22,.5)}
+.lb-row.me{background:#fef3c7;border-color:var(--ui-gold2)}
+/* ---------- Progress bar: transform-only (scaleX via --uib) ---------- */
+#xpBar,#passBarFill,#jelHpFill,#jelMpFill,.progress i,.pass-bar i,.jel-bar i,.war-hpbar i,.hpbar i,.uhp i,.build-bar i,.pass-prog i,.war-progress i{width:100%;transform:scaleX(var(--uib,1));transform-origin:left center;transition:transform .38s var(--ui-smooth)}
+.war-hpbar i,#jelHpFill,#jelMpFill{transition:none}
+.war-progress{position:relative}
+.war-progress i{position:absolute;top:0;height:100%}
+.war-progress .pus{left:0;transform-origin:left center}
+.war-progress .pth{right:0;margin-left:0;transform-origin:right center}
+#passBarFill{background:linear-gradient(90deg,var(--ui-fire),var(--ui-gold),var(--ui-teal))}
+#jelHpFill{background:linear-gradient(90deg,#16a34a,#4ade80)}
+#jelMpFill{background:linear-gradient(90deg,#0f766e,var(--ui-teal))}
+/* ---------- Keyframes ---------- */
+@keyframes uiFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes uiFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes uiCardIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes uiSheetIn{from{opacity:.6;transform:translateY(52px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes uiCoachIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes uiToastIn{0%{opacity:0;transform:translateX(-50%) translateY(18px) scale(.94)}62%{opacity:1;transform:translateX(-50%) translateY(-3px) scale(1.03)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes uiPop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes uiPopSmall{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes uiPopSpend{0%{transform:scale(1)}45%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes uiLevelPop{0%{transform:scale(1)}45%{transform:scale(1.45)}100%{transform:scale(1)}}
+@keyframes uiBarPop{0%{transform:scaleX(var(--uib,1)) scaleY(1)}45%{transform:scaleX(var(--uib,1)) scaleY(1.9)}100%{transform:scaleX(var(--uib,1)) scaleY(1)}}
+@keyframes uiLogoPop{0%{opacity:0;transform:scale(.6) translateY(10px)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes uiLogoFloat{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes uiGlowPulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+@keyframes uiShineSweep{0%{transform:translateX(-170%) skewX(-18deg)}38%,100%{transform:translateX(240%) skewX(-18deg)}}
+@keyframes uiShimmer{from{transform:translateX(-170%) skewX(-18deg)}to{transform:translateX(240%) skewX(-18deg)}}
+@keyframes uiGoalPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes fase1Pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
+@keyframes uiStepIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes uiSlideLeft{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:translateX(0)}}
+@keyframes uiSlideDown{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes uiSlideUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes uiDeployPop{0%{transform:translateY(0) scale(.94)}55%{transform:translateY(-5px) scale(1.1)}100%{transform:translateY(-3px) scale(1.04)}}
+@keyframes uiSlotPop{0%{transform:scale(1)}45%{transform:scale(1.45)}100%{transform:scale(1)}}
+@keyframes uiStarPop{0%{opacity:0;transform:scale(.4) rotate(-10deg)}62%{opacity:1;transform:scale(1.22) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes uiDrop{0%{opacity:0;transform:translateY(-26px) scale(.9)}62%{opacity:1;transform:translateY(4px) scale(1.02)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes uiRowPop{0%{transform:scale(1)}45%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes uiCheckPop{0%{transform:scale(.5)}62%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes uiConfetti{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx,0),var(--dy,120px)) rotate(var(--rot,360deg))}}
+@keyframes uiPortalIn{from{opacity:0}to{opacity:1}}
+@keyframes uiPortalOut{from{opacity:1}to{opacity:0}}
+@keyframes uiPortalRing{from{opacity:0;transform:scale(.72) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes uiEmptyFloat{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes uiLoadingSweep{from{transform:translateX(-120%) skewX(-16deg)}to{transform:translateX(320%) skewX(-16deg)}}
+/* ---------- Login ---------- */
+#authOverlay.open .auth-card{animation:uiCardIn .45s var(--ui-spring) both}
+#authOverlay.open .auth-logo{animation:uiLogoPop .45s var(--ui-spring) both,uiLogoFloat 3s ease-in-out .5s infinite alternate}
+#authOverlay.open .auth-card>h2{animation:uiFadeUp .36s var(--ui-smooth) 54ms backwards}
+#authOverlay.open .auth-card>p{animation:uiFadeUp .36s var(--ui-smooth) 108ms backwards}
+#authOverlay.open #authContinueBox{animation:uiFadeUp .36s var(--ui-smooth) 162ms backwards}
+#authOverlay.open #btnMainSekarang{animation:uiFadeUp .36s var(--ui-smooth) 216ms backwards}
+#authOverlay.open .auth-other-toggle{animation:uiFadeUp .36s var(--ui-smooth) 270ms backwards}
+#btnMainSekarang{position:relative;overflow:hidden}
+#btnMainSekarang::before{content:"";position:absolute;top:0;bottom:0;left:0;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-170%) skewX(-18deg);pointer-events:none;animation:uiShineSweep 2.6s ease-in-out infinite}
+#btnMainSekarang::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,215,0,.85),inset 0 0 20px rgba(255,184,0,.55);pointer-events:none;animation:uiGlowPulse 2.6s ease-in-out infinite}
+#btnMainSekarang:disabled{opacity:.88}
+#btnMainSekarang:disabled::after{animation:none;opacity:0}
+#btnMainSekarang:disabled::before{animation:uiShimmer 1.15s ease-in-out infinite}
+/* ---------- Tombol: press, shine, fokus ---------- */
+.btn,.hud .hud-toggle,.jel-skill,.deploy-btn,.close-x,.quick button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s var(--ui-press)}
+.btn:active,.hud .hud-toggle:active,.close-x:active,.quick button:active{transform:translateY(2px) scale(.97)}
+.jel-skill:active{transform:scale(.92)}
+#deployBar .deploy-btn,#hordeDeployBar .deploy-btn{transition:transform .15s var(--ui-press)}
+#deployBar .deploy-btn.active,#hordeDeployBar .deploy-btn.active{transform:translateY(-3px) scale(1.04)}
+#deployBar .deploy-btn:active,#hordeDeployBar .deploy-btn:active{transform:translateY(1px) scale(.94)}
+.btn:focus-visible,.hud .hud-toggle:focus-visible,.jel-skill:focus-visible,.deploy-btn:focus-visible,.close-x:focus-visible,.quick button:focus-visible{outline:3px solid #ffd700;outline-offset:2px}
+.btn-green,.btn-gold,.auth-main-btn,.hud .hud-attack{position:relative;overflow:hidden}
+.btn-green::after,.btn-gold::after,.hud .hud-attack::after{content:"";position:absolute;top:0;bottom:0;left:0;width:42%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-170%) skewX(-18deg);pointer-events:none;transition:transform .42s var(--ui-smooth)}
+.btn-green:active::after,.btn-gold:active::after,.hud .hud-attack:active::after{transform:translateX(240%) skewX(-18deg)}
+.btn:disabled:active,.deploy-btn:disabled:active,.jel-skill:disabled:active{transform:none}
+.btn:disabled::after{transition:none;transform:translateX(-170%) skewX(-18deg)}
+/* ---------- Sheet, coach, toast, masuk desa ---------- */
+.sheet.open{animation:uiFadeIn .2s var(--ui-smooth)}
+.sheet.open .sheet-box{animation:uiSheetIn .36s var(--ui-spring)}
+.tutorial-coach.open{animation:uiCoachIn .34s var(--ui-spring)}
+.toast{pointer-events:none;transition:opacity .18s var(--ui-smooth)}
+.toast.show{animation:uiToastIn .32s var(--ui-spring)}
+body.ui-entered .hud{animation:uiFadeUp .35s var(--ui-smooth) backwards}
+body.ui-entered #goalCard{animation:uiFadeUp .35s var(--ui-smooth) 70ms backwards}
+body.ui-entered .quick>button:nth-child(-n+4){animation:uiPop .28s var(--ui-spring) backwards}
+body.ui-entered .quick>button:nth-child(2){animation-delay:45ms}
+body.ui-entered .quick>button:nth-child(3){animation-delay:90ms}
+body.ui-entered .quick>button:nth-child(4){animation-delay:135ms}
+/* ---------- Resource / level / goal / tutorial ---------- */
+.pill.ui-pop,.jel-pill.ui-pop{animation:uiPop .26s var(--ui-spring)}
+.hud.hud-collapsed .pill.ui-pop{animation-name:uiPopSmall}
+.pill.ui-pop-spend,.jel-pill.ui-pop-spend{animation:uiPopSpend .24s var(--ui-spring)}
+#hudLevel{display:inline-block}
+#hudLevel.ui-level-pop{animation:uiLevelPop .42s var(--ui-spring)}
+#xpBar.ui-bar-pop{animation:uiBarPop .42s var(--ui-spring)}
+#goalCard.ready .goal-reward,#goalCard.ready #goalClaimBtn{animation:uiGoalPulse 1.8s ease-in-out infinite}
+.fase1-highlight{animation-duration:1.6s}
+body:has(.sheet.open) .fase1-highlight{animation:none}
+body:has(#authOverlay.open) .ui-empty-icon,body:has(.sheet.open) .ui-empty-icon,body:has(#authOverlay.open) .lb-row.ui-loading::after,body:has(.sheet.open) .lb-row.ui-loading::after,body:has(#authOverlay.open) #goalCard.ready .goal-reward,body:has(.sheet.open) #goalCard.ready .goal-reward,body:has(#authOverlay.open) #goalCard.ready #goalClaimBtn,body:has(.sheet.open) #goalCard.ready #goalClaimBtn{animation-play-state:paused}
+body:has(.sheet.open) .sheet.open .ui-empty-icon,body:has(.sheet.open) .sheet.open .lb-row.ui-loading::after,body:has(#authOverlay.open) #authOverlay.open .ui-empty-icon,body:has(#authOverlay.open) #authOverlay.open .lb-row.ui-loading::after{animation-play-state:running}
+#tcTitle.ui-step-in,#tcText.ui-step-in{animation:uiStepIn .3s var(--ui-smooth)}
+.mission .check.ui-check-pop{animation:uiCheckPop .34s var(--ui-spring)}
+/* ---------- War / horde ---------- */
+.ui-war-enter .war-player{animation:uiSlideLeft .34s var(--ui-spring) backwards}
+.ui-war-enter .war-quest{animation:uiSlideLeft .34s var(--ui-spring) 60ms backwards}
+.ui-war-enter .war-minimap,.ui-war-enter .battle-top{animation:uiSlideDown .32s var(--ui-spring) 40ms backwards}
+.ui-war-enter #deployBar,.ui-war-enter #hordeDeployBar{animation:uiSlideUp .34s var(--ui-spring) 90ms backwards}
+.deploy-btn.ui-deploy-pop{animation:uiDeployPop .24s var(--ui-spring)}
+.slot-cnt.ui-slot-pop{animation:uiSlotPop .28s var(--ui-spring)}
+#resultEmoji.ui-star-pop{animation:uiStarPop .5s var(--ui-spring)}
+#resultEmoji.ui-drop{animation:uiDrop .45s var(--ui-smooth)}
+.ui-result-star{display:inline-block;animation:uiStarPop .45s var(--ui-spring) var(--ui-delay,0ms) backwards}
+/* ---------- Shop / train / pass / leaderboard ---------- */
+.ui-stagger-item{animation:uiFadeUp .32s var(--ui-smooth) var(--ui-delay,0ms) backwards}
+.shopitem{transition:transform .14s var(--ui-press)}
+.shopitem:active{transform:scale(.97)}
+.shopitem:has(button:disabled):active{transform:none}
+.shopitem .icon{transition:transform .18s var(--ui-smooth)}
+.shopitem:focus-within .icon{transform:scale(1.08) rotate(-2deg)}
+.pass-tier.ui-row-pop,.pass-mission.ui-row-pop{animation:uiRowPop .34s var(--ui-spring)}
+.pass-mission.ui-row-pop .pm-icon{animation:uiCheckPop .34s var(--ui-spring)}
+.ui-lb-enter .lb-row:nth-child(-n+5){animation:uiFadeUp .3s var(--ui-smooth) backwards}
+.ui-lb-enter .lb-row:nth-child(2){animation-delay:40ms}
+.ui-lb-enter .lb-row:nth-child(3){animation-delay:80ms}
+.ui-lb-enter .lb-row:nth-child(4){animation-delay:120ms}
+.ui-lb-enter .lb-row:nth-child(5){animation-delay:160ms}
+.ui-lb-enter .lb-row.me{animation:uiPop .3s var(--ui-spring) 100ms backwards}
+.lb-row.ui-loading{position:relative;overflow:hidden;border:1.5px dashed rgba(212,175,55,.7)}
+.lb-row.ui-loading::after{content:"";position:absolute;top:0;bottom:0;left:0;width:36%;background:linear-gradient(100deg,transparent,rgba(255,184,0,.4),transparent);pointer-events:none;animation:uiLoadingSweep 1.15s ease-in-out infinite}
+.lb-row.ui-empty{border:1.5px dashed rgba(212,175,55,.55)}
+.ui-empty-icon{display:inline-block;font-style:normal;animation:uiEmptyFloat 2.4s ease-in-out infinite alternate}
+/* ---------- Confetti & portal ---------- */
+#uiConfetti{position:fixed;inset:0;z-index:130;pointer-events:none;overflow:hidden}
+#uiConfetti i{position:absolute;width:6px;height:10px;border-radius:2px;pointer-events:none;animation:uiConfetti .9s var(--ui-smooth) var(--delay,0ms) both}
+#uiPortalTransition{position:fixed;inset:0;z-index:48;pointer-events:none;display:none;align-items:center;justify-content:center;background:radial-gradient(90% 60% at 50% 45%,rgba(45,212,191,.30),transparent 62%),radial-gradient(90% 55% at 50% 105%,rgba(249,115,22,.34),transparent 60%),rgba(14,8,4,.88)}
+#uiPortalTransition.ui-portal-in{display:flex;animation:uiPortalIn .2s var(--ui-smooth) both}
+#uiPortalTransition.ui-portal-out{display:flex;animation:uiPortalOut .26s var(--ui-smooth) both}
+#uiPortalTransition .ui-portal-ring{width:min(62vw,260px);height:min(62vw,260px);border-radius:50%;border:4px solid var(--ui-gold);box-shadow:0 0 0 3px rgba(45,212,191,.55),inset 0 0 44px rgba(45,212,191,.45),0 0 44px rgba(249,115,22,.5);display:grid;place-items:center;text-align:center;padding:18px;background:radial-gradient(circle,rgba(45,212,191,.20),rgba(20,13,7,.55) 68%);animation:uiPortalRing .34s var(--ui-spring) both}
+#uiPortalTransition .ui-portal-label{font-family:"Fredoka",sans-serif;font-size:20px;font-weight:700;color:var(--ui-cream);letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.sheet-box [style*="background:#fff"],.sheet-box [style*="background: #fff"],.sheet-box [style*="background:#FFFBEB"],.sheet-box [style*="background:#F0FDF4"],.sheet-box [style*="background:#FEF3C7"],.sheet-box [style*="background:#EDE9FE"],.sheet-box [style*="background:#DCFCE7"],.sheet-box [style*="background:#FEE2E2"],.sheet-box [style*="background:#FEF2F2"]{color:#3a2410}
+.war-base{background:linear-gradient(165deg,#33200f,#20140c);border-color:rgba(255,184,0,.48);color:var(--ui-cream)}
+.war-base.cleared{border-color:#34d399;background:linear-gradient(165deg,#12332b,#17100a)}
+.war-base.mine{border-color:var(--ui-gold);background:linear-gradient(165deg,#3a2410,#20140c)}
+.war-base small{color:#d8c7a5}
+.picker-preview{background:linear-gradient(160deg,#2b1c10,#12332b);border:2px solid rgba(255,184,0,.6);color:var(--ui-cream)}
+.lvl-btn{background:linear-gradient(165deg,#33200f,#20140c);border:2px solid rgba(255,184,0,.5);color:var(--ui-cream)}
+.lvl-btn small{color:#d8c7a5}
+.lvl-btn:disabled{opacity:.55}
+.war-def-row{background:linear-gradient(165deg,#33200f,#20140c);border:1.5px solid rgba(255,184,0,.48);color:var(--ui-cream)}
+.war-def-row span{color:#d8c7a5}
+.war-def-row b{color:#fde68a}
+#btnAdmUjiToggle{background:rgba(0,0,0,.35);border-color:var(--ui-gold);color:#fde68a}
+.adm-panel-head,.adm-panel-foot{background:linear-gradient(180deg,#33200f,#20140c)}
+.adm-panel-head{border-bottom-color:rgba(255,184,0,.55)}
+.adm-panel-foot{border-top-color:rgba(255,184,0,.55)}
+.adm-panel-head h2{color:var(--ui-cream);text-shadow:0 2px 0 rgba(0,0,0,.55)}
+#admUjiSheet .adm-note{color:#dcc9a3}
+#admUjiSheet .adm-h{color:var(--ui-cream)}
+/* ---------- Kill-switch HEMAT / reduced-motion ---------- */
+body.vfx-hemat #btnMainSekarang::before,body.vfx-hemat #btnMainSekarang::after,body.ui-reduced #btnMainSekarang::before,body.ui-reduced #btnMainSekarang::after{animation:none;opacity:0}
+body.vfx-hemat #btnMainSekarang:disabled::before,body.ui-reduced #btnMainSekarang:disabled::before{animation:none}
+body.vfx-hemat #authOverlay.open .auth-logo,body.ui-reduced #authOverlay.open .auth-logo{animation:uiFadeIn .12s ease both}
+body.vfx-hemat #authOverlay.open .auth-card,body.ui-reduced #authOverlay.open .auth-card{animation:uiFadeIn .12s ease both}
+body.vfx-hemat #authOverlay.open .auth-card>h2,body.vfx-hemat #authOverlay.open .auth-card>p,body.vfx-hemat #authOverlay.open #authContinueBox,body.vfx-hemat #authOverlay.open #btnMainSekarang,body.vfx-hemat #authOverlay.open .auth-other-toggle,body.ui-reduced #authOverlay.open .auth-card>h2,body.ui-reduced #authOverlay.open .auth-card>p,body.ui-reduced #authOverlay.open #authContinueBox,body.ui-reduced #authOverlay.open #btnMainSekarang,body.ui-reduced #authOverlay.open .auth-other-toggle{animation:uiFadeIn .12s ease both}
+body.vfx-hemat .sheet.open .sheet-box,body.ui-reduced .sheet.open .sheet-box{animation:uiFadeIn .11s ease both}
+body.vfx-hemat .tutorial-coach.open,body.ui-reduced .tutorial-coach.open{animation:uiFadeIn .11s ease both}
+body.vfx-hemat .toast.show,body.ui-reduced .toast.show{animation:uiFadeIn .11s ease both}
+body.vfx-hemat.ui-entered .hud,body.ui-reduced.ui-entered .hud{animation:uiFadeIn .12s ease both}
+body.vfx-hemat.ui-entered #goalCard,body.vfx-hemat.ui-entered .quick>button,body.ui-reduced.ui-entered #goalCard,body.ui-reduced.ui-entered .quick>button{animation:uiFadeIn .12s ease both}
+body.vfx-hemat .ui-stagger-item,body.vfx-hemat .ui-lb-enter .lb-row,body.vfx-hemat .ui-war-enter .war-player,body.vfx-hemat .ui-war-enter .war-quest,body.vfx-hemat .ui-war-enter .war-minimap,body.vfx-hemat .ui-war-enter .battle-top,body.vfx-hemat .ui-war-enter #deployBar,body.vfx-hemat .ui-war-enter #hordeDeployBar,body.ui-reduced .ui-stagger-item,body.ui-reduced .ui-lb-enter .lb-row,body.ui-reduced .ui-war-enter .war-player,body.ui-reduced .ui-war-enter .war-quest,body.ui-reduced .ui-war-enter .war-minimap,body.ui-reduced .ui-war-enter .battle-top,body.ui-reduced .ui-war-enter #deployBar,body.ui-reduced .ui-war-enter #hordeDeployBar{animation:uiFadeIn .11s ease both}
+body.vfx-hemat #goalCard.ready .goal-reward,body.vfx-hemat #goalCard.ready #goalClaimBtn,body.vfx-hemat .fase1-highlight,body.vfx-hemat .lb-row.ui-loading::after,body.vfx-hemat .ui-empty-icon,body.ui-reduced #goalCard.ready .goal-reward,body.ui-reduced #goalCard.ready #goalClaimBtn,body.ui-reduced .fase1-highlight,body.ui-reduced .lb-row.ui-loading::after,body.ui-reduced .ui-empty-icon,body.vfx-hemat .ui-result-star,body.vfx-hemat .mission .check.ui-check-pop,body.vfx-hemat .slot-cnt.ui-slot-pop,body.ui-reduced .ui-result-star,body.ui-reduced .mission .check.ui-check-pop,body.ui-reduced .slot-cnt.ui-slot-pop{animation:none}
+body.vfx-hemat .btn,body.vfx-hemat .hud .hud-toggle,body.vfx-hemat .jel-skill,body.vfx-hemat .deploy-btn,body.vfx-hemat .close-x,body.vfx-hemat .quick button,body.ui-reduced .btn,body.ui-reduced .hud .hud-toggle,body.ui-reduced .jel-skill,body.ui-reduced .deploy-btn,body.ui-reduced .close-x,body.ui-reduced .quick button{transition:transform .08s ease}
+body.vfx-hemat .btn:active,body.vfx-hemat .hud .hud-toggle:active,body.vfx-hemat .close-x:active,body.vfx-hemat .quick button:active,body.vfx-hemat .jel-skill:active,body.ui-reduced .btn:active,body.ui-reduced .hud .hud-toggle:active,body.ui-reduced .close-x:active,body.ui-reduced .quick button:active,body.ui-reduced .jel-skill:active{transform:scale(.98)}
+body.vfx-hemat #deployBar .deploy-btn:active,body.vfx-hemat #hordeDeployBar .deploy-btn:active,body.ui-reduced #deployBar .deploy-btn:active,body.ui-reduced #hordeDeployBar .deploy-btn:active{transform:scale(.98)}
+body.vfx-hemat .btn-green::after,body.vfx-hemat .btn-gold::after,body.vfx-hemat .hud .hud-attack::after,body.ui-reduced .btn-green::after,body.ui-reduced .btn-gold::after,body.ui-reduced .hud .hud-attack::after{display:none}
+body.vfx-hemat #xpBar,body.vfx-hemat #passBarFill,body.vfx-hemat #jelHpFill,body.vfx-hemat #jelMpFill,body.vfx-hemat .progress i,body.vfx-hemat .pass-bar i,body.vfx-hemat .jel-bar i,body.vfx-hemat .war-hpbar i,body.vfx-hemat .hpbar i,body.vfx-hemat .uhp i,body.vfx-hemat .build-bar i,body.vfx-hemat .pass-prog i,body.vfx-hemat .war-progress i,body.ui-reduced #xpBar,body.ui-reduced #passBarFill,body.ui-reduced #jelHpFill,body.ui-reduced #jelMpFill,body.ui-reduced .progress i,body.ui-reduced .pass-bar i,body.ui-reduced .jel-bar i,body.ui-reduced .war-hpbar i,body.ui-reduced .hpbar i,body.ui-reduced .uhp i,body.ui-reduced .build-bar i,body.ui-reduced .pass-prog i,body.ui-reduced .war-progress i{transition:none}
+body.vfx-hemat #uiConfetti,body.vfx-hemat #uiPortalTransition,body.ui-reduced #uiConfetti,body.ui-reduced #uiPortalTransition{display:none!important}
+body.vfx-hemat .shopitem,body.vfx-hemat .pass-tier,body.vfx-hemat .pass-mission,body.vfx-hemat .hero-pick,body.vfx-hemat .pick-item,body.vfx-hemat .troop,body.vfx-hemat .stat,body.vfx-hemat .lb-row{box-shadow:none}
+@media (prefers-reduced-motion:reduce){
+#btnMainSekarang::before,#btnMainSekarang::after,#goalCard.ready .goal-reward,#goalCard.ready #goalClaimBtn,.fase1-highlight,.lb-row.ui-loading::after,.ui-empty-icon,.ui-result-star,.mission .check.ui-check-pop,.slot-cnt.ui-slot-pop{animation:none!important}
+#authOverlay.open .auth-card,#authOverlay.open .auth-logo,.sheet.open .sheet-box,.tutorial-coach.open,.toast.show{animation:uiFadeIn .11s ease both!important}
+#xpBar,#passBarFill,#jelHpFill,#jelMpFill,.war-hpbar i{transition:none!important}
+}
+</style>
+<script>
+/* UIAnim: helper animasi UI saja. Semua pemanggil memakai guard
+   typeof/window.UIAnim, jadi kalau blok ini gagal dimuat game tetap jalan. */
+window.UIAnim=(function(){
+"use strict";
+var reduced=false;
+try{
+  var mq=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)");
+  reduced=!!(mq&&mq.matches);
+  if(mq&&mq.addEventListener)mq.addEventListener("change",function(e){reduced=!!e.matches;document.body.classList.toggle("ui-reduced",reduced)});
+}catch(e){}
+if(document.body)document.body.classList.toggle("ui-reduced",reduced);
+function allowed(){
+  return !(document.body&&document.body.classList.contains("vfx-hemat"))&&!reduced;
+}
+function retrigger(el,cls){
+  if(!el||!allowed())return;
+  el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);
+  setTimeout(function(){el.classList.remove(cls)},700);
+}
+/* --- resource watcher: diff vs nilai sebelumnya, skip render pertama --- */
+var watchState={},popAt={};
+function watchResources(scope,list){
+  if(!list)return;
+  var prev=watchState[scope],next={},now=Date.now();
+  list.forEach(function(item){next[item[0]]=item[1]});
+  watchState[scope]=next;
+  if(!prev||!allowed())return;
+  list.forEach(function(item){
+    var key=item[0],val=item[1],old=prev[key];
+    if(old===undefined||val===old)return;
+    var el=typeof item[2]==="string"?document.getElementById(item[2]):item[2];
+    if(!el)return;
+    var pill=(el.classList&&(el.classList.contains("pill")||el.classList.contains("jel-pill")))?el:(el.closest?el.closest(".pill,.jel-pill"):el.parentElement);
+    if(!pill)return;
+    var stamp=scope+":"+key;
+    if(popAt[stamp]&&now-popAt[stamp]<140)return;
+    popAt[stamp]=now;
+    pill.classList.remove("ui-pop","ui-pop-spend","flash");void pill.offsetWidth;
+    if(val>old){pill.classList.add("ui-pop","flash")}else{pill.classList.add("ui-pop-spend")}
+    setTimeout(function(){pill.classList.remove("ui-pop","ui-pop-spend","flash")},650);
+  });
+}
+/* --- confetti --- */
+var confettiBox=null,lastBurst=0;
+function ensureConfetti(){
+  if(confettiBox&&document.body.contains(confettiBox))return confettiBox;
+  confettiBox=document.createElement("div");confettiBox.id="uiConfetti";confettiBox.setAttribute("aria-hidden","true");
+  document.body.appendChild(confettiBox);return confettiBox;
+}
+function burst(x,y,n){
+  if(!allowed())return;
+  var now=Date.now();if(now-lastBurst<800)return;lastBurst=now;
+  n=Math.min(32,n||16);
+  if(typeof x!=="number"||!isFinite(x))x=window.innerWidth/2;
+  if(typeof y!=="number"||!isFinite(y))y=window.innerHeight/2;
+  var box=ensureConfetti(),colors=["#ffd700","#4ade80","#c084fc","#f472b6","#2dd4bf","#f97316"],made=[];
+  for(var i=0;i<n;i++){
+    var p=document.createElement("i"),ang=Math.random()*Math.PI*2,dist=70+Math.random()*150;
+    p.style.left=x+"px";p.style.top=y+"px";p.style.background=colors[i%colors.length];
+    p.style.setProperty("--dx",Math.round(Math.cos(ang)*dist)+"px");
+    p.style.setProperty("--dy",Math.round(Math.sin(ang)*dist+130)+"px");
+    p.style.setProperty("--rot",Math.round(220+Math.random()*420)+"deg");
+    p.style.setProperty("--delay",Math.round(Math.random()*70)+"ms");
+    box.appendChild(p);made.push(p);
+  }
+  setTimeout(function(){made.forEach(function(p){if(p.parentNode)p.parentNode.removeChild(p)})},1000);
+}
+function burstFrom(el,n){
+  if(!allowed())return;
+  var target=el;
+  if(!target||!target.getBoundingClientRect)target=document.activeElement;
+  if(target&&target.getBoundingClientRect){
+    var r=target.getBoundingClientRect();
+    if(r.width||r.height){burst(r.left+r.width/2,r.top+r.height/2,n);return}
+  }
+  burst(window.innerWidth/2,window.innerHeight/2,n);
+}
+/* --- entrance helpers --- */
+var enteredDone=false;
+function entered(){
+  if(enteredDone||!document.body)return;enteredDone=true;
+  document.body.classList.add("ui-entered");
+}
+function sheetEnter(sheet){
+  if(!sheet||!allowed())return;
+  sheet.classList.remove("ui-enter");void sheet.offsetWidth;sheet.classList.add("ui-enter");
+  var items=sheet.querySelectorAll(".shopitem,.pass-tier,.pass-mission");
+  for(var i=0;i<items.length&&i<8;i++){
+    items[i].style.setProperty("--ui-delay",(i*35)+"ms");items[i].classList.add("ui-stagger-item");
+  }
+  setTimeout(function(){
+    sheet.classList.remove("ui-enter");
+    sheet.querySelectorAll(".ui-stagger-item").forEach(function(el){el.classList.remove("ui-stagger-item");el.style.removeProperty("--ui-delay")});
+  },650);
+}
+function warEnter(overlay){
+  if(!overlay||!allowed())return;
+  overlay.classList.remove("ui-war-enter");void overlay.offsetWidth;overlay.classList.add("ui-war-enter");
+  var btns=overlay.querySelectorAll(".deploy-btn");
+  for(var i=0;i<btns.length&&i<9;i++){
+    btns[i].style.setProperty("--ui-delay",Math.min(240,i*30)+"ms");btns[i].classList.add("ui-stagger-item");
+  }
+  setTimeout(function(){
+    overlay.classList.remove("ui-war-enter");
+    overlay.querySelectorAll(".ui-stagger-item").forEach(function(el){el.classList.remove("ui-stagger-item");el.style.removeProperty("--ui-delay")});
+  },700);
+}
+function deployPop(barId,key){
+  var bar=document.getElementById(barId);if(!bar)return;
+  var btn=bar.querySelector('.deploy-btn[data-key="'+key+'"]');
+  if(btn)retrigger(btn,"ui-deploy-pop");
+}
+function lbEnter(box){
+  if(!box||!allowed())return;
+  box.classList.remove("ui-lb-enter");void box.offsetWidth;box.classList.add("ui-lb-enter");
+  setTimeout(function(){box.classList.remove("ui-lb-enter")},650);
+}
+function result(win){
+  var emoji=document.getElementById("resultEmoji");
+  if(emoji)retrigger(emoji,win?"ui-star-pop":"ui-drop");
+  if(win){
+    var sheet=document.querySelector("#resultSheet .sheet-box");
+    if(sheet)burstFrom(sheet,24);else burst(window.innerWidth/2,window.innerHeight/2,24);
+  }
+}
+/* --- portal transition ganti mode manual --- */
+var portalBox=null,portalBusy=false;
+function ensurePortal(){
+  if(portalBox&&document.body.contains(portalBox))return portalBox;
+  portalBox=document.createElement("div");portalBox.id="uiPortalTransition";portalBox.setAttribute("aria-hidden","true");
+  portalBox.innerHTML='<div class="ui-portal-ring"><div class="ui-portal-label"></div></div>';
+  document.body.appendChild(portalBox);return portalBox;
+}
+function portal(label,fn){
+  if(portalBusy)return true; /* ketukan kedua saat transisi: abaikan, jangan jalan instan */
+  if(!allowed())return false;
+  portalBusy=true;
+  var box=ensurePortal();
+  box.querySelector(".ui-portal-label").textContent=label||"";
+  box.classList.remove("ui-portal-out");void box.offsetWidth;box.classList.add("ui-portal-in");
+  setTimeout(function(){
+    var ok=true;
+    try{ok=fn()!==false}catch(e){ok=false}
+    if(!ok){box.classList.remove("ui-portal-in","ui-portal-out");portalBusy=false;return}
+    box.classList.remove("ui-portal-in");void box.offsetWidth;box.classList.add("ui-portal-out");
+    setTimeout(function(){box.classList.remove("ui-portal-out");portalBusy=false},260);
+  },200);
+  return true;
+}
+return{allowed:allowed,retrigger:retrigger,burst:burst,burstFrom:burstFrom,watchResources:watchResources,entered:entered,sheetEnter:sheetEnter,warEnter:warEnter,deployPop:deployPop,lbEnter:lbEnter,result:result,portal:portal};
 })();
 </script>
 
