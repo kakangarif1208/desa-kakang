@@ -489,6 +489,16 @@ body.night-village .board-wrap{background:linear-gradient(180deg,#1E1B4B,#0B1026
 .online-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .online-actions .btn{flex:1 1 150px}
 .online-sync{font-size:12.5px!important;margin-top:10px!important}
+.cloud-auto-hud{display:none;font-size:12px;font-weight:900;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:6px 10px;white-space:nowrap;line-height:1.2}
+.cloud-auto-hud.show{display:inline-block}
+.cloud-auto-hud[data-state="saved"]{border-color:#6EE7B7;color:#A7F3D0}
+.cloud-auto-hud[data-state="saving"],.cloud-auto-hud[data-state="waiting"]{border-color:#FDE68A;color:#FDE68A}
+.cloud-auto-hud[data-state="failed"],.cloud-auto-hud[data-state="offline"],.cloud-auto-hud[data-state="conflict"],.cloud-auto-hud[data-state="session"],.cloud-auto-hud[data-state="identity"]{border-color:#FCA5A5;color:#FECACA}
+.cloud-auto-status{font-size:12.5px!important;font-weight:850;margin-top:8px!important}
+.cloud-auto-conflict{display:none;margin-top:10px;border:2px solid #F59E0B;background:#FFFBEB;border-radius:12px;padding:12px}
+.cloud-auto-conflict.show{display:block}
+.cloud-auto-conflict p{font-size:13px!important;line-height:1.55!important;margin:0 0 10px!important;color:#78350F}
+.cloud-auto-conflict .online-actions{margin-top:0}
 .online-privacy{font-size:12px!important;line-height:1.55!important;margin-top:10px!important;color:#57534E}
 .online-danger{margin-top:14px;border:2px solid #FECACA;background:#FFF7F7;border-radius:14px;padding:12px}
 .online-danger h4{margin:0 0 6px;color:#991B1B;font-size:14px}
@@ -575,6 +585,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
     <button class="btn btn-white" id="btnSound" onclick="AudioSys.toggleSound()">🔊 Suara</button>
     <button class="btn btn-white" id="btnMusic" onclick="AudioSys.toggleMusic()">🎵 Musik: OFF</button>
     <button class="btn btn-white" id="btnPlayer" onclick="openAccount()">👤 Tamu</button>
+    <span class="cloud-auto-hud" id="cloudAutoHud" role="status" aria-live="polite" title="Status autosave cloud"></span>
     <button class="btn btn-red" onclick="openAttack()">⚔️ SERANG</button>
   </header>
 
@@ -953,7 +964,15 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
           <button class="btn btn-white" data-online-btn onclick="onlineSendStats()">🏆 Kirim Statistik</button>
           <button class="btn btn-white" data-online-btn onclick="onlineRefreshLeaderboard()">🔄 Leaderboard Online</button>
         </div>
-        <p class="online-sync" id="onlineSyncStatus">Cloud save manual: belum ada sinkronisasi di sesi ini.</p>
+        <p class="online-sync" id="onlineSyncStatus">Cloud save: belum ada sinkronisasi di sesi ini.</p>
+        <p class="cloud-auto-status" id="cloudAutoStatus" role="status" aria-live="polite">☁️ Autosave cloud aktif otomatis setelah kamu masuk online (Tamu Online/email) dan profil online terbentuk. Pemain lokal/offline tidak diganggu.</p>
+        <div class="cloud-auto-conflict" id="cloudAutoConflict" role="alert">
+          <p><b>⚠️ Konflik cloud save.</b> Cloud berubah di perangkat lain, jadi <b>autosave berhenti</b> dan progres perangkat ini <b>tidak menimpa cloud diam-diam</b>. Pilihan aman: muat versi cloud terbaru, atau — hanya bila kamu yakin progres perangkat ini yang benar — tekan Simpan ke Cloud manual (tekanan pertama mengecek revision terbaru, tekanan kedua menimpa).</p>
+          <div class="online-actions">
+            <button class="btn btn-blue" data-online-btn onclick="onlineLoadCloud(true)">☁️ Muat dari Cloud</button>
+            <button class="btn btn-gold" data-online-btn onclick="onlineSaveCloud()">☁️ Simpan ke Cloud (Manual)</button>
+          </div>
+        </div>
         <p class="online-privacy">🔒 Privasi: email dan password online <b>tidak ditampilkan ke publik</b>. Leaderboard hanya menampilkan username dan statistik permainan. Cloud save bersifat privat dan hanya bisa diakses akun online milikmu.</p>
         <div class="online-danger">
           <h4>⚠️ Zona Bahaya</h4>
@@ -5171,6 +5190,7 @@ function onlineRender(){
   if(del)del.disabled=onlineState.busy||!user;
   if(!user){
     st.innerHTML="Belum masuk online. Pilih <b>Tamu Online</b> untuk cloud-save cepat, atau daftar/masuk memakai email agar bisa pindah HP.";
+    if(typeof cloudAutoRender==="function")cloudAutoRender();
     return;
   }
   var who=profile&&profile.username?("@"+onlineEscape(profile.username)):(user.email?onlineEscape(user.email):"Tamu Online");
@@ -5185,6 +5205,7 @@ function onlineRender(){
   if(user.email&&onlineEl("onlineEmail")&&document.activeElement!==onlineEl("onlineEmail")){
     onlineEl("onlineEmail").value=user.email;
   }
+  if(typeof cloudAutoRender==="function")cloudAutoRender();
 }
 function onlineStoreSession(session){
   onlineState.session=session||null;
@@ -5244,6 +5265,7 @@ async function onlineFetch(path,options){
       method:options.method||"GET",
       headers:headers,
       body:options.body===undefined?undefined:JSON.stringify(options.body),
+      keepalive:!!options.keepalive,
       signal:controller?controller.signal:undefined
     });
     var text=await res.text(), data=null;
@@ -5345,6 +5367,7 @@ async function onlineEnsureProfile(manual){
     throw e;
   }
   onlineRender();
+  if(typeof cloudAutoOnProfileReady==="function")cloudAutoOnProfileReady();
   if(manual)onlineMsg("Profil online @"+onlineState.profile.username+" tersimpan.","ok");
   return onlineState.profile;
 }
@@ -5383,19 +5406,21 @@ async function onlineAfterLogin(options){
   }catch(e){
     onlineMsg(onlineFriendlyError(e),"err");
   }
-  var row=null;
+  var row=null, cloudAutoLoaded=false, cloudAutoDeclined=false, cloudAutoKnown=null;
   try{row=await onlineFetchCloudRow()}catch(e){onlineMsg(e.message,"err")}
   if(row){
     onlineState.cloudUpdatedAt=row.server_updated_at;
-    var known=onlineKnownRevision();
+    var known=onlineKnownRevision(); cloudAutoKnown=known;
     var differs=JSON.stringify(row.save_data)!==JSON.stringify(authSerialize());
     onlineSyncMsg("Cloud save tersedia: revision "+row.revision+", terakhir disimpan "+onlineFormatTime(row.server_updated_at)+".");
     if(options.promptLoad&&differs&&(known===null||Number(row.revision)!==known)){
       var ok=window.confirm("Ada cloud save revision "+row.revision+" dari "+onlineFormatTime(row.server_updated_at)+". Muat cloud save ini dan ganti progres yang sedang tampil di perangkat ini?");
       if(ok){
         onlineApplyCloudData(row.save_data);
+        cloudAutoLoaded=true;
         onlineMsg("Cloud save revision "+row.revision+" berhasil dimuat.","ok");
       }else{
+        cloudAutoDeclined=true;
         onlineMsg("Cloud save tidak dimuat. Progres lokal tetap dipakai; gunakan Muat dari Cloud kapan pun.","info");
       }
     }
@@ -5404,12 +5429,17 @@ async function onlineAfterLogin(options){
     onlineRememberRevision(0);
     onlineSyncMsg("Belum ada cloud save untuk akun ini. Tekan Simpan ke Cloud untuk membuat revision pertama.");
   }
+  if(typeof cloudAutoAfterLogin==="function")cloudAutoAfterLogin(row,cloudAutoLoaded,cloudAutoDeclined,options.promptLoad,cloudAutoKnown);
   onlineRender();
   onlineLoadLeaderboard(false).catch(function(){});
 }
 async function onlineRun(action){
   if(onlineState.busy)return;
   onlineSetBusy(true);
+  /* Satu proses cloud save satu waktu: aksi online lain (muat/hapus/
+     keluar/manual) antre menunggu autosave yang sedang berjalan,
+     tidak pernah jalan paralel dengannya. */
+  if(typeof cloudAutoWaitInFlight==="function"){try{await cloudAutoWaitInFlight()}catch(e){}}
   try{await action()}
   catch(e){onlineMsg(onlineFriendlyError(e),"err")}
   finally{onlineSetBusy(false)}
@@ -5491,11 +5521,13 @@ function onlineUpgradeGuest(){
   });
 }
 function onlineLogout(){
+  if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("logout");
   onlineRun(async function(){
     if(!onlineState.user){onlineMsg("Belum ada sesi online.","info");return}
     try{await onlineFetch("/auth/v1/logout",{method:"POST",body:{}})}catch(e){}
     onlineStoreSession(null);
     onlineState.profile=null; onlineState.revision=null; onlineState.cloudUpdatedAt=null;
+    if(typeof cloudAutoUnbind==="function")cloudAutoUnbind();
     onlineSyncMsg("Sudah keluar online. Progres lokal di perangkat ini tidak dihapus.");
     onlineMsg("Keluar Online berhasil. Progres lokal tetap aman.","ok");
     onlineRender();
@@ -5510,34 +5542,19 @@ function onlineSaveProfile(){
 function onlineSaveCloud(){
   onlineRun(async function(){
     if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+    await cloudAutoWaitInFlight();
     await onlineEnsureProfile(false);
-    if(onlineState.revision==null){
-      var existing=await onlineFetchCloudRow();
-      onlineRememberRevision(existing?existing.revision:0);
+    var res=await cloudAutoPerformSave({manual:true});
+    if(res&&res.alreadySaved){
+      onlineMsg("Progres ini sudah tersimpan di cloud (revision "+onlineState.revision+"), jadi tidak perlu disimpan ulang.","info");
+      return;
     }
-    var expected=onlineState.revision==null?0:onlineState.revision;
-    var rows;
-    try{
-      rows=await onlineFetch("/rest/v1/rpc/upsert_player_save",{
-        method:"POST",
-        body:{p_save_version:2,p_save_data:authSerialize(),p_expected_revision:expected,p_client_updated_at:new Date().toISOString()}
-      });
-    }catch(e){
-      if(/save_revision_conflict/i.test(e.message)){
-        var latest=await onlineFetchCloudRow();
-        if(latest){onlineRememberRevision(latest.revision);onlineState.cloudUpdatedAt=latest.server_updated_at}
-        throw new Error("Cloud save berubah di perangkat lain (revision terbaru "+(latest?latest.revision:"?")+"). Progres lokal tidak menimpa cloud. Tekan Muat dari Cloud untuk melihat versi terbaru, atau Simpan ke Cloud lagi bila memang ingin memakai progres perangkat ini.");
-      }
-      throw e;
-    }
-    var row=rows&&rows.length?rows[0]:null;
-    if(row){onlineRememberRevision(row.revision);onlineState.cloudUpdatedAt=row.server_updated_at}
-    onlineSyncMsg("Tersimpan ke cloud: revision "+onlineState.revision+", "+onlineFormatTime(onlineState.cloudUpdatedAt)+".");
     onlineMsg("Cloud save berhasil disimpan (revision "+onlineState.revision+").","ok");
     if(window.AudioSys)AudioSys.play("coin");
   });
 }
 function onlineLoadCloud(manual){
+  if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("load");
   onlineRun(async function(){
     if(!onlineState.user)throw new Error("Masuk online dulu ya.");
     var row=await onlineFetchCloudRow();
@@ -5550,11 +5567,12 @@ function onlineLoadCloud(manual){
     var differs=JSON.stringify(row.save_data)!==JSON.stringify(authSerialize());
     if(manual&&differs){
       var ok=window.confirm("Muat cloud save revision "+row.revision+" dari "+onlineFormatTime(row.server_updated_at)+"? Progres yang sedang tampil di perangkat ini akan diganti.");
-      if(!ok){onlineMsg("Muat dari Cloud dibatalkan; progres lokal tetap dipakai.","info");return}
+      if(!ok){onlineMsg("Muat dari Cloud dibatalkan; progres lokal tetap dipakai.","info");if(typeof cloudAutoResume==="function")cloudAutoResume();return}
     }
     onlineApplyCloudData(row.save_data);
     onlineRememberRevision(row.revision);
     onlineState.cloudUpdatedAt=row.server_updated_at;
+    if(typeof cloudAutoOnCloudLoaded==="function")cloudAutoOnCloudLoaded();
     onlineSyncMsg("Cloud save revision "+row.revision+" dimuat, terakhir disimpan "+onlineFormatTime(row.server_updated_at)+".");
     onlineMsg("Cloud save berhasil dimuat.","ok");
   });
@@ -5566,6 +5584,7 @@ async function onlineSha256Hex(text){
   return Array.from(new Uint8Array(digest)).map(function(b){return b.toString(16).padStart(2,"0")}).join("");
 }
 function onlineImportSaveCode(){
+  if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("import");
   onlineRun(async function(){
     if(!onlineState.user)throw new Error("Masuk online dulu ya.");
     await onlineEnsureProfile(false);
@@ -5586,6 +5605,7 @@ function onlineImportSaveCode(){
       onlineApplyCloudData(data);
       onlineRememberRevision(row.revision);
       onlineState.cloudUpdatedAt=row.server_updated_at;
+      if(typeof cloudAutoOnCloudLoaded==="function")cloudAutoOnCloudLoaded();
       onlineSyncMsg("Kode Simpan terimpor ke cloud: revision "+row.revision+", "+onlineFormatTime(row.server_updated_at)+".");
       onlineMsg("Kode Simpan berhasil diimpor ke cloud dan dimuat ke game.","ok");
     }else{
@@ -5639,12 +5659,13 @@ async function onlineLoadLeaderboard(manual){
   }
 }
 function onlineDeleteData(){
+  if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("delete");
   onlineRun(async function(){
     if(!onlineState.user)throw new Error("Masuk online dulu ya. Tombol Hapus Data Online hanya aktif setelah kamu masuk online.");
     var first=window.confirm("Hapus data online akun ini?\n\nYang dihapus permanen dari cloud:\n• Profil online\n• Cloud save\n• Statistik leaderboard\n• Riwayat impor Kode Simpan\n\nYang TIDAK dihapus:\n• Progres lokal di HP/browser ini\n• Akun email/Auth dan password online\n\nLanjut ke konfirmasi terakhir?");
-    if(!first){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");return}
+    if(!first){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");if(typeof cloudAutoResume==="function")cloudAutoResume();return}
     var typed=window.prompt("Konfirmasi terakhir: ketik persis HAPUS DATA ONLINE untuk menghapus data online akun ini. Progres lokal dan akun email/Auth tidak ikut terhapus.");
-    if(typed===null){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");return}
+    if(typed===null){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");if(typeof cloudAutoResume==="function")cloudAutoResume();return}
     if(typed!=="HAPUS DATA ONLINE"){
       onlineMsg("Konfirmasi belum tepat, jadi data online tidak dihapus. Ketik persis HAPUS DATA ONLINE bila memang ingin melanjutkan.","err");
       return;
@@ -5657,6 +5678,7 @@ function onlineDeleteData(){
     onlineState.profile=null;
     onlineState.revision=null;
     onlineState.cloudUpdatedAt=null;
+    if(typeof cloudAutoOnDataDeleted==="function")cloudAutoOnDataDeleted();
     try{if(onlineState.user)localStorage.removeItem("desakakang_cloud_revision_"+onlineState.user.id)}catch(e){}
     onlineSyncMsg("Data online sudah dihapus. Belum ada cloud save untuk akun ini; tekan Simpan ke Cloud bila ingin membuat data online baru.");
     onlineMsg("Data online berhasil dihapus"+(row&&row.profiles_deleted!=null?" (profil, cloud save, statistik, dan riwayat impor sudah dibersihkan)":"")+". Progres lokal dan akun email/Auth tetap aman.","ok");
@@ -5664,6 +5686,707 @@ function onlineDeleteData(){
     onlineLoadLeaderboard(false).catch(function(){});
   });
 }
+/* ============ AUTOSAVE CLOUD ============
+   Hanya untuk pemain login online (Tamu Online/email) yang sudah punya
+   profil online. Pemain lokal/offline tidak diganggu; fallback lokal
+   nama+PIN dan Kode Simpan tetap seperti semula.
+
+   Angka desain (menghormati rate limit server 12 simpan sukses/5 menit):
+   - Cek perubahan (poll sidik jari state): tiap 5 detik.
+   - Debounce: 8 detik setelah perubahan terakhir terdeteksi.
+   - Jeda minimal antar awal simpan cloud (auto maupun manual):
+     45 detik untuk autosave berikutnya -> autosave maks +/-7x per
+     5 menit, menyisakan kuota untuk simpan manual. Simpan manual
+     boleh melewati debounce/jeda ini atas perintah pemain, tetapi
+     tetap tunduk rate limit server dan masa tunggu dari server.
+   - Retry otomatis HANYA gagal jaringan/5xx: maks 3x retry dengan
+     backoff 15 dtk, 30 dtk, 60 dtk (+jitter acak 0-3 dtk).
+   - Rate limit: tunggu sesuai pesan server (+2 dtk buffer), maks
+     2x penjadwalan ulang otomatis; setelah itu berhenti sampai ada
+     perubahan baru / simpan manual.
+   - Konflik revision & sesi kedaluwarsa: autosave BERHENTI, tidak
+     retry, tidak menimpa diam-diam.
+   Satu proses save satu waktu (manual antre menunggu autosave).
+   Autosave terikat user id online + akun lokal saat diaktifkan;
+   ganti akun/logout/hapus data membatalkan timer & pending. */
+var CLOUD_AUTO_POLL_MS=5000;
+var CLOUD_AUTO_DEBOUNCE_MS=8000;
+var CLOUD_AUTO_MIN_INTERVAL_MS=45000;
+var CLOUD_AUTO_RETRY_DELAYS=[15000,30000,60000];
+var CLOUD_AUTO_MAX_RATE_RESCHEDULE=2;
+var cloudAuto={
+  userId:null, localKey:null, generation:0,
+  timer:null, inFlight:null, inFlightUserId:null, inFlightFingerprint:null,
+  dirty:false, baselineFingerprint:null, syncedFingerprint:null, lastSeenFingerprint:null,
+  lastChangeAt:0, lastSaveStartedAt:0, nextAllowedAt:0,
+  retryCount:0, rateRescheduleCount:0, pendingReconcile:null,
+  exhausted:false, exhaustedFingerprint:null, exhaustedReason:null,
+  blocked:null, status:"idle", lastSavedAt:null, deletedForUserId:null,
+  flushFingerprint:null
+};
+function cloudAutoLocalKey(){
+  return (typeof authCurrent!=="undefined"&&authCurrent)?String(authCurrent.key):"__guest__";
+}
+function cloudAutoGateOpen(){
+  var gate=onlineEl("authOverlay");
+  return !!(gate&&gate.classList.contains("open"));
+}
+function cloudAutoEligible(){
+  return !!(onlineState.user&&onlineState.profile&&
+    String(onlineState.profile.id||onlineState.user.id)===String(onlineState.user.id));
+}
+function cloudAutoBoundToCurrent(){
+  return !!(cloudAuto.userId&&onlineState.user&&
+    String(cloudAuto.userId)===String(onlineState.user.id)&&
+    cloudAuto.localKey===cloudAutoLocalKey());
+}
+function cloudAutoIdentityIntact(userId,localKey,generation){
+  return !!(onlineState.user&&String(onlineState.user.id)===String(userId)&&
+    cloudAutoLocalKey()===localKey&&cloudAuto.generation===generation);
+}
+function cloudAutoIdentityAbortError(){
+  var e=new Error("cloud_auto_identity_changed");
+  e._cloudAutoIdentity=true;
+  return e;
+}
+/* B1: anggaran retry/rate habis atau error fatal -> exhausted.
+   Poll/schedule/flush TIDAK boleh menjadwalkan ulang selama
+   exhausted; hanya fingerprint baru (poll) atau simpan manual
+   yang mengaktifkan lagi. Indikator Gagal menetap. */
+function cloudAutoSetExhausted(reason,fingerprint){
+  cloudAuto.exhausted=true;
+  cloudAuto.exhaustedReason=reason||null;
+  cloudAuto.exhaustedFingerprint=fingerprint||cloudAutoCurrentFingerprint()||
+    cloudAuto.lastSeenFingerprint||cloudAuto.baselineFingerprint||null;
+  cloudAutoClearTimer();
+}
+function cloudAutoClearExhausted(){
+  cloudAuto.exhausted=false;
+  cloudAuto.exhaustedFingerprint=null;
+  cloudAuto.exhaustedReason=null;
+}
+function cloudAutoFingerprint(data){
+  var d;
+  try{d=JSON.parse(JSON.stringify(data))}catch(e){return null}
+  function strip(list){
+    if(!Array.isArray(list))return;
+    list.forEach(function(b){if(b){delete b.stored;delete b.construct;delete b.constructTotal}});
+  }
+  /* stored/construct berubah tiap detik oleh loop produksi: bukan
+     pemicu autosave (nilainya tetap ikut terkirim saat snapshot
+     simpan berikutnya). activeVillage: pindah desa saja tidak
+     membakar kuota simpan. */
+  strip(d.buildings);
+  if(d.builder)strip(d.builder.buildings);
+  delete d.activeVillage;
+  try{return JSON.stringify(d)}catch(e){return null}
+}
+function cloudAutoCurrentFingerprint(){
+  try{return cloudAutoFingerprint(authSerialize())}catch(e){return null}
+}
+function cloudAutoTimeText(ts){
+  var d=new Date(ts);
+  return d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+}
+function cloudAutoStatusText(){
+  if(!cloudAutoEligible()||!cloudAuto.userId)return null;
+  if(cloudAuto.blocked==="conflict")return {state:"conflict",hud:"⚠️ Konflik cloud",panel:"⚠️ Konflik: cloud berubah di perangkat lain. Autosave berhenti dan tidak menimpa cloud. Pilih Muat dari Cloud, atau Simpan ke Cloud manual bila yakin progres perangkat ini yang benar."};
+  if(cloudAuto.blocked==="session")return {state:"session",hud:"⚠️ Sesi kedaluwarsa",panel:"⚠️ Sesi online kedaluwarsa, autosave berhenti. Masuk online lagi untuk melanjutkan cloud save; progres lokal tetap aman."};
+  if(cloudAuto.blocked==="identity")return {state:"identity",hud:"⚠️ Autosave berhenti",panel:"⚠️ Autosave berhenti karena akun lokal/akun online berganti, supaya progres akun lain tidak tersimpan ke cloud ini. Masuk online lagi, atau tekan Simpan ke Cloud / Muat dari Cloud manual bila memang akun ini yang dimaksud."};
+  if(cloudAuto.inFlight)return {state:"saving",hud:"☁️ Menyimpan…",panel:"☁️ Menyimpan ke cloud…"};
+  if(cloudAuto.exhausted)return {state:"failed",hud:"⚠️ Gagal tersimpan",panel:"⚠️ Autosave gagal dan berhenti mencoba sendiri supaya tidak mengulang tanpa batas. Progres lokal tetap aman; ubah progres untuk mencoba lagi otomatis, atau tekan Simpan ke Cloud manual."};
+  if(typeof navigator!=="undefined"&&navigator.onLine===false&&(cloudAuto.dirty||cloudAuto.status==="offline"))
+    return {state:"offline",hud:"📴 Offline",panel:"📴 Offline — perubahan belum tersimpan ke cloud. Autosave lanjut sendiri saat internet kembali; progres lokal tetap aman."};
+  if(cloudAuto.status==="failed")return {state:"failed",hud:"⚠️ Gagal, coba lagi",panel:"⚠️ Autosave gagal, coba lagi otomatis sebentar lagi atau tekan Simpan ke Cloud manual. Progres lokal tetap aman."};
+  if(cloudAuto.dirty)return {state:"waiting",hud:"☁️ Belum tersimpan",panel:"☁️ Ada perubahan yang belum tersimpan ke cloud; autosave menunggu jeda aman lalu menyimpan sendiri."};
+  if(cloudAuto.lastSavedAt)return {state:"saved",hud:"☁️ Tersimpan • "+cloudAutoTimeText(cloudAuto.lastSavedAt),panel:"☁️ Tersimpan ke cloud • "+cloudAutoTimeText(cloudAuto.lastSavedAt)+". Autosave aktif selama kamu masuk online."};
+  return {state:"waiting",hud:"☁️ Autosave aktif",panel:"☁️ Autosave cloud aktif. Perubahan progres akan tersimpan sendiri dengan jeda aman."};
+}
+function cloudAutoRender(){
+  var hud=onlineEl("cloudAutoHud"), panel=onlineEl("cloudAutoStatus"), box=onlineEl("cloudAutoConflict");
+  var info=cloudAutoStatusText();
+  if(box)box.classList.toggle("show",cloudAuto.blocked==="conflict"&&!!cloudAuto.userId);
+  if(hud){
+    if(info){hud.textContent=info.hud;hud.setAttribute("data-state",info.state);hud.classList.add("show")}
+    else{hud.textContent="";hud.classList.remove("show")}
+  }
+  if(panel){
+    panel.textContent=info?info.panel:"☁️ Autosave cloud aktif otomatis setelah kamu masuk online (Tamu Online/email) dan profil online terbentuk. Pemain lokal/offline tidak diganggu.";
+  }
+}
+function cloudAutoSetStatus(status){
+  cloudAuto.status=status;
+  cloudAutoRender();
+}
+function cloudAutoClearTimer(){
+  if(cloudAuto.timer){clearTimeout(cloudAuto.timer);cloudAuto.timer=null}
+}
+function cloudAutoCancelPending(reason){
+  cloudAutoClearTimer();
+  cloudAuto.generation++;
+  if(reason==="logout"||reason==="delete"||reason==="identity"){
+    cloudAuto.dirty=false;
+    cloudAuto.retryCount=0;
+    cloudAuto.rateRescheduleCount=0;
+    cloudAuto.pendingReconcile=null;
+    cloudAutoClearExhausted();
+  }
+  cloudAutoRender();
+}
+function cloudAutoUnbind(){
+  cloudAutoCancelPending("logout");
+  cloudAuto.userId=null; cloudAuto.localKey=null;
+  cloudAuto.blocked=null; cloudAutoClearExhausted();
+  cloudAuto.baselineFingerprint=null;
+  cloudAuto.syncedFingerprint=null; cloudAuto.lastSeenFingerprint=null;
+  cloudAuto.lastSavedAt=null; cloudAuto.status="idle";
+  cloudAutoRender();
+}
+function cloudAutoOnDataDeleted(){
+  var uid=onlineState.user?String(onlineState.user.id):null;
+  cloudAutoCancelPending("delete");
+  cloudAuto.deletedForUserId=uid;
+  cloudAuto.blocked=null; cloudAutoClearExhausted();
+  cloudAuto.baselineFingerprint=null; cloudAuto.syncedFingerprint=null;
+  cloudAuto.lastSavedAt=null; cloudAuto.status="idle";
+  /* Profil sudah null -> tidak eligible. Autosave tidak akan membuat
+     ulang profil/cloud save sendiri setelah penghapusan. */
+  cloudAutoRender();
+}
+function cloudAutoReadLastSaveStarted(userId){
+  try{
+    var v=Number(localStorage.getItem("desakakang_cloud_last_save_"+userId)||0);
+    return isFinite(v)?v:0;
+  }catch(e){return 0}
+}
+function cloudAutoMarkSaveStarted(userId){
+  cloudAuto.lastSaveStartedAt=Date.now();
+  try{localStorage.setItem("desakakang_cloud_last_save_"+userId,String(cloudAuto.lastSaveStartedAt))}catch(e){}
+}
+function cloudAutoBind(baselineFingerprint,syncedFingerprint,dirty,resolveBlocked){
+  if(!onlineState.user)return;
+  /* Blokir konflik/sesi/identity yang belum diselesaikan pemain
+     tidak boleh terhapus oleh bind biasa (mis. profil siap) untuk
+     akun yang sama. Hanya jalur sah (login ulang / Muat dari
+     Cloud / ganti akun) yang boleh membersihkannya. */
+  var preserveBlocked=(!resolveBlocked&&cloudAuto.blocked&&
+    cloudAuto.userId===String(onlineState.user.id)&&
+    cloudAuto.localKey===cloudAutoLocalKey())?cloudAuto.blocked:null;
+  var prevDirty=cloudAuto.dirty, prevNextAllowedAt=cloudAuto.nextAllowedAt;
+  var prevRetry=cloudAuto.retryCount, prevRate=cloudAuto.rateRescheduleCount;
+  var prevExhausted=cloudAuto.exhausted,
+      prevExhaustedFp=cloudAuto.exhaustedFingerprint,
+      prevExhaustedReason=cloudAuto.exhaustedReason;
+  cloudAutoClearTimer();
+  cloudAuto.generation++;
+  cloudAuto.userId=String(onlineState.user.id);
+  cloudAuto.localKey=cloudAutoLocalKey();
+  cloudAuto.blocked=preserveBlocked;
+  if(preserveBlocked){
+    cloudAuto.retryCount=prevRetry; cloudAuto.rateRescheduleCount=prevRate;
+    cloudAuto.exhausted=prevExhausted;
+    cloudAuto.exhaustedFingerprint=prevExhaustedFp;
+    cloudAuto.exhaustedReason=prevExhaustedReason;
+    cloudAuto.nextAllowedAt=prevNextAllowedAt;
+  }else{
+    cloudAuto.retryCount=0; cloudAuto.rateRescheduleCount=0;
+    cloudAutoClearExhausted();
+    cloudAuto.nextAllowedAt=0;
+  }
+  cloudAuto.pendingReconcile=null;
+  cloudAuto.baselineFingerprint=baselineFingerprint;
+  cloudAuto.syncedFingerprint=syncedFingerprint;
+  cloudAuto.lastSeenFingerprint=cloudAutoCurrentFingerprint();
+  cloudAuto.dirty=preserveBlocked?prevDirty:!!dirty;
+  cloudAuto.lastChangeAt=Date.now();
+  cloudAuto.lastSaveStartedAt=cloudAutoReadLastSaveStarted(cloudAuto.userId);
+  if(cloudAuto.deletedForUserId===cloudAuto.userId&&onlineState.profile)cloudAuto.deletedForUserId=null;
+  cloudAutoSetStatus(preserveBlocked?preserveBlocked:(cloudAuto.dirty?"waiting":"idle"));
+  if(cloudAuto.dirty&&!preserveBlocked)cloudAutoSchedule();
+  cloudAutoRender();
+}
+function cloudAutoAfterLogin(row,loaded,declined,promptLoad,knownRevision){
+  if(!onlineState.user)return;
+  var fp=cloudAutoCurrentFingerprint();
+  if(loaded){
+    cloudAutoBind(fp,fp,false,true);
+    cloudAuto.lastSavedAt=onlineState.cloudUpdatedAt?new Date(onlineState.cloudUpdatedAt).getTime():Date.now();
+  }else if(!row){
+    /* Belum ada cloud save: buat yang pertama lewat autosave
+       (tetap debounce + jeda minimal dari simpan terakhir). */
+    cloudAutoBind(null,null,true,true);
+  }else if(declined){
+    /* Pemain menolak memuat cloud: jangan timpa cloud hanya karena
+       login. Autosave baru jalan setelah ada perubahan berikutnya. */
+    cloudAutoBind(fp,null,false,true);
+  }else{
+    var cloudFp=cloudAutoFingerprint(row.save_data);
+    if(cloudFp===fp){
+      cloudAutoBind(fp,fp,false,true);
+      cloudAuto.lastSavedAt=row.server_updated_at?new Date(row.server_updated_at).getTime():null;
+    }else if(promptLoad&&knownRevision!==null&&Number(row.revision)===Number(knownRevision)){
+      /* Cloud sama revision dengan yang terakhir diketahui perangkat
+         ini tetapi isi lokal berbeda (mis. main offline): aman
+         di-autosave karena revision check tetap menjaga. */
+      cloudAutoBind(null,null,true,true);
+    }else{
+      /* Belum pernah ada prompt muat untuk revision ini (atau jalur
+         tanpa prompt): jangan timpa cloud hanya karena login.
+         Autosave jalan setelah perubahan berikutnya, atau manual. */
+      cloudAutoBind(fp,null,false,true);
+    }
+  }
+  cloudAutoRender();
+}
+function cloudAutoOnCloudLoaded(){
+  var fp=cloudAutoCurrentFingerprint();
+  cloudAutoBind(fp,fp,false,true);
+  cloudAuto.lastSavedAt=onlineState.cloudUpdatedAt?new Date(onlineState.cloudUpdatedAt).getTime():Date.now();
+  cloudAutoSetStatus("saved");
+}
+function cloudAutoOnProfileReady(){
+  if(!onlineState.user||!onlineState.profile)return;
+  if(cloudAuto.userId===String(onlineState.user.id)&&cloudAuto.blocked){
+    /* Konflik/sesi/identity belum diselesaikan pemain: kotak
+       konflik & blokir tetap sampai Muat/Manual/logout/ganti
+       akun sah. Profil siap tidak boleh menghapusnya. */
+    cloudAutoRender(); return;
+  }
+  if(cloudAuto.userId===String(onlineState.user.id)&&!cloudAuto.blocked){
+    if(cloudAuto.dirty)cloudAutoSchedule();
+    cloudAutoRender(); return;
+  }
+  /* Profil baru terbentuk (atau dibuat ulang manual setelah hapus
+     data): jadikan state sekarang baseline, jangan langsung
+     menimpa/membuat cloud save tanpa perubahan berikutnya. */
+  var fp=cloudAutoCurrentFingerprint();
+  cloudAutoBind(fp,null,false);
+}
+function cloudAutoWaitInFlight(){
+  return cloudAuto.inFlight?cloudAuto.inFlight.catch(function(){}):Promise.resolve();
+}
+function cloudAutoSchedule(){
+  cloudAutoClearTimer();
+  if(!cloudAuto.dirty||cloudAuto.blocked||cloudAuto.exhausted||cloudAuto.inFlight)return;
+  if(!cloudAutoEligible()||!cloudAutoBoundToCurrent()||cloudAutoGateOpen())return;
+  var now=Date.now();
+  var due=Math.max(
+    cloudAuto.lastChangeAt+CLOUD_AUTO_DEBOUNCE_MS,
+    cloudAuto.lastSaveStartedAt+CLOUD_AUTO_MIN_INTERVAL_MS,
+    cloudAuto.nextAllowedAt
+  );
+  var delay=Math.max(0,due-now);
+  var gen=cloudAuto.generation, uid=cloudAuto.userId;
+  cloudAutoSetStatus(typeof navigator!=="undefined"&&navigator.onLine===false?"offline":"waiting");
+  cloudAuto.timer=setTimeout(function(){
+    cloudAuto.timer=null;
+    if(gen!==cloudAuto.generation||uid!==cloudAuto.userId)return;
+    if(!cloudAutoBoundToCurrent()||cloudAutoGateOpen())return;
+    cloudAutoPerformSave({manual:false}).catch(function(){});
+  },delay);
+}
+function cloudAutoResume(){
+  if(cloudAuto.dirty&&!cloudAuto.blocked&&!cloudAuto.exhausted)cloudAutoSchedule();
+  cloudAutoRender();
+}
+function cloudAutoClassifyError(e){
+  var raw=String(e&&e.message?e.message:e||"");
+  var status=e&&e.status?Number(e.status):0;
+  if(/save_revision_conflict/i.test(raw))return "conflict";
+  if(/rate_limited_save|rate_limited|too many requests|over_request_rate_limit/i.test(raw)||status===429)return "rate";
+  if(/not_authenticated|jwt expired|invalid jwt|session.*(expired|not found)|refresh token.*(invalid|expired|not found)|auth session missing/i.test(raw)||status===401)return "session";
+  if(status>=500)return "retryable";
+  if(!status&&/tidak bisa terhubung|terlalu lama|failed to fetch|network|load failed/i.test(raw))return "retryable";
+  return "fatal";
+}
+function cloudAutoRateWaitMs(e){
+  var raw=String(e&&e.message?e.message:e||"");
+  var m=raw.match(/Tunggu sekitar\s+(\d+)\s+detik/i);
+  var sec=m?Number(m[1]):60;
+  if(!isFinite(sec)||sec<1)sec=60;
+  return sec*1000+2000;
+}
+function cloudAutoOnSaveSuccess(userId,snapshotFingerprint,row){
+  if(row){onlineRememberRevision(row.revision);onlineState.cloudUpdatedAt=row.server_updated_at}
+  cloudAuto.baselineFingerprint=snapshotFingerprint;
+  cloudAuto.syncedFingerprint=snapshotFingerprint;
+  cloudAuto.lastSavedAt=Date.now();
+  cloudAuto.retryCount=0; cloudAuto.rateRescheduleCount=0;
+  cloudAuto.pendingReconcile=null; cloudAuto.nextAllowedAt=0;
+  cloudAutoClearExhausted();
+  cloudAuto.blocked=null;
+  cloudAuto.userId=String(userId);
+  cloudAuto.localKey=cloudAutoLocalKey();
+  var nowFp=cloudAutoCurrentFingerprint();
+  cloudAuto.lastSeenFingerprint=nowFp;
+  /* Perubahan saat save berjalan: tetap dirty, jadwalkan ulang. */
+  cloudAuto.dirty=!!(nowFp&&nowFp!==snapshotFingerprint);
+  if(cloudAuto.dirty)cloudAuto.lastChangeAt=Date.now();
+  onlineSyncMsg("Tersimpan ke cloud: revision "+onlineState.revision+", "+onlineFormatTime(onlineState.cloudUpdatedAt)+".");
+  cloudAutoSetStatus(cloudAuto.dirty?"waiting":"saved");
+  if(cloudAuto.dirty)cloudAutoSchedule();
+}
+async function cloudAutoPerformSave(opts){
+  opts=opts||{};
+  var manual=!!opts.manual;
+  if(cloudAuto.inFlight){
+    if(!manual)return cloudAuto.inFlight;
+    await cloudAutoWaitInFlight();
+  }
+  if(!onlineState.user)throw new Error("Masuk online dulu ya.");
+  var userId=String(onlineState.user.id);
+  var startLocalKey=cloudAutoLocalKey();
+  var startGeneration=cloudAuto.generation;
+  if(!manual){
+    if(cloudAuto.blocked||cloudAuto.exhausted||!cloudAutoEligible()||!cloudAutoBoundToCurrent()||cloudAutoGateOpen())return null;
+    if(onlineState.busy)return null; /* poll menjadwalkan ulang setelah aksi online lain selesai */
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){
+      cloudAutoSetStatus("offline"); return null;
+    }
+    var now0=Date.now();
+    if(now0<cloudAuto.nextAllowedAt||now0<cloudAuto.lastSaveStartedAt+CLOUD_AUTO_MIN_INTERVAL_MS){
+      cloudAutoSchedule(); return null;
+    }
+  }else{
+    if(Date.now()<cloudAuto.nextAllowedAt){
+      var waitSec=Math.ceil((cloudAuto.nextAllowedAt-Date.now())/1000);
+      throw new Error("rate_limited_save: Terlalu sering menyimpan ke cloud. Tunggu sekitar "+waitSec+" detik lalu coba lagi.");
+    }
+    if(!cloudAutoEligible())throw new Error("Profil online belum terbentuk. Tekan Simpan Profil Online dulu ya.");
+    /* Simpan manual selalu boleh mencoba lagi meski exhausted
+       (tetap tunduk masa tunggu rate-limit di atas). Bila gagal
+       lagi dan anggaran habis/fatal, exhausted dipasang ulang
+       oleh cabang error di bawah. */
+    cloudAutoClearExhausted();
+  }
+  cloudAutoClearTimer();
+  var run=(async function(){
+    /* Rekonsiliasi setelah gagal jaringan/5xx yang ambigu: simpan
+       sebelumnya mungkin sebenarnya sampai ke server. Cek dulu
+       supaya retry tidak menabrak revision sendiri. */
+    if(cloudAuto.pendingReconcile&&cloudAuto.pendingReconcile.userId===userId){
+      var rec=cloudAuto.pendingReconcile;
+      var latest=await onlineFetchCloudRow();
+      if(!cloudAutoIdentityIntact(userId,startLocalKey,startGeneration)){
+        var idErr=cloudAutoIdentityAbortError();
+        if(latest&&Number(latest.revision)===Number(rec.expectedRevision)+1&&
+           cloudAutoFingerprint(latest.save_data)===rec.fingerprint)
+          idErr._cloudAutoReconciledLatest=latest;
+        throw idErr;
+      }
+      if(latest&&Number(latest.revision)===Number(rec.expectedRevision)+1&&
+         cloudAutoFingerprint(latest.save_data)===rec.fingerprint){
+        cloudAutoOnSaveSuccess(userId,rec.fingerprint,latest);
+        return {alreadySaved:true,reconciled:true};
+      }
+      if(latest&&Number(latest.revision)!==Number(rec.expectedRevision)){
+        var conflictErr=new Error("save_revision_conflict");
+        conflictErr._cloudAutoLatest=latest;
+        throw conflictErr;
+      }
+      cloudAuto.pendingReconcile=null;
+    }
+    await onlineEnsureFreshSession();
+    if(!cloudAutoIdentityIntact(userId,startLocalKey,startGeneration))
+      throw cloudAutoIdentityAbortError();
+    if(onlineState.revision==null){
+      var existing=await onlineFetchCloudRow();
+      if(!cloudAutoIdentityIntact(userId,startLocalKey,startGeneration))
+        throw cloudAutoIdentityAbortError();
+      onlineRememberRevision(existing?existing.revision:0);
+      if(existing)onlineState.cloudUpdatedAt=existing.server_updated_at;
+    }
+    /* B2: cek ulang userId+akun lokal+generation tepat sebelum
+       snapshot, supaya state akun lain tidak pernah terkirim ke
+       cloud akun lama setelah await di preamble. */
+    if(!cloudAutoIdentityIntact(userId,startLocalKey,startGeneration))
+      throw cloudAutoIdentityAbortError();
+    /* Snapshot konsisten: satu salinan state untuk request ini. */
+    var snapshot=authSerialize();
+    var fingerprint=cloudAutoFingerprint(snapshot);
+    /* B2: cek ulang sekali lagi tepat sebelum RPC. */
+    if(!cloudAutoIdentityIntact(userId,startLocalKey,startGeneration))
+      throw cloudAutoIdentityAbortError();
+    if(manual&&!cloudAuto.blocked&&fingerprint&&fingerprint===cloudAuto.syncedFingerprint&&
+       cloudAuto.userId===userId){
+      cloudAutoClearExhausted(); cloudAuto.dirty=false;
+      cloudAutoSetStatus("saved");
+      return {alreadySaved:true};
+    }
+    var expected=onlineState.revision==null?0:onlineState.revision;
+    cloudAuto.inFlightUserId=userId;
+    cloudAuto.inFlightFingerprint=fingerprint;
+    cloudAutoMarkSaveStarted(userId);
+    cloudAutoSetStatus("saving");
+    var rows;
+    try{
+      rows=await onlineFetch("/rest/v1/rpc/upsert_player_save",{
+        method:"POST",
+        keepalive:!!opts.keepalive,
+        body:{p_save_version:2,p_save_data:snapshot,p_expected_revision:expected,p_client_updated_at:new Date().toISOString()}
+      });
+    }catch(e){
+      e._cloudAutoExpected=expected;
+      e._cloudAutoFingerprint=fingerprint;
+      throw e;
+    }
+    if(!onlineState.user||String(onlineState.user.id)!==userId){
+      /* Akun berganti saat save berjalan: hasil milik akun lama,
+         jangan sentuh revision/baseline akun baru. */
+      return null;
+    }
+    var row=rows&&rows.length?rows[0]:null;
+    if(cloudAutoLocalKey()!==startLocalKey){
+      /* Akun lokal berganti saat save berjalan: snapshot lama sudah
+         tersimpan, tetapi jangan aktifkan autosave untuk akun lokal
+         baru ke cloud ini. */
+      if(row){onlineRememberRevision(row.revision);onlineState.cloudUpdatedAt=row.server_updated_at}
+      cloudAuto.blocked="identity"; cloudAuto.dirty=false;
+      cloudAutoSetStatus("identity");
+      return {saved:true};
+    }
+    cloudAutoOnSaveSuccess(userId,fingerprint,row);
+    return {saved:true};
+  })();
+  cloudAuto.inFlight=run;
+  try{
+    return await run;
+  }catch(e){
+    if(e&&e._cloudAutoIdentity){
+      var identityMismatch=(!onlineState.user||
+        String(onlineState.user.id)!==userId||
+        cloudAutoLocalKey()!==startLocalKey);
+      if(e._cloudAutoReconciledLatest&&onlineState.user&&
+         String(onlineState.user.id)===userId){
+        onlineRememberRevision(e._cloudAutoReconciledLatest.revision);
+        onlineState.cloudUpdatedAt=e._cloudAutoReconciledLatest.server_updated_at;
+        cloudAuto.pendingReconcile=null;
+      }
+      cloudAutoClearTimer();
+      if(identityMismatch&&cloudAuto.userId===userId){
+        cloudAuto.blocked="identity"; cloudAuto.dirty=false;
+        cloudAutoClearExhausted();
+        cloudAutoSetStatus("identity");
+      }else if(!identityMismatch){
+        /* Generation berubah oleh aksi sah lain (mis. Muat/Impor
+           dibatalkan) tanpa ganti akun: batalkan percobaan ini
+           saja, jangan blokir; poll/resume menjadwalkan ulang. */
+        if(cloudAuto.dirty)cloudAutoSetStatus("waiting");
+        else cloudAutoRender();
+      }else{
+        cloudAutoRender();
+      }
+      if(manual)throw new Error("Simpan ke Cloud dibatalkan karena akun lokal/akun online berganti saat proses berjalan, supaya progres akun lain tidak tersimpan ke cloud ini. Periksa akun yang aktif lalu tekan Simpan ke Cloud lagi bila memang akun ini yang dimaksud.");
+      return null;
+    }
+    var kind=cloudAutoClassifyError(e);
+    var stillSameUser=!!(onlineState.user&&String(onlineState.user.id)===userId);
+    if(kind==="conflict"&&stillSameUser){
+      cloudAuto.blocked="conflict"; cloudAutoClearExhausted();
+      cloudAutoClearTimer();
+      cloudAuto.dirty=true;
+      cloudAuto.pendingReconcile=null;
+      var latest=e._cloudAutoLatest||null;
+      if(!latest){
+        try{latest=await onlineFetchCloudRow()}catch(_e){}
+      }
+      if(manual&&latest){
+        /* Alur manual existing: catat revision terbaru supaya tekanan
+           Simpan ke Cloud BERIKUTNYA adalah keputusan sadar menimpa. */
+        onlineRememberRevision(latest.revision);
+        onlineState.cloudUpdatedAt=latest.server_updated_at;
+      }
+      cloudAutoSetStatus("conflict");
+      onlineMsg("⚠️ Konflik cloud save: cloud berubah di perangkat lain"+(latest?(" (revision terbaru "+latest.revision+")"):"")+". Autosave berhenti dan progres perangkat ini tidak menimpa cloud. Tekan Muat dari Cloud untuk versi terbaru, atau Simpan ke Cloud manual bila yakin progres perangkat ini yang benar.","err");
+      if(manual){
+        throw new Error("Cloud save berubah di perangkat lain (revision terbaru "+(latest?latest.revision:"?")+"). Progres lokal tidak menimpa cloud. Tekan Muat dari Cloud untuk melihat versi terbaru, atau Simpan ke Cloud lagi bila memang ingin memakai progres perangkat ini.");
+      }
+      return null;
+    }
+    if(kind==="rate"&&stillSameUser){
+      cloudAuto.nextAllowedAt=Date.now()+cloudAutoRateWaitMs(e);
+      cloudAuto.dirty=true;
+      if(cloudAuto.rateRescheduleCount<CLOUD_AUTO_MAX_RATE_RESCHEDULE){
+        cloudAuto.rateRescheduleCount++;
+        cloudAuto.lastChangeAt=Date.now()-CLOUD_AUTO_DEBOUNCE_MS;
+        cloudAutoSetStatus("failed");
+        cloudAutoSchedule();
+      }else{
+        /* Anggaran penjadwalan ulang rate-limit habis: berhenti
+           sampai fingerprint berubah atau simpan manual. */
+        cloudAutoSetExhausted("rate",e._cloudAutoFingerprint||null);
+        cloudAutoSetStatus("failed");
+      }
+      if(manual)throw e;
+      return null;
+    }
+    if(kind==="session"&&stillSameUser){
+      cloudAuto.blocked="session"; cloudAutoClearExhausted();
+      cloudAutoClearTimer();
+      cloudAuto.dirty=true;
+      cloudAutoSetStatus("session");
+      onlineMsg("⚠️ Sesi online sudah kedaluwarsa atau tidak valid. Autosave berhenti; masuk online lagi untuk memakai cloud save. Progres lokal tetap aman.","err");
+      if(manual)throw e;
+      return null;
+    }
+    if(kind==="retryable"&&stillSameUser){
+      cloudAuto.dirty=true;
+      if(e._cloudAutoFingerprint){
+        cloudAuto.pendingReconcile={userId:userId,expectedRevision:e._cloudAutoExpected,fingerprint:e._cloudAutoFingerprint};
+      }
+      var offlineNow=(typeof navigator!=="undefined"&&navigator.onLine===false);
+      cloudAutoSetStatus(offlineNow?"offline":"failed");
+      if(cloudAuto.retryCount<CLOUD_AUTO_RETRY_DELAYS.length){
+        var delay=CLOUD_AUTO_RETRY_DELAYS[cloudAuto.retryCount]+Math.floor(Math.random()*3000);
+        cloudAuto.retryCount++;
+        cloudAuto.nextAllowedAt=Date.now()+delay;
+        cloudAuto.lastChangeAt=Date.now()-CLOUD_AUTO_DEBOUNCE_MS;
+        cloudAutoClearTimer();
+        var gen=cloudAuto.generation;
+        cloudAuto.timer=setTimeout(function(){
+          cloudAuto.timer=null;
+          if(gen!==cloudAuto.generation||cloudAuto.exhausted||!cloudAutoBoundToCurrent()||cloudAutoGateOpen())return;
+          cloudAutoPerformSave({manual:false}).catch(function(){});
+        },Math.max(delay,CLOUD_AUTO_MIN_INTERVAL_MS-(Date.now()-cloudAuto.lastSaveStartedAt)));
+      }else{
+        /* Retry jaringan/5xx maks habis: berhenti sampai
+           fingerprint berubah atau simpan manual. */
+        cloudAutoSetExhausted("retry",e._cloudAutoFingerprint||null);
+        cloudAutoSetStatus(offlineNow?"offline":"failed");
+      }
+      if(manual)throw e;
+      return null;
+    }
+    if(stillSameUser){
+      /* Error fatal: tidak retry otomatis tanpa batas. */
+      cloudAuto.dirty=true;
+      cloudAutoSetExhausted("fatal",e._cloudAutoFingerprint||null);
+      cloudAutoSetStatus("failed");
+    }
+    if(manual)throw e;
+    return null;
+  }finally{
+    if(cloudAuto.inFlight===run){
+      cloudAuto.inFlight=null;
+      cloudAuto.inFlightUserId=null;
+      cloudAuto.inFlightFingerprint=null;
+    }
+    cloudAutoRender();
+  }
+}
+function cloudAutoPoll(){
+  if(!cloudAuto.userId)return;
+  if(!onlineState.user||String(onlineState.user.id)!==cloudAuto.userId){
+    if(!cloudAuto.inFlight){cloudAutoCancelPending("identity");cloudAuto.blocked="identity";cloudAutoSetStatus("identity")}
+    return;
+  }
+  if(cloudAuto.localKey!==cloudAutoLocalKey()){
+    if(!cloudAuto.inFlight){cloudAutoCancelPending("identity");cloudAuto.blocked="identity";cloudAutoSetStatus("identity")}
+    return;
+  }
+  if(cloudAuto.blocked||!cloudAutoEligible()||cloudAutoGateOpen()){cloudAutoRender();return}
+  var fp=cloudAutoCurrentFingerprint();
+  if(!fp)return;
+  var changed=false;
+  if(fp!==cloudAuto.lastSeenFingerprint){
+    changed=true;
+    cloudAuto.lastSeenFingerprint=fp;
+    cloudAuto.lastChangeAt=Date.now();
+  }
+  if(cloudAuto.exhausted&&!cloudAuto.inFlight){
+    if(cloudAuto.exhaustedFingerprint&&fp!==cloudAuto.exhaustedFingerprint){
+      /* Fingerprint baru setelah exhausted: aktif lagi dengan
+         anggaran retry/rate segar. Masa tunggu rate-limit server
+         tetap dihormati; jeda 45 dtk tetap lewat schedule. */
+      var wasRate=cloudAuto.exhaustedReason==="rate";
+      cloudAutoClearExhausted();
+      cloudAuto.retryCount=0; cloudAuto.rateRescheduleCount=0;
+      if(!wasRate)cloudAuto.nextAllowedAt=0;
+      cloudAuto.lastChangeAt=Date.now();
+      changed=true;
+    }else{
+      cloudAuto.dirty=!!(fp!==cloudAuto.baselineFingerprint);
+      cloudAutoSetStatus("failed");
+      return;
+    }
+  }
+  var wasDirty=cloudAuto.dirty;
+  cloudAuto.dirty=!!(fp!==cloudAuto.baselineFingerprint&&fp!==cloudAuto.inFlightFingerprint);
+  /* Debounce diperpanjang perubahan berikutnya: jadwal ulang
+     8 dtk setelah perubahan terakhir terdeteksi (schedule tetap
+     menghormati jeda min 45 dtk & nextAllowedAt). */
+  if(cloudAuto.dirty&&!cloudAuto.inFlight&&(changed||!cloudAuto.timer))cloudAutoSchedule();
+  else if(!cloudAuto.dirty&&wasDirty&&!cloudAuto.inFlight)cloudAutoSetStatus(cloudAuto.lastSavedAt?"saved":"idle");
+  else cloudAutoRender();
+}
+function cloudAutoFlush(reason){
+  /* Usaha simpan terakhir saat halaman disembunyikan/ditutup.
+     Jujur: request keepalive diusahakan terkirim, tetapi browser
+     tidak menjamin sampai; indikator tidak mengklaim pasti. */
+  if(!cloudAuto.dirty||cloudAuto.blocked||cloudAuto.exhausted||cloudAuto.inFlight)return;
+  if(!cloudAutoEligible()||!cloudAutoBoundToCurrent())return;
+  if(typeof navigator!=="undefined"&&navigator.onLine===false){cloudAutoSetStatus("offline");return}
+  var now=Date.now();
+  if(now<cloudAuto.nextAllowedAt)return;
+  if(now<cloudAuto.lastSaveStartedAt+CLOUD_AUTO_MIN_INTERVAL_MS)return;
+  var fp=cloudAutoCurrentFingerprint();
+  if(fp&&fp===cloudAuto.flushFingerprint)return;
+  cloudAuto.flushFingerprint=fp;
+  cloudAutoClearTimer();
+  cloudAutoPerformSave({manual:false,keepalive:true}).catch(function(){});
+}
+(function cloudAutoInit(){
+  setInterval(cloudAutoPoll,CLOUD_AUTO_POLL_MS);
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden)cloudAutoFlush("visibilitychange");
+    else cloudAutoResume();
+  });
+  window.addEventListener("pagehide",function(){cloudAutoFlush("pagehide")});
+  window.addEventListener("online",function(){
+    if(cloudAuto.dirty&&!cloudAuto.blocked&&!cloudAuto.exhausted){
+      cloudAuto.lastChangeAt=Date.now()-CLOUD_AUTO_DEBOUNCE_MS;
+      cloudAutoSchedule();
+    }
+    cloudAutoRender();
+  });
+  window.addEventListener("offline",function(){
+    if(cloudAuto.userId)cloudAutoSetStatus("offline");
+  });
+  /* Keluar ke Login (lokal) membatalkan pending autosave sebelum
+     state direset, supaya desa default/akun berikutnya tidak pernah
+     tersimpan ke cloud akun online sebelumnya. */
+  if(typeof window.doLogout==="function"){
+    var _doLogout=window.doLogout;
+    window.doLogout=function(){
+      cloudAutoCancelPending("identity");
+      if(cloudAuto.userId){cloudAuto.blocked="identity"}
+      var r=_doLogout.apply(this,arguments);
+      cloudAutoRender();
+      return r;
+    };
+  }
+  ["authEnter","continueSavedAccount","playAsGuest"].forEach(function(name){
+    if(typeof window[name]!=="function")return;
+    var orig=window[name];
+    window[name]=function(){
+      var r=orig.apply(this,arguments);
+      setTimeout(function(){
+        if(cloudAuto.userId&&cloudAuto.localKey!==cloudAutoLocalKey()){
+          cloudAutoCancelPending("identity");
+          cloudAuto.blocked="identity";
+          cloudAutoSetStatus("identity");
+        }else if(cloudAuto.blocked==="identity"&&cloudAutoBoundToCurrent()){
+          cloudAuto.blocked=null;
+          cloudAutoPoll();
+        }else{
+          cloudAutoResume();
+        }
+      },0);
+      return r;
+    };
+  });
+})();
+
 function onlineRefreshLeaderboard(){
   onlineRun(async function(){await onlineLoadLeaderboard(true)});
 }
