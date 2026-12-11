@@ -6905,5 +6905,1858 @@ function toggleTacticalOrbit(btn){
 })();
 </script>
 
+<!-- ================= MODE JELAJAH 3D + HUD MMORPG =================
+     Dunia jelajah layar penuh gaya MMORPG dengan model prosedural sendiri
+     (tanpa aset eksternal). Semua fitur memakai fungsi/UI existing. -->
+<style>
+#jelajahRoot{position:fixed;inset:0;z-index:40;display:none;background:#7ec8e3;font-family:"Nunito",system-ui,sans-serif;overflow:hidden}
+#jelajahRoot.open{display:block}
+#jelCanvasWrap{position:absolute;inset:0}
+#jelCanvasWrap canvas{display:block;width:100%;height:100%;touch-action:none}
+.jel-hud{position:absolute;inset:0;pointer-events:none;padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));box-sizing:border-box}
+.jel-hud button{pointer-events:auto;font-family:inherit;cursor:pointer}
+.jel-card{background:linear-gradient(160deg,rgba(24,16,48,.88),rgba(43,26,84,.85));border:2px solid rgba(255,184,0,.75);border-radius:14px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#jelPlayer{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));display:flex;gap:8px;align-items:center;padding:7px 10px 7px 7px;max-width:62vw}
+#jelAvatar{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:26px;border:2px solid #ffb800;background:#fef3c7;flex:none}
+#jelPlayerName{font-weight:900;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+#jelPlayerSub{font-size:11px;font-weight:800;color:#fde68a;line-height:1.2}
+.jel-bar{height:10px;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);overflow:hidden;width:118px;margin-top:3px;position:relative}
+.jel-bar i{display:block;height:100%;border-radius:99px;transition:width .3s}
+#jelHpFill{background:linear-gradient(90deg,#22c55e,#86efac)}
+#jelMpFill{background:linear-gradient(90deg,#2563eb,#7dd3fc)}
+.jel-bar span{position:absolute;inset:0;font-size:8.5px;font-weight:900;display:grid;place-items:center;text-shadow:0 1px 2px #000}
+#jelRes{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.jel-pill{background:rgba(24,16,48,.82);border:1.5px solid rgba(255,184,0,.6);color:#fff;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:900;min-height:24px;display:flex;align-items:center;gap:4px}
+#jelCloud{display:none}
+#jelCloud.show{display:flex}
+#jelQuest{position:absolute;top:calc(86px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));width:min(230px,58vw);padding:8px 10px;pointer-events:auto}
+#jelQuestHead{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;background:none;border:0;color:#fde68a;font-weight:900;font-size:12px;padding:2px 0;min-height:28px;text-align:left}
+#jelQuestBody{display:none}
+#jelQuest.expanded #jelQuestBody{display:block}
+#jelQuestTitle{font-weight:900;font-size:13.5px;line-height:1.25}
+#jelQuestDesc{font-size:11.5px;font-weight:700;color:#e9d5ff;line-height:1.35;margin:3px 0}
+#jelQuestReward{font-size:11px;font-weight:900;color:#fde68a}
+.jel-qbtn{margin-top:7px;width:100%;min-height:44px;border-radius:11px;border:2px solid #92400e;background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03;font-weight:900;font-size:13px}
+.jel-qbtn.green{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#14532d;color:#fff}
+#jelMinimapWrap{position:absolute;top:calc(150px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));padding:5px;text-align:center}
+#jelMinimap{display:block;border-radius:9px}
+#jelMinimapWrap small{font-size:9.5px;font-weight:900;color:#fde68a;letter-spacing:.06em}
+.jel-side{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));top:calc(272px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px}
+.jel-iconbtn{width:52px;min-height:52px;border-radius:14px;border:2px solid rgba(255,184,0,.75);background:linear-gradient(160deg,rgba(24,16,48,.9),rgba(76,29,149,.88));color:#fff;font-size:20px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 14px rgba(0,0,0,.35)}
+.jel-iconbtn small{font-size:8.5px;letter-spacing:.03em}
+#jelJoy{position:absolute;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),rgba(24,16,48,.45));border:2px solid rgba(255,255,255,.5);pointer-events:auto;touch-action:none}
+#jelJoyKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 65%,#b45309);border:2px solid #fff7ed;box-shadow:0 5px 14px rgba(0,0,0,.4);display:grid;place-items:center;font-size:20px}
+#jelHotbar{position:absolute;left:50%;transform:translateX(-38%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:flex-end}
+.jel-skill{width:58px;height:58px;border-radius:15px;border:2px solid rgba(255,184,0,.8);background:linear-gradient(160deg,rgba(24,16,48,.92),rgba(76,29,149,.9));color:#fff;font-size:24px;position:relative;box-shadow:0 6px 16px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.jel-skill small{font-size:8.5px;font-weight:900}
+.jel-skill .cnt{position:absolute;top:-7px;right:-7px;background:#dc2626;border:2px solid #fff;color:#fff;border-radius:99px;min-width:22px;height:22px;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px;box-sizing:border-box}
+.jel-skill.empty{filter:grayscale(.8);opacity:.62}
+#jelActionBtn{position:absolute;right:calc(74px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));min-width:76px;min-height:76px;border-radius:50%;border:3px solid #fff7ed;background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 60%,#b45309);color:#451a03;font-weight:900;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,.45);display:none;padding:6px}
+#jelActionBtn.show{display:block}
+.jel-panel{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;padding:12px;display:none;pointer-events:auto;max-height:52vh;overflow:auto}
+.jel-panel.open{display:block}
+.jel-panel h3{margin:0 0 4px;font-size:16px;color:#fde68a}
+.jel-panel p{margin:0 0 10px;font-size:12.5px;font-weight:700;color:#e9d5ff;line-height:1.4}
+.jel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jel-menubtn{min-height:50px;border-radius:12px;border:2px solid rgba(255,184,0,.65);background:rgba(255,255,255,.1);color:#fff;font-weight:900;font-size:13px;padding:8px}
+.jel-menubtn.wide{grid-column:1/-1}
+.jel-menubtn.gold{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03;border-color:#92400e}
+.jel-menubtn.red{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#7f1d1d}
+.jel-close{float:right;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:rgba(0,0,0,.35);color:#fff;font-size:17px;font-weight:900}
+#jelChat{left:calc(8px + env(safe-area-inset-left,0px));right:auto;width:min(300px,78vw);margin:0;bottom:calc(226px + env(safe-area-inset-bottom,0px));padding:9px 11px}
+#jelChat h3{font-size:13px}
+#jelChatLog{max-height:26vh;overflow:auto;font-size:12px;font-weight:700;line-height:1.45;color:#fff}
+#jelChatLog b{color:#fde68a}
+#jelChatLog .sys{color:#a5f3fc}
+.jel-chatrow{display:flex;gap:6px;margin-top:8px}
+#jelChatInput{flex:1;min-height:44px;border-radius:11px;border:2px solid rgba(255,184,0,.6);background:rgba(0,0,0,.4);color:#fff;padding:0 10px;font-family:inherit;font-weight:700;min-width:0}
+#jelChatSend{min-height:44px;min-width:52px;border-radius:11px;border:2px solid #92400e;background:#f59e0b;color:#451a03;font-weight:900}
+#btnModeJelajah{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;display:none;min-height:56px;border-radius:16px;border:3px solid #ffb800;background:linear-gradient(160deg,#2b1a54,#4c1d95);color:#fff;font-family:"Nunito",system-ui,sans-serif;font-weight:900;font-size:14px;padding:10px 14px;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer}
+#btnModeJelajah.show{display:block}
+@media (max-height:640px){#jelMinimapWrap{top:calc(138px + env(safe-area-inset-top,0px))}.jel-side{top:calc(252px + env(safe-area-inset-top,0px))}#jelJoy{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+</style>
+<div id="jelajahRoot" aria-label="Mode Jelajah 3D Desa Kakang">
+  <div id="jelCanvasWrap"></div>
+  <div class="jel-hud">
+    <div id="jelPlayer" class="jel-card">
+      <div id="jelAvatar" role="button" tabindex="0" title="Ganti avatar & hero">⭐</div>
+      <div>
+        <div id="jelPlayerName">Desa Kakang</div>
+        <div id="jelPlayerSub">Ketua Desa • Lv 3</div>
+        <div class="jel-bar"><i id="jelHpFill" style="width:100%"></i><span id="jelHpText">HP</span></div>
+        <div class="jel-bar"><i id="jelMpFill" style="width:60%"></i><span id="jelMpText">MP</span></div>
+      </div>
+    </div>
+    <div id="jelRes">
+      <span class="jel-pill">🪙 <span id="jelGold">0</span></span>
+      <span class="jel-pill">🧪 <span id="jelElixir">0</span></span>
+      <span class="jel-pill">💎 <span id="jelGems">0</span> 🏆 <span id="jelTrophy">0</span></span>
+      <span class="jel-pill" id="jelCloud" role="status" aria-live="polite"></span>
+    </div>
+    <div id="jelQuest" class="jel-card">
+      <button id="jelQuestHead" aria-expanded="false"><span>🎯 Tujuan Berikutnya</span><span id="jelQuestToggle">▾</span></button>
+      <div id="jelQuestBody">
+        <div id="jelQuestTitle">Memuat tujuan…</div>
+        <div id="jelQuestDesc"></div>
+        <div id="jelQuestReward"></div>
+        <button class="jel-qbtn" id="jelQuestGo">▶️ Kerjakan Tujuan Ini</button>
+        <button class="jel-qbtn green" id="jelQuestClaim" style="display:none">🎁 Klaim Hadiah</button>
+      </div>
+    </div>
+    <div id="jelMinimapWrap" class="jel-card"><canvas id="jelMinimap" width="92" height="92"></canvas><small>PETA DESA</small></div>
+    <div class="jel-side">
+      <button class="jel-iconbtn" id="jelBtnMenu">☰<small>MENU</small></button>
+      <button class="jel-iconbtn" id="jelBtnChat">💬<small>CHAT</small></button>
+      <button class="jel-iconbtn" id="jelBtnDesa">🏡<small>MODE DESA</small></button>
+    </div>
+    <div id="jelChat" class="jel-card jel-panel">
+      <button class="jel-close" data-jelclose="jelChat" aria-label="Tutup chat">✕</button>
+      <h3>💬 Chat Desa (lokal)</h3>
+      <div id="jelChatLog" aria-live="polite"></div>
+      <div class="jel-chatrow"><input id="jelChatInput" maxlength="90" placeholder="Ngobrol sama warga desa…" autocomplete="off"><button id="jelChatSend">Kirim</button></div>
+    </div>
+    <div id="jelMenu" class="jel-card jel-panel">
+      <button class="jel-close" data-jelclose="jelMenu" aria-label="Tutup menu">✕</button>
+      <h3>☰ Menu Desa</h3><p>Semua fitur lama tetap ada — menu ini membuka fitur yang sama.</p>
+      <div class="jel-grid">
+        <button class="jel-menubtn gold wide" id="jelMenuDesa">🏡 Mode Desa (Strategi)</button>
+        <button class="jel-menubtn" data-jelact="build">🔨 Bangun</button>
+        <button class="jel-menubtn" data-jelact="train">⚔️ Latih Pasukan</button>
+        <button class="jel-menubtn" data-jelact="attack">🎯 Serang Desa</button>
+        <button class="jel-menubtn" data-jelact="campaign">🗺️ Kampanye Goblin</button>
+        <button class="jel-menubtn" data-jelact="war">🏕️ Perang Klan</button>
+        <button class="jel-menubtn" data-jelact="horde">🌊 Serangan Massal</button>
+        <button class="jel-menubtn" data-jelact="night">🌙 Basis Malam</button>
+        <button class="jel-menubtn" data-jelact="pass">🎟️ Battle Pass</button>
+        <button class="jel-menubtn" data-jelact="hero">⭐ Hero & Avatar</button>
+        <button class="jel-menubtn" data-jelact="account">👤 Akun & Simpan</button>
+        <button class="jel-menubtn red wide" data-jelact="logout">🚪 Keluar ke Login</button>
+      </div>
+    </div>
+    <div id="jelContext" class="jel-card jel-panel">
+      <button class="jel-close" data-jelclose="jelContext" aria-label="Tutup panel aksi">✕</button>
+      <h3 id="jelContextTitle">Aksi</h3><p id="jelContextDesc"></p>
+      <div class="jel-grid" id="jelContextBtns"></div>
+    </div>
+    <div id="jelJoy" aria-label="Joystick gerak hero"><div id="jelJoyKnob">🕹️</div></div>
+    <button id="jelActionBtn">Aksi</button>
+    <div id="jelHotbar">
+      <button class="jel-skill" data-jelspell="lightning">⚡<small>PETIR</small><span class="cnt" id="jelSpellL">0</span></button>
+      <button class="jel-skill" data-jelspell="heal">💚<small>SEMBUH</small><span class="cnt" id="jelSpellH">0</span></button>
+      <button class="jel-skill" data-jelspell="invis">👻<small>GAIB</small><span class="cnt" id="jelSpellI">0</span></button>
+      <button class="jel-skill" id="jelDragonBtn">🐉<small>NAGA</small></button>
+    </div>
+  </div>
+</div>
+<button id="btnModeJelajah" type="button">🌍 Mode Jelajah</button>
+<script>
+/* ================= MODE JELAJAH 3D + HUD MMORPG =================
+   Lapisan aditif: membungkus fungsi existing, tidak menduplikasi logika
+   gameplay. State S.jelajah {mode,x,z} ikut akun lokal/cloud/Save Code,
+   tapi di-strip dari fingerprint autosave cloud supaya jalan-jalan hero
+   tidak membakar kuota simpan. */
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function ensureJelajah(){
+  if(typeof S==="undefined")return {mode:"jelajah",x:0,z:10.5};
+  if(!S.jelajah||typeof S.jelajah!=="object"||Array.isArray(S.jelajah))S.jelajah={mode:"jelajah",x:0,z:10.5};
+  var j=S.jelajah;
+  if(j.mode!=="desa"&&j.mode!=="jelajah")j.mode="jelajah";
+  j.x=clamp(isFinite(+j.x)?+j.x:0,-19,19); j.z=clamp(isFinite(+j.z)?+j.z:10.5,-19,19);
+  return j;
+}
+function normJelajah(d){
+  if(!d||typeof d!=="object")return {mode:"jelajah",x:0,z:10.5};
+  return {mode:d.mode==="desa"?"desa":"jelajah",
+    x:clamp(isFinite(+d.x)?+d.x:0,-19,19), z:clamp(isFinite(+d.z)?+d.z:10.5,-19,19)};
+}
+var active=false, enteredOnce=false, webglFailed=false, tutorialWasPending=false;
+var heroPos={x:0,z:10.5}, heroAngle=Math.PI, lastSavedPos={x:0,z:10.5}, lastPosSaveAt=0;
+function persistPos(force){
+  var now=Date.now();
+  if(!force&&now-lastPosSaveAt<10000)return;
+  var rx=Math.round(heroPos.x*2)/2, rz=Math.round(heroPos.z*2)/2;
+  if(!force&&rx===lastSavedPos.x&&rz===lastSavedPos.z)return;
+  var j=ensureJelajah(); j.x=rx; j.z=rz;
+  lastSavedPos={x:rx,z:rz}; lastPosSaveAt=now;
+}
+function authOpen(){var a=$("authOverlay");return !!(a&&a.classList.contains("open"))}
+function overlayOpen(){
+  if(document.querySelector(".sheet.open"))return true;
+  var ids=["battleOverlay","hordeOverlay","authOverlay"];
+  for(var i=0;i<ids.length;i++){var e=$(ids[i]);if(e&&e.classList.contains("open"))return true}
+  return false;
+}
+function tutorialPending(){
+  try{var f=ensureFase1();return f.tutorial.status==="new"||f.tutorial.status==="active"}catch(e){return false}
+}
+
+/* ---------- HUD ---------- */
+function fmtN(n){return (typeof fmt==="function")?fmt(n):String(n)}
+function updateHUD(){
+  if(!active)return;
+  try{
+    var av=(typeof getAvatar==="function")?getAvatar():{emoji:"⭐",bg:"#fef3c7"};
+    var h=(typeof getHero==="function")?getHero():{name:"Justin",title:"Hero",hp:650};
+    var avEl=$("jelAvatar"); avEl.textContent=av.emoji; avEl.style.background=av.bg;
+    var pn=$("hudPlayerName");
+    $("jelPlayerName").textContent=(pn&&pn.textContent)||"Desa Kakang";
+    $("jelPlayerSub").textContent=h.name+" • "+h.title+" • Lv "+S.level;
+    $("jelHpFill").style.width="100%";
+    $("jelHpText").textContent="HP "+h.hp+" / "+h.hp;
+    var mpMax=300,mp=Math.min(mpMax,S.elixir);
+    $("jelMpFill").style.width=Math.round(mp/mpMax*100)+"%";
+    $("jelMpText").textContent="MP "+mp+" / "+mpMax;
+    $("jelGold").textContent=fmtN(S.gold); $("jelElixir").textContent=fmtN(S.elixir);
+    $("jelGems").textContent=S.gems; $("jelTrophy").textContent=S.trophies;
+    var sp=S.spells||{};
+    $("jelSpellL").textContent=sp.lightning|0; $("jelSpellH").textContent=sp.heal|0; $("jelSpellI").textContent=sp.invis|0;
+    document.querySelectorAll("[data-jelspell]").forEach(function(b){
+      b.classList.toggle("empty",!((sp[b.getAttribute("data-jelspell")]|0)>0));
+    });
+    /* quest = cermin kartu Tujuan Berikutnya existing */
+    var gt=$("goalTitle"),gd=$("goalDesc"),gr=$("goalReward");
+    if(gt)$("jelQuestTitle").textContent=gt.textContent;
+    if(gd)$("jelQuestDesc").textContent=gd.textContent;
+    if(gr)$("jelQuestReward").textContent=gr.textContent;
+    var go=$("goalGoBtn"),cl=$("goalClaimBtn");
+    $("jelQuestGo").style.display=(go&&go.style.display==="none")?"none":"";
+    $("jelQuestClaim").style.display=(cl&&cl.style.display!=="none")?"":"none";
+    /* indikator autosave existing tetap terlihat (cermin) */
+    var src=$("cloudAutoHud"),dst=$("jelCloud");
+    if(src&&dst){
+      var show=src.classList.contains("show")&&src.textContent;
+      dst.classList.toggle("show",!!show);
+      if(show)dst.textContent=src.textContent;
+    }
+  }catch(e){}
+}
+function closePanels(except){
+  ["jelMenu","jelChat","jelContext"].forEach(function(id){
+    if(id!==except)$(id).classList.remove("open");
+  });
+}
+function togglePanel(id){
+  var el=$(id),willOpen=!el.classList.contains("open");
+  closePanels(willOpen?id:null);
+  el.classList.toggle("open",willOpen);
+}
+
+/* ---------- Chat Desa (lokal) ---------- */
+var chatSeeded=false;
+var npcLines=[
+  ["Bu Sari","Pagi, Ketua! Roti panggangku baru matang 🍞"],
+  ["Pak Tani","Tambang emasnya rajin bener hari ini ⛏️"],
+  ["Nara","Portal ungu di selatan makin bercahaya… berani masuk? 🌀"],
+  ["Dodi","Latih pasukan dulu sebelum serang goblin ya! ⚔️"],
+  ["Bu Sari","Jangan lupa panen elixir, biar spell selalu siap 🧪"]
+];
+function chatAdd(who,text,sys){
+  var log=$("jelChatLog"); if(!log)return;
+  var d=document.createElement("div"); if(sys)d.className="sys";
+  var b=document.createElement("b"); b.textContent=who+": ";
+  d.appendChild(b); d.appendChild(document.createTextNode(text));
+  log.appendChild(d);
+  while(log.children.length>40)log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+function seedChat(){
+  if(chatSeeded)return; chatSeeded=true;
+  chatAdd("Sistem","Selamat datang di Mode Jelajah! Chat ini lokal di perangkatmu, ngobrol bareng warga desa.",true);
+  chatAdd(npcLines[0][0],npcLines[0][1]);
+  chatAdd(npcLines[2][0],npcLines[2][1]);
+}
+setInterval(function(){
+  if(!active||!chatSeeded||document.hidden)return;
+  if(Math.random()<0.5){var l=npcLines[Math.floor(Math.random()*npcLines.length)];chatAdd(l[0],l[1])}
+},45000);
+function sendChat(){
+  var inp=$("jelChatInput"),v=inp.value.trim(); if(!v)return;
+  inp.value="";
+  var pn=$("hudPlayerName");
+  chatAdd((pn&&pn.textContent)||"Ketua Desa",v);
+  setTimeout(function(){
+    var l=npcLines[Math.floor(Math.random()*npcLines.length)];
+    chatAdd(l[0],l[1]);
+  },900);
+}
+
+/* ---------- Aksi kontekstual -> fungsi existing ---------- */
+var nearTarget=null; /* {kind:'building',b} | {kind:'portal'} | null */
+function buildingWorld(b){return {x:(b.x-4)*3.2,z:(b.y-4)*3.2}}
+var PORTAL_POS={x:0,z:16.2};
+function upgradeCost(b){
+  var d=BDEF[b.type];
+  var g=(b.type==="townhall"||b.type==="builderhall")?400*b.level:Math.round((d.costG||300)*Math.pow(1.6,b.level));
+  var e=(b.type==="townhall"||b.type==="builderhall")?200*b.level:Math.round((d.costE||0)*Math.pow(1.6,b.level));
+  return {g:g,e:e};
+}
+function contextLabel(t){
+  if(!t)return "";
+  if(t.kind==="portal")return "🌀 Portal";
+  var b=t.b,d=BDEF[b.type];
+  if(d.prod&&b.stored>=5)return "🪙 Panen";
+  if(b.type==="barracks")return "⚔️ Latih";
+  if(b.type==="camp")return "⛺ Pasukan";
+  return d.icon+" "+(typeof SHORT!=="undefined"&&SHORT[b.type]?SHORT[b.type]:d.name);
+}
+function openContext(){
+  var t=nearTarget; if(!t)return;
+  var title=$("jelContextTitle"),desc=$("jelContextDesc"),box=$("jelContextBtns");
+  box.innerHTML="";
+  function btn(label,cls,fn){
+    var b=document.createElement("button");
+    b.className="jel-menubtn"+(cls?" "+cls:""); b.textContent=label;
+    b.onclick=function(){closePanels(null);fn()};
+    box.appendChild(b); return b;
+  }
+  if(t.kind==="portal"){
+    title.textContent="🌀 Portal Petualangan";
+    desc.textContent="Pilih petualanganmu, Ketua Desa. Semua membuka fitur yang sudah ada.";
+    btn("🗺️ Serang Goblin","gold",function(){openCampaign()});
+    btn("🏕️ Perang Klan","",function(){openWar()});
+    btn("🌙 Basis Malam","",function(){switchVillage("malam")});
+    btn("🌊 Serangan Massal","",function(){openHorde()});
+    btn("🎯 Serang Desa","red wide",function(){openAttack()});
+  }else{
+    var b=t.b,d=BDEF[b.type],c=upgradeCost(b);
+    title.textContent=d.icon+" "+d.name+" • Level "+b.level;
+    desc.textContent=d.desc+(d.prod?" Tersimpan: "+Math.floor(b.stored)+".":"")+(b.construct>0?" Sedang dibangun…":"");
+    if(d.prod&&b.stored>=1)btn("🪙 Panen ("+Math.floor(b.stored)+")","gold",function(){collectOne(b.uid);updateHUD()});
+    if(b.type==="barracks"||b.type==="camp")btn("⚔️ Latih Pasukan","gold",function(){openTrain()});
+    if(b.construct<=0)btn("⬆️ Upgrade — 🪙"+fmtN(c.g)+(c.e?" 🧪"+fmtN(c.e):""),"",function(){upgradeBuilding(b.uid);updateHUD()});
+    btn("🔨 Bangun Baru","",function(){openShop()});
+    btn("🏡 Info di Mode Desa","wide",function(){
+      S.selected=b; if(typeof render==="function")render();
+      exitJelajah(true);
+      var tw=$("tacticalWrap"); if(tw)setTimeout(function(){tw.scrollIntoView({behavior:"smooth",block:"center"})},80);
+    });
+  }
+  closePanels("jelContext");
+  $("jelContext").classList.add("open");
+}
+function menuAction(act){
+  closePanels(null);
+  if(act==="build")openShop();
+  else if(act==="train")openTrain();
+  else if(act==="attack")openAttack();
+  else if(act==="campaign")openCampaign();
+  else if(act==="war")openWar();
+  else if(act==="horde")openHorde();
+  else if(act==="night")switchVillage(isNightVillage()?"utama":"malam");
+  else if(act==="pass")openPass();
+  else if(act==="hero")openHeroPicker();
+  else if(act==="account"){exitJelajah(true);openAccount()}
+  else if(act==="logout")doLogout();
+}
+
+/* ================= DUNIA 3D JELAJAH (Three.js terbundel) ================= */
+var renderer=null,scene=null,camera=null,worldGroup=null,buildingGroup=null;
+var heroGroup=null,heroParts=null,dragonGroup=null,dragonParts=null,riding=false;
+var npcList=[],smokeEmitters=[],portalFx=null,cloudList=[],birdList=[],butterflyList=[];
+var swayList=[],effectList=[],targetRing=null,builtSig="",heroBuiltFor="";
+var quality=1,qualityPicked=false,animId=null,lastT=0,fpsEMA=60,lowFpsSince=0,checkTimer=0,hudTimer=0;
+var joyVec={x:0,y:0,mag:0},keys={},attackAnim={t:0,kind:""},invisUntil=0;
+var sunLight=null,hemiLight=null;
+
+function canvasTex(w,h,draw,repeat){
+  var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  draw(cv.getContext("2d"),w,h);
+  var t=new THREE.CanvasTexture(cv);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  if(repeat)t.repeat.set(repeat,repeat);
+  if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;
+  t.anisotropy=4;
+  return t;
+}
+function speckle(ctx,w,h,colors,n,size){
+  for(var i=0;i<n;i++){
+    ctx.fillStyle=colors[Math.floor(Math.random()*colors.length)];
+    ctx.globalAlpha=0.25+Math.random()*0.55;
+    ctx.fillRect(Math.random()*w,Math.random()*h,size*(0.5+Math.random()),size*(0.5+Math.random()));
+  }
+  ctx.globalAlpha=1;
+}
+var TEX={},MAT={};
+function buildTextures(){
+  if(TEX.grass)return;
+  TEX.grass=canvasTex(256,256,function(c,w,h){
+    c.fillStyle="#58a83c";c.fillRect(0,0,w,h);
+    speckle(c,w,h,["#4c9834","#67bc47","#74c954","#3f862c"],2600,3);
+    c.strokeStyle="rgba(46,110,32,.55)";c.lineWidth=1.4;
+    for(var i=0;i<420;i++){var x=Math.random()*w,y=Math.random()*h;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+(Math.random()*4-2),y-4-Math.random()*5);c.stroke()}
+  },14);
+  TEX.dirt=canvasTex(256,256,function(c,w,h){
+    c.fillStyle="#b08954";c.fillRect(0,0,w,h);
+    speckle(c,w,h,["#9a7443","#c39a63","#8a6538","#d0aa72"],1800,4);
+    speckle(c,w,h,["#7c5a33","#e2c28c"],260,2.4);
+  },3);
+  function roofTex(base,dark,light){return canvasTex(256,256,function(c,w,h){
+    c.fillStyle=base;c.fillRect(0,0,w,h);
+    var rh=32,rw=32;
+    for(var y=0;y<h/rh;y++)for(var x=-1;x<w/rw+1;x++){
+      var ox=x*rw+(y%2?rw/2:0),oy=y*rh;
+      c.fillStyle=(x+y)%2?dark:light;
+      c.beginPath();c.arc(ox+rw/2,oy+rh,rw/2,Math.PI,0);c.fill();
+      c.strokeStyle="rgba(0,0,0,.28)";c.lineWidth=2;c.stroke();
+      c.fillStyle="rgba(255,255,255,.16)";
+      c.beginPath();c.arc(ox+rw/2-5,oy+rh-7,7,Math.PI,0);c.fill();
+    }
+  },2)}
+  TEX.roofRed=roofTex("#b3372a","#9c2b20","#c64533");
+  TEX.roofPurple=roofTex("#4c2a7a","#3b1f63","#5d3794");
+  TEX.roofBlue=roofTex("#2c4f7c","#22405f","#386294");
+  TEX.wood=canvasTex(256,256,function(c,w,h){
+    c.fillStyle="#8a5a33";c.fillRect(0,0,w,h);
+    for(var x=0;x<w;x+=36){
+      c.fillStyle=(x/36)%2?"#7d512c":"#96653a";c.fillRect(x,0,34,h);
+      c.strokeStyle="rgba(60,35,15,.5)";c.lineWidth=1.2;
+      for(var i=0;i<7;i++){c.beginPath();var gx=x+4+Math.random()*28;
+        c.moveTo(gx,0);c.bezierCurveTo(gx+3,h*.33,gx-3,h*.66,gx,h);c.stroke()}
+      c.fillStyle="rgba(0,0,0,.35)";c.fillRect(x+34,0,2,h);
+    }
+  },1);
+  TEX.stone=canvasTex(256,256,function(c,w,h){
+    c.fillStyle="#8d8578";c.fillRect(0,0,w,h);
+    var bh=36;
+    for(var y=0;y<h/bh;y++)for(var x=-1;x<4;x++){
+      var ox=x*72+(y%2?36:0),oy=y*bh;
+      c.fillStyle=["#9a9284","#847c6e","#a39a8a"][(x+y+8)%3];
+      c.fillRect(ox+2,oy+2,68,bh-4);
+      speckle(c,0,0,["#000"],0,1);
+    }
+    speckle(c,w,h,["#6f675a","#b5ac9c"],700,2.5);
+  },1);
+  TEX.plaster=canvasTex(256,256,function(c,w,h){
+    c.fillStyle="#f3e3c2";c.fillRect(0,0,w,h);
+    speckle(c,w,h,["#e8d3ac","#fbf0d4","#dcc294"],900,3);
+  },1);
+  TEX.plasterNight=canvasTex(256,256,function(c,w,h){
+    c.fillStyle="#4a4270";c.fillRect(0,0,w,h);
+    speckle(c,w,h,["#3e3763","#574e82","#655a96"],900,3);
+  },1);
+  TEX.glow=canvasTex(128,128,function(c,w,h){
+    var g=c.createRadialGradient(64,64,2,64,64,62);
+    g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(0.4,"rgba(255,255,255,.45)");
+    g.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+  },1);
+  TEX.portal=canvasTex(256,256,function(c,w,h){
+    var g=c.createRadialGradient(128,128,4,128,128,126);
+    g.addColorStop(0,"rgba(255,240,255,.98)");g.addColorStop(0.35,"rgba(216,130,255,.85)");
+    g.addColorStop(0.72,"rgba(147,51,234,.55)");g.addColorStop(1,"rgba(88,28,135,0)");
+    c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=3;
+    for(var i=0;i<5;i++){c.beginPath();c.arc(128,128,22+i*22,i,i+3.6);c.stroke()}
+  },1);
+}
+function mat(color,opts){
+  opts=opts||{};
+  var key=color+"|"+(opts.map||"")+"|"+(opts.emissive||0)+"|"+(opts.rough==null?0.85:opts.rough)+"|"+(opts.metal||0)+"|"+(opts.opacity==null?1:opts.opacity);
+  if(MAT[key])return MAT[key];
+  var m=new THREE.MeshStandardMaterial({
+    color:color,roughness:opts.rough==null?0.85:opts.rough,metalness:opts.metal||0,
+    map:opts.map?TEX[opts.map]:null,
+    emissive:opts.emissive||0x000000,emissiveIntensity:opts.emissiveI||0,
+    transparent:opts.opacity!=null&&opts.opacity<1,opacity:opts.opacity==null?1:opts.opacity,
+    side:opts.double?THREE.DoubleSide:THREE.FrontSide
+  });
+  MAT[key]=m;return m;
+}
+function addMesh(parent,geo,material,x,y,z,cast){
+  var m=new THREE.Mesh(geo,material);
+  m.position.set(x||0,y||0,z||0);
+  m.castShadow=cast!==false; m.receiveShadow=true;
+  parent.add(m);return m;
+}
+function bx(parent,w,h,d,material,x,y,z,cast){return addMesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z,cast)}
+function cyl(parent,rt,rb,h,material,x,y,z,seg,cast){return addMesh(parent,new THREE.CylinderGeometry(rt,rb,h,seg||12),material,x,y,z,cast)}
+function cone(parent,r,h,material,x,y,z,seg,cast){return addMesh(parent,new THREE.ConeGeometry(r,h,seg||14),material,x,y,z,cast)}
+function sph(parent,r,material,x,y,z,cast){return addMesh(parent,new THREE.SphereGeometry(r,14,11),material,x,y,z,cast)}
+function makeLabel(text,y,scale,fg){
+  text=String(text==null?"":text);
+  var cv=document.createElement("canvas");cv.height=56;
+  var cx=cv.getContext("2d"),fontPx=27;
+  cx.font="bold "+fontPx+"px sans-serif";
+  var tw=cx.measureText(text).width;
+  cv.width=Math.max(220,Math.min(512,Math.ceil(tw+56)));
+  cx=cv.getContext("2d");cx.font="bold "+fontPx+"px sans-serif";
+  while(fontPx>14&&cx.measureText(text).width>cv.width-48){fontPx--;cx.font="bold "+fontPx+"px sans-serif"}
+  cx.fillStyle="rgba(20,12,44,0.86)";cx.beginPath();
+  if(cx.roundRect)cx.roundRect(14,6,cv.width-28,44,15);else cx.rect(14,6,cv.width-28,44);
+  cx.fill();cx.strokeStyle="rgba(255,184,0,.85)";cx.lineWidth=2.5;cx.stroke();
+  cx.fillStyle=fg||"#fde68a";cx.textAlign="center";cx.fillText(text,cv.width/2,38);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+  var s=scale||1;
+  sp.scale.set(2.0*s*(cv.width/256),0.44*s,1);
+  sp.position.y=y;sp.renderOrder=6;
+  return sp;
+}
+function disposeGroup(g){
+  if(!g)return;
+  g.traverse(function(o){
+    if(o.geometry)o.geometry.dispose();
+    if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}
+  });
+  if(g.parent)g.parent.remove(g);
+}
+
+function roofPrism(parent,w,h,d,material,x,y,z){
+  /* atap piramida 4 sisi bertekstur genteng */
+  var r=cone(parent,Math.max(w,d)*0.74,h,material,x,y,z,4);
+  r.rotation.y=Math.PI/4;
+  r.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));
+  return r;
+}
+function windowGlow(parent,x,y,z,ry,night){
+  var m=bx(parent,0.34,0.44,0.05,mat(night?0xffd97a:0xffe9a8,{emissive:night?0xffb020:0xcc8a20,emissiveI:night?1.15:0.55,rough:0.35}),x,y,z,false);
+  m.rotation.y=ry||0;
+  var f=bx(parent,0.42,0.06,0.06,mat(0x5b3a1e,{map:"wood"}),x,y+0.25,z,false);f.rotation.y=ry||0;
+  return m;
+}
+function doorAndStep(parent,z,night){
+  bx(parent,0.56,0.92,0.07,mat(0x6b4423,{map:"wood"}),0,0.52,z,false);
+  bx(parent,0.08,0.08,0.09,mat(0xffb800,{metal:0.7,rough:0.3}),0.18,0.52,z+0.02,false);
+  bx(parent,0.9,0.12,0.42,mat(0x9a9284,{map:"stone"}),0,0.06,z+0.2,false);
+}
+function chimney(parent,x,y,z){
+  bx(parent,0.34,0.85,0.34,mat(0xa89a8c,{map:"stone"}),x,y,z);
+  bx(parent,0.46,0.12,0.46,mat(0x6f675a,{map:"stone"}),x,y+0.46,z);
+  var emitter={x:x,y:y+0.55,z:z,parent:parent,sprites:[]};
+  for(var i=0;i<5;i++){
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:0xf5f0e8,transparent:true,opacity:0.32,depthWrite:false}));
+    sp.scale.set(0.5,0.5,1);sp.position.set(x,y+0.6,z);
+    parent.add(sp);emitter.sprites.push({sp:sp,ph:i/5});
+  }
+  smokeEmitters.push(emitter);
+}
+function houseModel(opts){
+  /* rumah dekoratif / basis bangunan: fondasi batu, dinding, atap genteng,
+     jendela menyala, pintu, cerobong berasap */
+  var g=new THREE.Group(),night=opts.night;
+  var w=opts.w||2.1,d=opts.d||2.0,h=opts.h||1.35;
+  bx(g,w+0.34,0.34,d+0.34,mat(0xa89a8c,{map:"stone"}),0,0.17,0);
+  bx(g,w,h,d,mat(night?0x8f86b8:0xffffff,{map:night?"plasterNight":"plaster"}),0,0.34+h/2,0);
+  /* rangka kayu sudut */
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){
+    bx(g,0.13,h,0.13,mat(0x6b4423,{map:"wood"}),c[0]*(w/2-0.02),0.34+h/2,c[1]*(d/2-0.02),false);
+  });
+  bx(g,w+0.22,0.14,d+0.22,mat(0x6b4423,{map:"wood"}),0,0.34+h+0.04,0);
+  roofPrism(g,w+0.55,opts.roofH||0.95,d+0.55,mat(0xffffff,{map:opts.roof||"roofRed",rough:0.9}),0,0.34+h+0.11+(opts.roofH||0.95)/2,0);
+  bx(g,0.16,0.16,Math.min(w,d)*0.62,mat(0x5b3a1e,{map:"wood"}),0,0.34+h+0.11+(opts.roofH||0.95),0,false);
+  doorAndStep(g,d/2+0.03,night);
+  windowGlow(g,-w/2+0.42,0.34+h*0.58,d/2+0.03,0,night);
+  windowGlow(g,w/2-0.42,0.34+h*0.58,d/2+0.03,0,night);
+  if(opts.chimney!==false)chimney(g,w/2-0.42,0.34+h+(opts.roofH||0.95)*0.72,-d/4);
+  return g;
+}
+function crystal(parent,x,y,z,s,color){
+  var m=addMesh(parent,new THREE.OctahedronGeometry(s),
+    mat(color||0xc084fc,{emissive:0x9333ea,emissiveI:1.05,rough:0.22,metal:0.15}),x,y,z,false);
+  m.scale.y=1.65;
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:0xc084fc,transparent:true,opacity:0.55,depthWrite:false}));
+  glow.scale.set(s*5.2,s*5.2,1);glow.position.set(x,y,z);parent.add(glow);
+  return m;
+}
+function buildingModel(b,night){
+  var type=b.type,lv=b.level||1,g=new THREE.Group();
+  var s=0.94+Math.min(lv,8)*0.035;g.scale.setScalar(s);
+  var roof=night?"roofPurple":"roofRed";
+  if(type==="townhall"||type==="builderhall"){
+    var h=houseModel({w:2.55,d:2.45,h:1.65,roofH:1.25,roof:night?"roofPurple":"roofPurple",night:night});
+    g.add(h);
+    cyl(g,0.34,0.42,1.15,mat(night?0x6d5aa8:0x7c5cbf,{map:"stone"}),0,3.55,0,10);
+    cone(g,0.55,0.7,mat(0xffb800,{metal:0.55,rough:0.35}),0,4.45,0,10);
+    var flag=bx(g,0.72,0.4,0.04,mat(0xffb800,{double:true,emissive:0x92600a,emissiveI:0.35}),0.38,4.62,0,false);
+    swayList.push({o:flag,ph:Math.random()*6,amp:0.16,axis:"y"});
+    crystal(g,0,1.15,1.42,0.3,0xf0abfc);
+    bx(g,2.9,0.16,0.16,mat(0xffb800,{metal:0.5,rough:0.35}),0,2.06,1.28,false);
+  }else if(type==="goldmine"||type==="moonmine"){
+    g.add(houseModel({w:2.0,d:1.9,h:1.15,roofH:0.8,roof:"roofBlue",night:night,chimney:false}));
+    bx(g,0.85,0.95,0.1,mat(0x241a12,{rough:1}),0,0.62,1.0,false);
+    bx(g,1.0,0.16,0.14,mat(0x6b4423,{map:"wood"}),0,1.16,1.0,false);
+    var cr=crystal(g,0.78,1.55,0.55,0.24,type==="moonmine"?0xa5f3fc:0xffd700);
+    swayList.push({o:cr,ph:1,amp:0.5,axis:"spin"});
+    cyl(g,0.09,0.09,1.15,mat(0x475569,{metal:0.5,rough:0.4}),-0.8,0.75,0.75,8).rotation.z=0.65;
+    sph(g,0.3,mat(0x8d8578,{map:"stone"}),-0.85,0.24,0.95);
+    sph(g,0.22,mat(0x9a9284,{map:"stone"}),0.95,0.18,1.0);
+  }else if(type==="elixirmine"||type==="starwell"){
+    bx(g,2.2,0.34,2.2,mat(0xa89a8c,{map:"stone"}),0,0.17,0);
+    cyl(g,0.72,0.85,1.35,mat(night?0x7e57c2:0xa855f7,{opacity:0.88,emissive:0x7e22ce,emissiveI:0.4,rough:0.25}),0,1.0,0,16);
+    cyl(g,0.86,0.86,0.16,mat(0xffb800,{metal:0.55,rough:0.35}),0,1.72,0,16);
+    cyl(g,0.88,0.88,0.14,mat(0x5b3a1e,{map:"wood"}),0,0.38,0,16);
+    var orb=sph(g,0.4,mat(0xf0abfc,{emissive:0xc026d3,emissiveI:0.9,rough:0.25}),0,2.25,0,false);
+    swayList.push({o:orb,ph:2,amp:0.09,axis:"bob",baseY:2.25});
+    cyl(g,0.09,0.09,0.9,mat(0x6b4423,{map:"wood"}),0.95,0.8,0.4,8).rotation.z=-0.5;
+    windowGlow(g,-0.55,0.85,0.82,0,night);
+  }else if(type==="goldstore"){
+    g.add(houseModel({w:2.15,d:2.0,h:1.3,roofH:0.9,roof:roof,night:night}));
+    var coin=cyl(g,0.42,0.42,0.13,mat(0xffd700,{metal:0.75,rough:0.25,emissive:0x92600a,emissiveI:0.35}),0,1.55,1.06,20,false);
+    coin.rotation.x=Math.PI/2;
+    swayList.push({o:coin,ph:0,amp:0.7,axis:"spinZ"});
+  }else if(type==="barracks"){
+    g.add(houseModel({w:2.3,d:2.0,h:1.35,roofH:0.95,roof:"roofBlue",night:night}));
+    [-0.5,0.5].forEach(function(dx,i){
+      var sw=new THREE.Group();sw.position.set(dx,2.15,1.08);sw.rotation.z=i?0.65:-0.65;g.add(sw);
+      bx(sw,0.09,0.95,0.04,mat(0xe2e8f0,{metal:0.8,rough:0.22}),0,0.28,0,false);
+      bx(sw,0.36,0.07,0.06,mat(0xffb800,{metal:0.6,rough:0.3}),0,-0.22,0,false);
+      bx(sw,0.08,0.26,0.08,mat(0x5b3a1e,{map:"wood"}),0,-0.38,0,false);
+    });
+    bx(g,1.15,0.42,0.07,mat(0x991b1b,{double:true}),0,1.62,1.04,false);
+  }else if(type==="camp"){
+    bx(g,2.3,0.16,2.3,mat(0xb08954,{map:"dirt"}),0,0.08,0,false);
+    cone(g,1.35,1.55,mat(night?0x5b4a8a:0xd97706,{rough:0.95}),0,0.95,0,10);
+    cone(g,1.38,0.5,mat(0x92400e,{rough:0.95}),0,0.42,0,10);
+    bx(g,0.62,0.9,0.08,mat(0x451a03,{rough:1}),0,0.55,1.06,false);
+    cyl(g,0.045,0.045,2.25,mat(0x6b4423,{map:"wood"}),0,1.5,0,7);
+    var fl2=bx(g,0.58,0.34,0.04,mat(0xdc2626,{double:true}),0.31,2.42,0,false);
+    swayList.push({o:fl2,ph:3,amp:0.22,axis:"y"});
+    cyl(g,0.16,0.2,0.42,mat(0x78716c,{map:"stone"}),0.95,0.28,0.85,9);
+    var fire=cone(g,0.17,0.42,mat(0xfb923c,{emissive:0xea580c,emissiveI:1.2}),0.95,0.68,0.85,8,false);
+    swayList.push({o:fire,ph:0,amp:0.22,axis:"flicker"});
+  }else if(type==="cannon"||type==="doublecannon"){
+    cyl(g,1.05,1.2,0.5,mat(0x8d8578,{map:"stone"}),0,0.25,0,14);
+    bx(g,1.25,0.55,1.25,mat(0x6b4423,{map:"wood"}),0,0.72,0);
+    var barrels=type==="doublecannon"?[-0.3,0.3]:[0];
+    barrels.forEach(function(dx){
+      var bar=cyl(g,0.21,0.27,1.25,mat(0x334155,{metal:0.72,rough:0.32}),dx,1.18,0.42,12);
+      bar.rotation.x=Math.PI/2.55;
+      var ring=cyl(g,0.3,0.3,0.16,mat(0xffb800,{metal:0.6,rough:0.3}),dx,1.02,0.1,12,false);
+      ring.rotation.x=Math.PI/2.55;
+    });
+    [-0.72,0.72].forEach(function(dx){
+      var wh=cyl(g,0.4,0.4,0.14,mat(0x5b3a1e,{map:"wood"}),dx,0.4,0,14);
+      wh.rotation.z=Math.PI/2;
+    });
+    sph(g,0.24,mat(0x1f2937,{metal:0.5,rough:0.4}),0.8,0.24,0.8);
+    sph(g,0.24,mat(0x1f2937,{metal:0.5,rough:0.4}),0.8,0.7,0.8);
+  }else if(type==="tower"||type==="firecracker"||type==="clocktower"){
+    cyl(g,0.82,1.02,2.35,mat(night?0x8f86b8:0xd6c3a3,{map:night?"plasterNight":"stone"}),0,1.28,0,12);
+    cyl(g,1.02,1.02,0.24,mat(0x6b4423,{map:"wood"}),0,2.55,0,12);
+    for(var i=0;i<8;i++){
+      var a=i/8*Math.PI*2;
+      bx(g,0.24,0.34,0.24,mat(0x8d8578,{map:"stone"}),Math.cos(a)*0.9,2.82,Math.sin(a)*0.9,false);
+    }
+    cone(g,0.78,0.85,mat(0xffffff,{map:roof}),0,3.35,0,10);
+    doorAndStep(g,0.95,night);
+    windowGlow(g,0,1.95,0.9,0,night);
+    if(type==="clocktower"){
+      var face=cyl(g,0.4,0.4,0.08,mat(0xfff7ed,{emissive:0xffb020,emissiveI:0.35}),0,2.2,0.94,20,false);
+      face.rotation.x=Math.PI/2;
+    }else{
+      crystal(g,0,3.95,0,0.2,0xf0abfc);
+    }
+  }else if(type==="crusher"){
+    bx(g,1.9,0.4,1.9,mat(0x8d8578,{map:"stone"}),0,0.2,0);
+    bx(g,0.28,1.9,0.28,mat(0x6b4423,{map:"wood"}),-0.75,1.25,0);
+    bx(g,0.28,1.9,0.28,mat(0x6b4423,{map:"wood"}),0.75,1.25,0);
+    bx(g,1.85,0.28,0.34,mat(0x5b3a1e,{map:"wood"}),0,2.28,0);
+    bx(g,1.25,0.75,1.25,mat(0x57534e,{map:"stone"}),0,1.35,0);
+    cone(g,0.3,0.5,mat(0x44403c,{map:"stone"}),0,0.75,0,8).rotation.x=Math.PI;
+  }else if(type==="wall"||type==="nightwall"){
+    bx(g,2.5,1.25,0.62,mat(night?0x4c3a8f:0x6d4a9e,{map:"stone",rough:0.8}),0,0.72,0);
+    bx(g,2.62,0.18,0.76,mat(0xffb800,{metal:0.45,rough:0.4}),0,1.42,0,false);
+    [-1,0,1].forEach(function(dx){bx(g,0.42,0.36,0.68,mat(night?0x3b2a63:0x5b3a8a,{map:"stone"}),dx*0.82,1.66,0,false)});
+    crystal(g,0,1.05,0.38,0.16,0xf0abfc);
+  }else if(type==="bomb"){
+    sph(g,0.52,mat(0x1f2937,{metal:0.55,rough:0.35}),0,0.52,0);
+    cyl(g,0.12,0.16,0.3,mat(0x78716c,{metal:0.5,rough:0.4}),0,1.08,0,9);
+    var spark=sph(g,0.11,mat(0xfbbf24,{emissive:0xf59e0b,emissiveI:1.4}),0.12,1.28,0,false);
+    swayList.push({o:spark,ph:0,amp:0.35,axis:"flicker"});
+  }else if(type==="spring"){
+    bx(g,1.5,0.22,1.5,mat(0x6b4423,{map:"wood"}),0,0.14,0);
+    for(var r2=0;r2<3;r2++){
+      var tor=addMesh(g,new THREE.TorusGeometry(0.42-r2*0.05,0.07,8,20),mat(0x94a3b8,{metal:0.75,rough:0.3}),0,0.38+r2*0.26,0);
+      tor.rotation.x=Math.PI/2;
+    }
+    bx(g,1.15,0.14,1.15,mat(0xdc2626,{rough:0.7}),0,1.18,0);
+  }else{
+    g.add(houseModel({w:2.0,d:1.9,h:1.2,roofH:0.85,roof:roof,night:night}));
+  }
+  if(lv>=3&&type!=="wall"&&type!=="nightwall"){
+    bx(g,2.45,0.1,2.45,mat(0xffb800,{metal:0.5,rough:0.35,emissive:0x92600a,emissiveI:0.25}),0,0.36,0,false);
+  }
+  if(b.construct>0){
+    [[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]].forEach(function(c){
+      cyl(g,0.06,0.06,2.5,mat(0xb08954,{map:"wood"}),c[0],1.25,c[1],7,false);
+    });
+    bx(g,2.45,0.1,0.1,mat(0xb08954,{map:"wood"}),0,2.45,1.15,false);
+    bx(g,2.45,0.1,0.1,mat(0xb08954,{map:"wood"}),0,2.45,-1.15,false);
+  }
+  return g;
+}
+
+function treeModel(x,z,s,pine,night){
+  var g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s||1);
+  cyl(g,0.16,0.3,1.35,mat(0x6b4423,{map:"wood"}),0,0.67,0,9);
+  cyl(g,0.07,0.11,0.85,mat(0x6b4423,{map:"wood"}),0.34,1.25,0,7).rotation.z=-0.65;
+  var top=new THREE.Group();top.position.y=1.25;g.add(top);
+  if(pine){
+    cone(top,1.05,1.7,mat(night?0x1d4d3a:0x2e7d46,{rough:0.95}),0,0.85,0,11);
+    cone(top,0.82,1.45,mat(night?0x256b4e:0x37995a,{rough:0.95}),0,1.65,0,11);
+    cone(top,0.55,1.15,mat(night?0x2e8560:0x46b06b,{rough:0.95}),0,2.4,0,11);
+  }else{
+    sph(top,1.05,mat(night?0x2b6b45:0x3f9e4d,{rough:0.95}),0,1.05,0);
+    sph(top,0.78,mat(night?0x358457:0x53b95e,{rough:0.95}),0.62,1.5,0.18);
+    sph(top,0.7,mat(night?0x256b4e:0x37995a,{rough:0.95}),-0.6,1.45,-0.15);
+    sph(top,0.58,mat(0x6fce62,{rough:0.95}),0.05,1.95,0.25);
+    for(var i=0;i<5;i++){
+      var a=Math.random()*Math.PI*2;
+      sph(top,0.09,mat(0xef4444,{rough:0.5}),Math.cos(a)*0.95,0.9+Math.random()*0.9,Math.sin(a)*0.95,false);
+    }
+  }
+  swayList.push({o:top,ph:Math.random()*6,amp:0.022,axis:"swayZ"});
+  worldGroup.add(g);
+  return g;
+}
+function portalModel(night){
+  var g=new THREE.Group();g.position.set(PORTAL_POS.x,0,PORTAL_POS.z);
+  bx(g,4.6,0.32,2.2,mat(0x8d8578,{map:"stone"}),0,0.16,0);
+  [-1.75,1.75].forEach(function(dx){
+    bx(g,0.85,3.6,0.95,mat(0x9a9284,{map:"stone"}),dx,1.95,0);
+    bx(g,1.1,0.4,1.15,mat(0x6f675a,{map:"stone"}),dx,3.9,0);
+    bx(g,0.18,2.9,0.1,mat(0xc084fc,{emissive:0x9333ea,emissiveI:1.1}),dx+(dx<0?0.45:-0.45),1.95,0.5,false);
+    crystal(g,dx,4.55,0,0.3,0xc084fc);
+  });
+  bx(g,4.5,0.75,1.05,mat(0x8d8578,{map:"stone"}),0,4.25,0);
+  bx(g,4.7,0.18,1.2,mat(0xffb800,{metal:0.5,rough:0.35}),0,3.82,0,false);
+  var disc=new THREE.Mesh(new THREE.CircleGeometry(1.62,36),
+    new THREE.MeshBasicMaterial({map:TEX.portal,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  disc.position.set(0,2.05,0);g.add(disc);
+  var ring=addMesh(g,new THREE.TorusGeometry(1.68,0.07,10,42),
+    mat(0xd8b4fe,{emissive:0xa855f7,emissiveI:1.25,rough:0.3}),0,2.05,0.03,false);
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:0xa855f7,transparent:true,opacity:0.65,depthWrite:false}));
+  glow.scale.set(6.4,6.4,1);glow.position.set(0,2.1,0);g.add(glow);
+  var light=new THREE.PointLight(0xa855f7,1.35,13,1.6);
+  light.position.set(0,2.2,1.2);g.add(light);
+  /* partikel ungu naik */
+  var N=90,pos=new Float32Array(N*3),seed=[];
+  for(var i=0;i<N;i++){
+    pos[i*3]=(Math.random()-0.5)*3.2;pos[i*3+1]=Math.random()*4.2;pos[i*3+2]=(Math.random()-0.5)*1.4;
+    seed.push(0.35+Math.random()*0.8);
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  var pts=new THREE.Points(geo,new THREE.PointsMaterial({
+    color:0xd8b4fe,size:0.14,map:TEX.glow,transparent:true,opacity:0.9,depthWrite:false,
+    blending:THREE.AdditiveBlending}));
+  g.add(pts);
+  var label=makeLabel("🌀 Portal Petualangan",5.35,1.05,"#e9d5ff");g.add(label);
+  portalFx={disc:disc,ring:ring,pts:pts,seed:seed,light:light,glow:glow};
+  worldGroup.add(g);
+}
+function buildEnvironment(night){
+  /* tanah rumput + jalan tanah */
+  var ground=addMesh(worldGroup,new THREE.PlaneGeometry(52,52),
+    mat(night?0x5f7a68:0xffffff,{map:"grass",rough:1}),0,0,0,false);
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
+  function path(w,d,x,z){
+    var p=addMesh(worldGroup,new THREE.PlaneGeometry(w,d),
+      mat(night?0x9a8a76:0xffffff,{map:"dirt",rough:1}),x,0.02,z,false);
+    p.rotation.x=-Math.PI/2;p.receiveShadow=true;return p;
+  }
+  path(3.4,40,0,1.5);            /* jalan utama utara-selatan ke portal */
+  path(34,3.2,0,0);              /* jalan timur-barat */
+  path(3.0,3.0,-9.6,-9.6);path(3.0,3.0,9.6,-9.6);
+  path(3.0,3.0,-9.6,9.6);path(3.0,3.0,9.6,9.6);
+  var plaza=addMesh(worldGroup,new THREE.CircleGeometry(3.1,30),
+    mat(night?0x9a8a76:0xe8dcc0,{map:"stone",rough:0.95}),0,0.035,0,false);
+  plaza.rotation.x=-Math.PI/2;plaza.receiveShadow=true;
+  var ringGold=addMesh(worldGroup,new THREE.RingGeometry(2.55,2.78,40),
+    mat(0xffb800,{emissive:0x92600a,emissiveI:0.5,rough:0.4}),0,0.045,0,false);
+  ringGold.rotation.x=-Math.PI/2;
+  swayList.push({o:ringGold,ph:0,amp:0.12,axis:"spinFlat"});
+
+  /* kolam berkilau */
+  var pond=addMesh(worldGroup,new THREE.CircleGeometry(2.5,28),
+    mat(night?0x2b4a7a:0x38bdf8,{rough:0.12,metal:0.35,emissive:0x0369a1,emissiveI:0.28,opacity:0.92}),-15.5,0.04,-13.5,false);
+  pond.rotation.x=-Math.PI/2;pond.receiveShadow=true;
+  swayList.push({o:pond,ph:0,amp:0.03,axis:"pond"});
+  for(var pi=0;pi<9;pi++){
+    var pa=pi/9*Math.PI*2;
+    sph(worldGroup,0.32+Math.random()*0.22,mat(0x9a9284,{map:"stone"}),
+      -15.5+Math.cos(pa)*2.55,0.16,-13.5+Math.sin(pa)*2.55);
+  }
+
+  /* rumah dekoratif atap merah mengelilingi desa */
+  var houses=[[-15,-6,0.5],[-15.5,4,0.9],[15,-7,-0.5],[15.5,3,-0.9],
+              [-8,-16,0.15],[7.5,-16,-0.15],[-14,12.5,1.25],[14,12.5,-1.25]];
+  houses.forEach(function(hs,i){
+    var h=houseModel({w:2.5,d:2.3,h:1.5,roofH:1.1,
+      roof:i%3===2?"roofBlue":"roofRed",night:night});
+    h.position.set(hs[0],0,hs[1]);h.rotation.y=hs[2];
+    worldGroup.add(h);
+  });
+
+  /* pohon berlapis */
+  var trees=[[-12,-12,1.25,0],[12,-12,1.15,1],[-17,-1,1.35,0],[17,-2,1.25,0],
+    [-11,15,1.1,1],[11,15,1.2,0],[-5,-17.5,1.3,1],[4,-17.5,1.15,0],
+    [-18,8,1.1,1],[18,8.5,1.3,0],[-13.5,-15,1.0,0],[13.5,-15.5,1.05,1],
+    [-7.5,17.8,0.95,0],[7.5,17.8,0.95,1],[-18.5,-10,1.2,1],[18.5,-11,1.1,0]];
+  trees.forEach(function(t){treeModel(t[0],t[1],t[2],!!t[3],night)});
+
+  /* pagar kayu keliling (instanced) + gerbang selatan */
+  var postGeo=new THREE.BoxGeometry(0.13,0.85,0.13);
+  var postMat=mat(0x7d512c,{map:"wood"});
+  var posts=[];
+  for(var fx=-19;fx<=19;fx+=1.35){
+    posts.push([fx,-19]);if(Math.abs(fx)>2.6)posts.push([fx,19]);
+  }
+  for(var fz=-17.6;fz<=17.6;fz+=1.35){posts.push([-19,fz]);posts.push([19,fz])}
+  var inst=new THREE.InstancedMesh(postGeo,postMat,posts.length);
+  var dummy=new THREE.Object3D();
+  posts.forEach(function(p,i){
+    dummy.position.set(p[0],0.42,p[1]);dummy.rotation.set(0,0,0);
+    dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
+  });
+  inst.castShadow=true;worldGroup.add(inst);
+  function rail(w,d,x,z){bx(worldGroup,w,0.1,d,mat(0x96653a,{map:"wood"}),x,0.62,z,false);
+    bx(worldGroup,w,0.1,d,mat(0x96653a,{map:"wood"}),x,0.3,z,false)}
+  rail(38.4,0.08,0,-19);rail(15.6,0.08,-11.2,19);rail(15.6,0.08,11.2,19);
+  rail(0.08,38.4,-19,0);rail(0.08,38.4,19,0);
+  /* gerbang */
+  [-2.5,2.5].forEach(function(dx){
+    bx(worldGroup,0.34,2.5,0.34,mat(0x6b4423,{map:"wood"}),dx,1.25,19);
+    sph(worldGroup,0.24,mat(0xffb800,{metal:0.55,rough:0.35,emissive:0x92600a,emissiveI:0.4}),dx,2.68,19,false);
+  });
+  bx(worldGroup,5.6,0.34,0.4,mat(0x5b3a1e,{map:"wood"}),0,2.42,19);
+  var gateLabel=makeLabel(night?"🌙 Basis Malam":"🏡 Desa Kakang",3.25,1.0);
+  gateLabel.position.set(0,3.25,19);worldGroup.add(gateLabel);
+
+  /* rumput + bunga + batu instanced */
+  function scatter(count,avoidPath){
+    var out=[];
+    while(out.length<count){
+      var x=(Math.random()-0.5)*41,z=(Math.random()-0.5)*41;
+      if(avoidPath&&(Math.abs(x)<2.1||Math.abs(z)<2.0))continue;
+      if(Math.hypot(x+15.5,z+13.5)<3)continue;
+      out.push([x,z]);
+    }
+    return out;
+  }
+  var grassN=quality===0?170:380;
+  var grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.09,0.42,5),
+    mat(night?0x2e7d46:0x46b06b,{rough:1}),grassN);
+  scatter(grassN,true).forEach(function(p,i){
+    dummy.position.set(p[0],0.2,p[1]);
+    dummy.rotation.set((Math.random()-0.5)*0.35,Math.random()*3,(Math.random()-0.5)*0.35);
+    var sc=0.75+Math.random()*0.9;dummy.scale.set(sc,sc,sc);
+    dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
+  });
+  dummy.scale.set(1,1,1);worldGroup.add(grass);
+  swayList.push({o:grass,ph:0,amp:0.006,axis:"swayZ"});
+  var flowerN=quality===0?60:140;
+  var flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(0.11,8,7),
+    mat(0xffffff,{rough:0.6}),flowerN);
+  var fColors=[new THREE.Color(0xf472b6),new THREE.Color(0xfacc15),
+    new THREE.Color(0xffffff),new THREE.Color(0xc084fc),new THREE.Color(0xfb7185)];
+  scatter(flowerN,true).forEach(function(p,i){
+    dummy.position.set(p[0],0.3,p[1]);dummy.rotation.set(0,0,0);
+    var sc=0.8+Math.random()*0.7;dummy.scale.set(sc,sc*0.75,sc);
+    dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);
+    if(flowers.setColorAt)flowers.setColorAt(i,fColors[i%fColors.length]);
+  });
+  dummy.scale.set(1,1,1);worldGroup.add(flowers);
+  var rockN=46;
+  var rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.3),
+    mat(0x9a9284,{map:"stone",rough:0.95}),rockN);
+  scatter(rockN,true).forEach(function(p,i){
+    dummy.position.set(p[0],0.14,p[1]);
+    dummy.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+    var sc=0.5+Math.random()*1.15;dummy.scale.set(sc,sc*0.72,sc);
+    dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
+  });
+  dummy.scale.set(1,1,1);rocks.castShadow=true;worldGroup.add(rocks);
+  /* semak */
+  for(var bi=0;bi<14;bi++){
+    var bp=scatter(1,true)[0];
+    var bush=sph(worldGroup,0.52+Math.random()*0.3,mat(night?0x2b6b45:0x37995a,{rough:1}),bp[0],0.4,bp[1]);
+    bush.scale.y=0.72;
+    swayList.push({o:bush,ph:Math.random()*6,amp:0.015,axis:"swayZ"});
+  }
+  /* lampu jalan */
+  [[-2.6,-8],[2.6,-8],[-2.6,7],[2.6,7],[-8,2.4],[8,2.4]].forEach(function(p){
+    cyl(worldGroup,0.07,0.09,2.3,mat(0x44403c,{metal:0.4,rough:0.5}),p[0],1.15,p[1],8);
+    sph(worldGroup,0.24,mat(0xffe9a8,{emissive:0xffb020,emissiveI:night?1.5:0.8,rough:0.3}),p[0],2.45,p[1],false);
+    var lg=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:0xffd97a,transparent:true,opacity:night?0.6:0.32,depthWrite:false}));
+    lg.scale.set(1.7,1.7,1);lg.position.set(p[0],2.45,p[1]);worldGroup.add(lg);
+  });
+  portalModel(night);
+}
+
+var HERO_STYLE={
+  justin:{armor:0x2563eb,trim:0xffb800,cape:0xdc2626,skin:0xfcd9b0,hair:0x3b2314,weapon:"sword",scale:1},
+  sinta:{armor:0x0f766e,trim:0xfacc15,cape:0x166534,skin:0xfde0c0,hair:0x7c2d12,weapon:"bow",scale:0.97},
+  bima:{armor:0xb45309,trim:0xfde68a,cape:0x7c2d12,skin:0xe8b48c,hair:0x1c1917,weapon:"hammer",scale:1.22},
+  dewi:{armor:0x6d28d9,trim:0xf0abfc,cape:0x4c1d95,skin:0xfde8d8,hair:0x312e81,weapon:"staff",scale:0.98},
+  arka:{armor:0x0e7490,trim:0xfca5a5,cape:0x991b1b,skin:0xfcd9b0,hair:0x111827,weapon:"spear",scale:1.03}
+};
+function limb(parent,x,y,z,w,len,d,material){
+  var pivot=new THREE.Group();pivot.position.set(x,y,z);parent.add(pivot);
+  bx(pivot,w,len,d,material,0,-len/2+0.06,0);
+  return pivot;
+}
+function characterModel(style,isHero){
+  var g=new THREE.Group();
+  var armor=mat(style.armor,{rough:0.55,metal:0.22});
+  var trim=mat(style.trim,{rough:0.32,metal:0.62,emissive:0x5c3d05,emissiveI:0.3});
+  var skin=mat(style.skin,{rough:0.75});
+  var legL=limb(g,-0.17,0.78,0,0.21,0.72,0.24,mat(0x334155,{rough:0.8}));
+  var legR=limb(g,0.17,0.78,0,0.21,0.72,0.24,mat(0x334155,{rough:0.8}));
+  bx(legL,0.24,0.15,0.36,mat(0x5b3a1e,{map:"wood"}),0,-0.68,0.06);
+  bx(legR,0.24,0.15,0.36,mat(0x5b3a1e,{map:"wood"}),0,-0.68,0.06);
+  bx(legL,0.25,0.2,0.28,trim,0,-0.32,0,false);
+  bx(legR,0.25,0.2,0.28,trim,0,-0.32,0,false);
+  var torso=new THREE.Group();torso.position.y=0.78;g.add(torso);
+  bx(torso,0.66,0.72,0.4,armor,0,0.36,0);
+  bx(torso,0.7,0.2,0.44,trim,0,0.08,0,false);          /* sabuk emas */
+  bx(torso,0.3,0.34,0.06,trim,0,0.48,0.22,false);      /* emblem dada */
+  crystal(torso,0,0.48,0.28,0.09,0xf0abfc);
+  bx(torso,0.68,0.16,0.42,trim,0,0.72,0,false);        /* kerah armor */
+  var cape=addMesh(torso,new THREE.PlaneGeometry(0.68,1.02),
+    mat(style.cape,{double:true,rough:0.92}),0,0.28,-0.27);
+  cape.rotation.x=0.1;
+  var armL=limb(torso,-0.44,0.64,0,0.2,0.6,0.22,armor);
+  var armR=limb(torso,0.44,0.64,0,0.2,0.6,0.22,armor);
+  sph(armL,0.19,trim,0,-0.02,0);sph(armR,0.19,trim,0,-0.02,0); /* bahu armor */
+  bx(armL,0.19,0.17,0.19,skin,0,-0.6,0);
+  bx(armR,0.19,0.17,0.19,skin,0,-0.6,0);
+  var head=new THREE.Group();head.position.y=1.62;g.add(head);
+  bx(head,0.5,0.52,0.48,skin,0,0.1,0);
+  bx(head,0.54,0.2,0.52,mat(style.hair,{rough:0.9}),0,0.4,-0.02); /* rambut */
+  bx(head,0.54,0.34,0.12,mat(style.hair,{rough:0.9}),0,0.2,-0.22,false);
+  bx(head,0.07,0.09,0.03,mat(0x1f2937,{rough:0.4}),-0.12,0.12,0.25,false);
+  bx(head,0.07,0.09,0.03,mat(0x1f2937,{rough:0.4}),0.12,0.12,0.25,false);
+  bx(head,0.16,0.04,0.03,mat(0xb45309,{rough:0.6}),0,-0.08,0.25,false);
+  if(isHero){
+    var band=cyl(head,0.31,0.31,0.13,trim,0,0.36,0,14,false);
+    crystal(head,0,0.37,0.3,0.07,0xf0abfc);
+  }
+  var weapon=new THREE.Group();weapon.position.set(0,-0.62,0.1);armR.add(weapon);
+  if(style.weapon==="sword"){
+    bx(weapon,0.09,0.3,0.09,mat(0x5b3a1e,{map:"wood"}),0,-0.1,0);
+    bx(weapon,0.38,0.07,0.08,trim,0,0.08,0,false);
+    bx(weapon,0.11,1.02,0.035,mat(0xe2e8f0,{metal:0.85,rough:0.18}),0,0.62,0);
+    cone(weapon,0.08,0.22,mat(0xe2e8f0,{metal:0.85,rough:0.18}),0,1.22,0,4,false);
+    var shield=bx(armL,0.09,0.72,0.56,trim,-0.17,-0.38,0);
+    bx(armL,0.1,0.42,0.34,mat(style.cape,{rough:0.6}),-0.18,-0.38,0,false);
+    crystal(armL,-0.24,-0.38,0,0.08,0xf0abfc);
+  }else if(style.weapon==="bow"){
+    var bow=addMesh(weapon,new THREE.TorusGeometry(0.52,0.045,8,22,Math.PI*1.25),
+      mat(0x7d512c,{map:"wood"}),0,0.25,0.12);
+    bow.rotation.z=Math.PI*0.87;
+    bx(weapon,0.03,0.95,0.03,mat(0xf8fafc,{rough:0.5}),-0.34,0.25,0.12,false);
+    cyl(torso,0.13,0.15,0.62,mat(0x92400e,{map:"wood"}),0.24,0.42,-0.3,9).rotation.z=0.4;
+  }else if(style.weapon==="hammer"){
+    cyl(weapon,0.06,0.07,1.05,mat(0x5b3a1e,{map:"wood"}),0,0.3,0,9);
+    bx(weapon,0.62,0.4,0.4,mat(0x78716c,{map:"stone",metal:0.3,rough:0.5}),0,0.88,0);
+    bx(weapon,0.66,0.12,0.44,trim,0,0.88,0,false);
+  }else if(style.weapon==="staff"){
+    cyl(weapon,0.045,0.055,1.55,mat(0x4c1d95,{map:"wood"}),0,0.45,0,9);
+    crystal(weapon,0,1.38,0,0.17,0xf0abfc);
+    cone(head,0.42,0.72,mat(0x4c1d95,{rough:0.85}),0.06,0.78,0,12).rotation.z=-0.14;
+    cyl(head,0.46,0.46,0.06,mat(0x4c1d95,{rough:0.85}),0,0.48,0,14,false);
+  }else if(style.weapon==="spear"){
+    cyl(weapon,0.04,0.05,1.7,mat(0x5b3a1e,{map:"wood"}),0,0.5,0,9);
+    cone(weapon,0.11,0.46,mat(0xe2e8f0,{metal:0.85,rough:0.18}),0,1.55,0,8,false);
+    bx(weapon,0.3,0.18,0.04,mat(0xdc2626,{double:true}),0.17,1.22,0,false);
+  }
+  g.scale.setScalar(style.scale||1);
+  return {group:g,legL:legL,legR:legR,armL:armL,armR:armR,torso:torso,head:head,cape:cape,weapon:weapon};
+}
+function animateCharacter(parts,t,speed,attackT,attackKind){
+  var moving=speed>0.08;
+  var freq=moving?(speed>4.6?11.5:8.2):2.1;
+  var amp=moving?(speed>4.6?0.82:0.62):0.05;
+  var s=Math.sin(t*freq);
+  parts.legL.rotation.x=s*amp;
+  parts.legR.rotation.x=-s*amp;
+  parts.armL.rotation.x=-s*amp*0.85;
+  parts.armR.rotation.x=s*amp*0.85;
+  parts.torso.position.y=0.78+(moving?Math.abs(Math.cos(t*freq))*0.075:Math.sin(t*2.1)*0.022);
+  parts.torso.rotation.x=moving?0.1:Math.sin(t*2.1)*0.02;
+  parts.torso.rotation.y=moving?s*0.09:0;
+  parts.head.rotation.y=moving?0:Math.sin(t*0.7)*0.14;
+  parts.cape.rotation.x=0.1+(moving?0.34+Math.sin(t*freq)*0.1:Math.sin(t*2.4)*0.06);
+  if(attackT>0){
+    var k=1-attackT; /* 0..1 */
+    var swing=Math.sin(k*Math.PI);
+    if(attackKind==="heal"){
+      parts.armR.rotation.x=-2.7*swing;parts.armL.rotation.x=-2.7*swing;
+    }else if(attackKind==="invis"){
+      parts.armR.rotation.x=-1.6*swing;parts.torso.rotation.y=swing*1.4;
+    }else{
+      parts.armR.rotation.x=-2.45*swing+0.4;
+      parts.torso.rotation.y=-0.75*swing;
+    }
+  }
+}
+function dragonModel(){
+  var g=new THREE.Group();
+  var bodyMat=mat(0x7c3aed,{rough:0.55,metal:0.12});
+  var bellyMat=mat(0xfde68a,{rough:0.75});
+  var body=sph(g,0.72,bodyMat,0,1.02,0);body.scale.set(0.92,0.82,1.55);
+  var belly=sph(g,0.58,bellyMat,0,0.86,0.08,false);belly.scale.set(0.8,0.72,1.4);
+  var neck=cyl(g,0.3,0.46,1.05,bodyMat,0,1.55,1.05,11);neck.rotation.x=0.62;
+  var headG=new THREE.Group();headG.position.set(0,1.98,1.55);g.add(headG);
+  var skull=sph(headG,0.42,bodyMat,0,0,0);skull.scale.set(0.92,0.85,1.15);
+  bx(headG,0.5,0.3,0.62,bodyMat,0,-0.12,0.42);
+  bx(headG,0.44,0.12,0.5,bellyMat,0,-0.3,0.42,false);
+  [-0.17,0.17].forEach(function(dx){
+    sph(headG,0.085,mat(0x111827,{rough:0.25}),dx,0.13,0.36,false);
+    cone(headG,0.1,0.5,mat(0xfde68a,{rough:0.5}),dx*1.5,0.42,-0.18,8,false).rotation.x=-0.7;
+    sph(headG,0.055,mat(0x4c1d95,{rough:0.6}),dx*0.75,-0.08,0.72,false);
+  });
+  for(var i=0;i<5;i++){
+    cone(g,0.14,0.42,mat(0xf59e0b,{rough:0.55}),0,1.72-i*0.1,0.75-i*0.48,7,false).rotation.x=-0.35;
+  }
+  var tail=new THREE.Group();tail.position.set(0,1.0,-1.0);g.add(tail);
+  var tailMesh=cone(tail,0.34,1.9,bodyMat,0,0.08,-0.9,10);
+  tailMesh.rotation.x=-Math.PI/2.25;
+  cone(tail,0.3,0.62,mat(0xf59e0b,{rough:0.6}),0,0.32,-1.85,4,false).rotation.x=-0.5;
+  function wing(side){
+    var pivot=new THREE.Group();pivot.position.set(0.52*side,1.5,0.25);g.add(pivot);
+    var membrane=addMesh(pivot,new THREE.PlaneGeometry(2.15,1.05),
+      mat(0xc084fc,{double:true,opacity:0.88,rough:0.7,emissive:0x6b21a8,emissiveI:0.32}),
+      1.05*side,0.12,-0.22,false);
+    membrane.rotation.x=-Math.PI/2.25;membrane.rotation.z=side*0.18;
+    var arm=cyl(pivot,0.07,0.1,2.2,bodyMat,1.05*side,0.18,0.28,8,false);
+    arm.rotation.z=side*Math.PI/2.08;
+    return pivot;
+  }
+  var wingL=wing(-1),wingR=wing(1);
+  var legs=[];
+  [[-0.45,0.72],[0.45,0.72],[-0.48,-0.72],[0.48,-0.72]].forEach(function(p){
+    var leg=limb(g,p[0],0.82,p[1],0.3,0.78,0.34,bodyMat);
+    bx(leg,0.34,0.16,0.48,bodyMat,0,-0.76,0.08);
+    legs.push(leg);
+  });
+  bx(g,0.78,0.16,0.9,mat(0x991b1b,{rough:0.7}),0,1.62,-0.08); /* pelana */
+  bx(g,0.84,0.08,0.96,mat(0xffb800,{metal:0.5,rough:0.35}),0,1.53,-0.08,false);
+  g.visible=false;
+  return {group:g,wingL:wingL,wingR:wingR,tail:tail,head:headG,legs:legs};
+}
+var NPC_DEFS=[
+  {name:"Bu Sari",shirt:0xdb2777,skin:0xfde0c0,path:[[-8,7],[8,7],[8,-4],[-8,-4]]},
+  {name:"Pak Tani",shirt:0x059669,skin:0xe8b48c,path:[[7,-9],[7,9],[-7,9],[-7,-9]]},
+  {name:"Nara",shirt:0x2563eb,skin:0xfcd9b0,path:[[-4,12],[4,12],[4,4],[-4,4]]},
+  {name:"Dodi",shirt:0xd97706,skin:0xe8b48c,path:[[10,0],[0,-10],[-10,0],[0,10]]}
+];
+function buildNPCs(){
+  npcList=[];
+  NPC_DEFS.forEach(function(def,i){
+    var style={armor:def.shirt,trim:0xfde68a,cape:def.shirt,skin:def.skin,
+      hair:0x3b2314,weapon:"none",scale:0.88};
+    var parts=characterModel(style,false);
+    /* warga tanpa senjata/jubah perang: sembunyikan cape */
+    parts.cape.visible=false;parts.weapon.visible=false;
+    var label=makeLabel(def.name,2.45,0.82,"#ffffff");
+    parts.group.add(label);
+    parts.group.position.set(def.path[0][0],0,def.path[0][1]);
+    worldGroup.add(parts.group);
+    npcList.push({def:def,parts:parts,wp:1,speed:0.85+i*0.12,
+      pos:{x:def.path[0][0],z:def.path[0][1]},angle:0,wait:i*1.7});
+  });
+}
+
+function buildSky(night){
+  var skyGeo=new THREE.SphereGeometry(95,20,14);
+  var skyMat=new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,fog:false,
+    uniforms:{
+      top:{value:new THREE.Color(night?0x141038:0x3d9be9)},
+      mid:{value:new THREE.Color(night?0x33235e:0x9fd8f5)},
+      bot:{value:new THREE.Color(night?0x5b3a7a:0xfdf3d8)}
+    },
+    vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader:"uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;"+
+      "void main(){float h=normalize(vP).y;vec3 c=h>0.22?mix(mid,top,smoothstep(0.22,0.75,h)):mix(bot,mid,smoothstep(-0.08,0.22,h));gl_FragColor=vec4(c,1.0);}"
+  });
+  var sky=new THREE.Mesh(skyGeo,skyMat);worldGroup.add(sky);
+  /* matahari / bulan + glow */
+  var orb=sph(worldGroup,3.2,mat(night?0xf5f3ce:0xfff2b0,
+    {emissive:night?0xd9d29a:0xffc93c,emissiveI:1.6,rough:1}),night?-38:42,night?34:40,-62,false);
+  orb.material=new THREE.MeshBasicMaterial({color:night?0xf5f3ce:0xfff2b0,fog:false});
+  var og=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,
+    color:night?0xe7e5c8:0xffd97a,transparent:true,opacity:0.85,depthWrite:false,fog:false}));
+  og.scale.set(26,26,1);og.position.copy(orb.position);worldGroup.add(og);
+  /* awan */
+  cloudList=[];
+  for(var i=0;i<(quality===0?5:8);i++){
+    var cg=new THREE.Group();
+    var cm=new THREE.MeshStandardMaterial({color:night?0x8b84b8:0xffffff,
+      transparent:true,opacity:night?0.5:0.88,roughness:1,fog:false});
+    for(var j=0;j<4;j++){
+      var puff=new THREE.Mesh(new THREE.SphereGeometry(1.6+Math.random()*1.5,12,9),cm);
+      puff.position.set(j*2.1-3,Math.random()*0.7,Math.random()*1.2);
+      puff.scale.y=0.52;cg.add(puff);
+    }
+    cg.position.set((Math.random()-0.5)*95,25+Math.random()*11,-38-Math.random()*30);
+    worldGroup.add(cg);
+    cloudList.push({g:cg,speed:0.22+Math.random()*0.3});
+  }
+  /* burung */
+  birdList=[];
+  for(var b=0;b<3;b++){
+    var bg=new THREE.Group();
+    var wm=mat(0x334155,{double:true,rough:0.9});
+    var wl=addMesh(bg,new THREE.PlaneGeometry(0.85,0.3),wm,-0.42,0,0,false);
+    var wr=addMesh(bg,new THREE.PlaneGeometry(0.85,0.3),wm,0.42,0,0,false);
+    sph(bg,0.16,mat(0x475569,{rough:0.9}),0,0,0,false);
+    worldGroup.add(bg);
+    birdList.push({g:bg,wl:wl,wr:wr,r:17+b*4,h:13.5+b*1.6,ph:b*2.1,speed:0.14+b*0.025});
+  }
+  /* kupu-kupu */
+  butterflyList=[];
+  var bColors=[0xf472b6,0xfacc15,0xc084fc,0x7dd3fc];
+  for(var k=0;k<4;k++){
+    var kg=new THREE.Group();
+    var km=mat(bColors[k],{double:true,rough:0.6,emissive:bColors[k],emissiveI:0.25});
+    var kl=addMesh(kg,new THREE.PlaneGeometry(0.3,0.24),km,-0.15,0,0,false);
+    var kr=addMesh(kg,new THREE.PlaneGeometry(0.3,0.24),km,0.15,0,0,false);
+    worldGroup.add(kg);
+    butterflyList.push({g:kg,wl:kl,wr:kr,cx:(Math.random()-0.5)*22,
+      cz:(Math.random()-0.5)*22,ph:k*1.7});
+  }
+}
+function buildingsSignature(){
+  var parts=[isNightVillage()?"malam":"utama",S.hero];
+  (S.buildings||[]).forEach(function(b){
+    parts.push(b.uid+":"+b.type+":"+b.level+":"+b.x+","+b.y+":"+(b.construct>0?1:0));
+  });
+  return parts.join("|");
+}
+function buildBuildings(night){
+  if(buildingGroup)disposeGroup(buildingGroup);
+  /* asap bangunan lama ikut dibuang: saring emitter yang parent-nya di grup lama */
+  smokeEmitters=smokeEmitters.filter(function(e){
+    var n=e.parent;while(n){if(n===buildingGroup)return false;n=n.parent}return true;
+  });
+  swayList=swayList.filter(function(s){
+    var n=s.o;while(n){if(n===buildingGroup)return false;n=n.parent}return true;
+  });
+  buildingGroup=new THREE.Group();worldGroup.add(buildingGroup);
+  (S.buildings||[]).forEach(function(b){
+    if(!BDEF[b.type])return;
+    var model=buildingModel(b,night);
+    var wp=buildingWorld(b);
+    model.position.set(wp.x,0,wp.z);
+    var labelH=b.type==="townhall"||b.type==="builderhall"?5.35:
+      (b.type==="tower"||b.type==="clocktower"||b.type==="firecracker")?4.55:3.15;
+    var d=BDEF[b.type];
+    var label=makeLabel(d.icon+" "+d.name+" Lv"+b.level+(b.construct>0?" 🚧":""),labelH,0.86);
+    model.add(label);
+    buildingGroup.add(model);
+  });
+  builtSig=buildingsSignature();
+}
+function buildHero(){
+  var heroId=S.hero||"justin";
+  if(heroGroup)disposeGroup(heroGroup);
+  var style=HERO_STYLE[heroId]||HERO_STYLE.justin;
+  heroParts=characterModel(style,true);
+  heroGroup=heroParts.group;
+  var h=(typeof getHero==="function")?getHero():{name:"Justin"};
+  var pn=$("hudPlayerName");
+  var labelText=h.name+((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
+  var label=makeLabel("⭐ "+labelText,2.62,0.95,"#ffffff");
+  heroGroup.add(label);
+  /* lingkaran target berputar + berdenyut */
+  targetRing=new THREE.Group();
+  var ring=addMesh(targetRing,new THREE.RingGeometry(0.62,0.78,36),
+    mat(0xffb800,{emissive:0xd97706,emissiveI:0.9,rough:0.35,double:true}),0,0.05,0,false);
+  ring.rotation.x=-Math.PI/2;
+  var disc=addMesh(targetRing,new THREE.CircleGeometry(0.6,30),
+    mat(0xfde68a,{opacity:0.28,emissive:0xd97706,emissiveI:0.5,double:true}),0,0.04,0,false);
+  disc.rotation.x=-Math.PI/2;
+  for(var i=0;i<4;i++){
+    var a=i/4*Math.PI*2;
+    bx(targetRing,0.16,0.07,0.3,mat(0xffb800,{emissive:0xd97706,emissiveI:0.9}),
+      Math.cos(a)*0.92,0.06,Math.sin(a)*0.92,false).rotation.y=-a;
+  }
+  heroGroup.add(targetRing);
+  heroGroup.position.set(heroPos.x,0,heroPos.z);
+  heroGroup.rotation.y=heroAngle;
+  scene.add(heroGroup);
+  heroBuiltFor=heroId+"|"+labelText;lastHeroOpacity=1;
+}
+function buildWorld(){
+  var night=(typeof isNightVillage==="function")&&isNightVillage();
+  if(worldGroup)disposeGroup(worldGroup);
+  smokeEmitters=[];swayList=[];portalFx=null;
+  worldGroup=new THREE.Group();scene.add(worldGroup);
+  scene.fog=new THREE.Fog(night?0x2a1e4e:0xbfe6f7,42,105);
+  if(hemiLight){
+    hemiLight.color.set(night?0x8b7fd4:0xcfefff);
+    hemiLight.groundColor.set(night?0x2e4a3a:0x6aa84f);
+    hemiLight.intensity=night?0.62:0.85;
+  }
+  if(sunLight){
+    sunLight.color.set(night?0xb9a8ff:0xfff1cf);
+    sunLight.intensity=night?0.72:1.28;
+    sunLight.position.set(night?-16:20,night?24:30,-14);
+  }
+  buildSky(night);
+  buildEnvironment(night);
+  buildBuildings(night);
+  buildNPCs();
+  if(!dragonGroup||!dragonGroup.parent){
+    var dm=dragonModel();dragonParts=dm;dragonGroup=dm.group;scene.add(dragonGroup);
+  }
+}
+function applyQuality(q){
+  quality=clamp(q,0,2);
+  if(!renderer)return;
+  var dpr=window.devicePixelRatio||1;
+  renderer.setPixelRatio(Math.min(dpr,quality===2?1.8:quality===1?1.35:1));
+  renderer.shadowMap.enabled=quality>0;
+  if(sunLight){
+    sunLight.castShadow=quality>0;
+    var sz=quality===2?2048:1024;
+    if(sunLight.shadow.mapSize.x!==sz){
+      sunLight.shadow.mapSize.set(sz,sz);
+      if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null}
+    }
+  }
+  resizeRenderer();
+}
+function resizeRenderer(){
+  if(!renderer)return;
+  var w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+function initScene(){
+  if(renderer)return true;
+  if(typeof THREE==="undefined")return false;
+  try{
+    buildTextures();
+    renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"low-power"});
+  }catch(e){return false}
+  try{
+    renderer.outputEncoding=THREE.sRGBEncoding;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1.12;
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    $("jelCanvasWrap").appendChild(renderer.domElement);
+    scene=new THREE.Scene();
+    camera=new THREE.PerspectiveCamera(55,window.innerWidth/window.innerHeight,0.1,240);
+    hemiLight=new THREE.HemisphereLight(0xcfefff,0x6aa84f,0.85);
+    scene.add(hemiLight);
+    sunLight=new THREE.DirectionalLight(0xfff1cf,1.28);
+    sunLight.position.set(20,30,-14);
+    sunLight.castShadow=true;
+    sunLight.shadow.camera.left=-27;sunLight.shadow.camera.right=27;
+    sunLight.shadow.camera.top=27;sunLight.shadow.camera.bottom=-27;
+    sunLight.shadow.camera.near=4;sunLight.shadow.camera.far=85;
+    sunLight.shadow.bias=-0.0006;
+    sunLight.shadow.mapSize.set(1024,1024);
+    scene.add(sunLight);scene.add(sunLight.target);
+    var fill=new THREE.DirectionalLight(0xa5d8ff,0.32);
+    fill.position.set(-14,18,20);scene.add(fill);
+    var coarse=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
+    applyQuality(qualityPicked?quality:(coarse||window.innerWidth<760?1:2));
+    buildWorld();
+    buildHero();
+    window.addEventListener("resize",resizeRenderer);
+    return true;
+  }catch(e){
+    try{renderer.dispose()}catch(_e){}
+    renderer=null;scene=null;
+    return false;
+  }
+}
+
+function collide(pos,radius){
+  pos.x=clamp(pos.x,-18.4,18.4);pos.z=clamp(pos.z,-18.4,18.4);
+  (S.buildings||[]).forEach(function(b){
+    if(b.type==="bomb"||b.type==="spring")return;
+    var wp=buildingWorld(b),half=b.type==="wall"||b.type==="nightwall"?1.25:1.18;
+    var dx=pos.x-wp.x,dz=pos.z-wp.z;
+    var px=half+radius-Math.abs(dx),pz=half+radius-Math.abs(dz);
+    if(px>0&&pz>0){
+      if(px<pz)pos.x=wp.x+(dx>=0?half+radius:-(half+radius));
+      else pos.z=wp.z+(dz>=0?half+radius:-(half+radius));
+    }
+  });
+  [-1.75,1.75].forEach(function(dx){
+    var px2=PORTAL_POS.x+dx,pz2=PORTAL_POS.z;
+    var ddx=pos.x-px2,ddz=pos.z-pz2,dist=Math.hypot(ddx,ddz),min=0.72+radius;
+    if(dist>0.001&&dist<min){pos.x=px2+ddx/dist*min;pos.z=pz2+ddz/dist*min}
+  });
+}
+function burst(x,y,z,color,n,speed,life,size,gravity){
+  var pos=new Float32Array(n*3),vel=[];
+  for(var i=0;i<n;i++){
+    pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
+    var a=Math.random()*Math.PI*2,up=Math.random()*0.9+0.25,sp=speed*(0.4+Math.random()*0.8);
+    vel.push([Math.cos(a)*sp,up*speed,Math.sin(a)*sp]);
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  var pts=new THREE.Points(geo,new THREE.PointsMaterial({color:color,size:size||0.16,
+    map:TEX.glow,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(pts);
+  effectList.push({obj:pts,t:0,life:life||0.9,vel:vel,gravity:gravity==null?-4.5:gravity,kind:"burst"});
+}
+function castSkill(kind){
+  var stock=(S.spells&&S.spells[kind])|0;
+  var names={lightning:"⚡ Spell Petir",heal:"💚 Spell Penyembuh",invis:"👻 Spell Gaib"};
+  if(stock<=0){
+    if(typeof toast==="function")toast(names[kind]+" habis — racik lagi di Barak ya (stok spell dipakai saat menyerang).");
+    setTimeout(function(){openTrain()},650);
+    return;
+  }
+  attackAnim={t:0.62,kind:kind};
+  if(window.AudioSys)AudioSys.play(kind==="lightning"?"zap":kind==="invis"?"invis":"heal");
+  var fx=heroPos.x+Math.sin(heroAngle)*1.7,fz=heroPos.z+Math.cos(heroAngle)*1.7;
+  if(kind==="lightning"){
+    var bolt=new THREE.Group();bolt.position.set(fx,0,fz);
+    var bm=new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:0.95});
+    var y=7.5,x=0;
+    for(var i=0;i<7;i++){
+      var seg=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.11,1.25,6),bm);
+      var nx=x+(Math.random()-0.5)*0.55;
+      seg.position.set((x+nx)/2,y-0.6,0);seg.rotation.z=(nx-x)*0.75;
+      bolt.add(seg);x=nx;y-=1.18;
+    }
+    var flash=new THREE.PointLight(0xfde68a,2.4,15,1.7);
+    flash.position.set(fx,3.2,fz);scene.add(flash);
+    scene.add(bolt);
+    effectList.push({obj:bolt,t:0,life:0.42,kind:"fade",extra:flash});
+    burst(fx,0.5,fz,0xfde68a,quality===0?18:38,3.4,0.8,0.17);
+    if(typeof toast==="function")toast("⚡ Jurus Petir! (Stok spell tetap "+stock+" — spell berkurang saat dipakai menyerang.)");
+  }else if(kind==="heal"){
+    var ringH=addMesh(scene,new THREE.RingGeometry(0.5,0.72,36),
+      mat(0x4ade80,{emissive:0x16a34a,emissiveI:1.1,double:true,opacity:0.9}),heroPos.x,0.09,heroPos.z,false);
+    ringH.rotation.x=-Math.PI/2;
+    effectList.push({obj:ringH,t:0,life:1.05,kind:"expand"});
+    burst(heroPos.x,0.4,heroPos.z,0x86efac,quality===0?16:34,1.5,1.15,0.15,1.6);
+    if(typeof toast==="function")toast("💚 Aura Penyembuh menyelimuti hero! (Stok spell tetap "+stock+".)");
+  }else{
+    invisUntil=performance.now()+3200;
+    burst(heroPos.x,1.1,heroPos.z,0xc084fc,quality===0?16:32,1.9,1.0,0.16,0.8);
+    if(typeof toast==="function")toast("👻 Hero jadi gaib sesaat! (Stok spell tetap "+stock+".)");
+  }
+}
+var lastHeroOpacity=1;
+function setHeroOpacity(op){
+  if(!heroGroup||op===lastHeroOpacity)return;
+  lastHeroOpacity=op;
+  heroGroup.traverse(function(o){
+    if(o.isMesh&&o.material&&o.material!==undefined){
+      /* material bersama: kloning sekali per mesh saat pertama diubah */
+      if(!o.userData.ownMat){o.material=o.material.clone();o.userData.ownMat=true}
+      o.material.transparent=op<1;o.material.opacity=op;o.material.needsUpdate=true;
+    }
+  });
+}
+function drawMinimap(){
+  var cv=$("jelMinimap");if(!cv||!active)return;
+  var c=cv.getContext("2d"),W=cv.width;
+  function mx(x){return (x+20)/40*W}
+  function mz(z){return (z+20)/40*W}
+  var night=(typeof isNightVillage==="function")&&isNightVillage();
+  c.fillStyle=night?"#274435":"#58a83c";c.fillRect(0,0,W,W);
+  c.fillStyle=night?"#7a6a52":"#c39a63";
+  c.fillRect(mx(-1.7),0,mx(1.7)-mx(-1.7),W);
+  c.fillRect(0,mz(-1.6),W,mz(1.6)-mz(-1.6));
+  c.fillStyle="#38bdf8";c.beginPath();c.arc(mx(-15.5),mz(-13.5),6,0,7);c.fill();
+  (S.buildings||[]).forEach(function(b){
+    var wp=buildingWorld(b);
+    c.fillStyle=(b.type==="townhall"||b.type==="builderhall")?"#ffb800":
+      (b.type==="wall"||b.type==="nightwall")?"#a78bfa":"#f5e6c8";
+    var sz=(b.type==="townhall"||b.type==="builderhall")?7:5;
+    c.fillRect(mx(wp.x)-sz/2,mz(wp.z)-sz/2,sz,sz);
+  });
+  c.fillStyle="#c084fc";c.beginPath();c.arc(mx(PORTAL_POS.x),mz(PORTAL_POS.z),5,0,7);c.fill();
+  c.strokeStyle="#fff";c.lineWidth=1.4;c.stroke();
+  c.fillStyle="#ffffff";
+  npcList.forEach(function(n){c.beginPath();c.arc(mx(n.pos.x),mz(n.pos.z),2.2,0,7);c.fill()});
+  /* panah hero */
+  c.save();c.translate(mx(heroPos.x),mz(heroPos.z));c.rotate(Math.atan2(Math.sin(heroAngle),-Math.cos(heroAngle)));
+  c.fillStyle="#ffb800";c.strokeStyle="#451a03";c.lineWidth=1.2;
+  c.beginPath();c.moveTo(0,-7);c.lineTo(4.6,5);c.lineTo(0,2.6);c.lineTo(-4.6,5);c.closePath();c.fill();c.stroke();
+  c.restore();
+  c.fillStyle="#fff";c.font="bold 10px sans-serif";c.fillText("U",W-13,13);
+}
+function nearestTarget(){
+  var best=null,bestD=3.6;
+  var pd=Math.hypot(heroPos.x-PORTAL_POS.x,heroPos.z-PORTAL_POS.z);
+  if(pd<3.9){best={kind:"portal"};bestD=pd}
+  (S.buildings||[]).forEach(function(b){
+    var wp=buildingWorld(b);
+    var d=Math.hypot(heroPos.x-wp.x,heroPos.z-wp.z);
+    if(d<bestD){bestD=d;best={kind:"building",b:b}}
+  });
+  return best;
+}
+var camPos=null;
+function animate(now){
+  if(!active)return;
+  animId=requestAnimationFrame(animate);
+  var dt=Math.min(0.05,(now-lastT)/1000||0.016);lastT=now;
+  if(document.hidden||overlayOpen())return; /* render berhenti saat tertutup */
+  var t=now/1000;
+  /* FPS + auto quality turun */
+  if(dt>0)fpsEMA=fpsEMA*0.94+(1/Math.max(dt,0.001))*0.06;
+  if(fpsEMA<27&&quality>0){
+    if(!lowFpsSince)lowFpsSince=now;
+    else if(now-lowFpsSince>3200){applyQuality(quality-1);lowFpsSince=0;fpsEMA=45;
+      if(typeof toast==="function")toast("⚡ Kualitas jelajah diturunkan otomatis biar tetap lancar di HP-mu.");}
+  }else lowFpsSince=0;
+
+  /* input gerak */
+  var ix=joyVec.x,iz=joyVec.y;
+  if(keys.w||keys.arrowup)iz-=1;
+  if(keys.s||keys.arrowdown)iz+=1;
+  if(keys.a||keys.arrowleft)ix-=1;
+  if(keys.d||keys.arrowright)ix+=1;
+  var mag=Math.hypot(ix,iz);
+  var speed=0;
+  if(mag>0.12){
+    var nx=ix/Math.max(mag,1),nz=iz/Math.max(mag,1);
+    var run=mag>0.86;
+    speed=(run?6.1:3.7)*(riding?1.55:1)*Math.min(mag,1);
+    heroPos.x+=nx*speed*dt;heroPos.z+=nz*speed*dt;
+    collide(heroPos,riding?0.85:0.45);
+    var targetAngle=Math.atan2(nx,nz);
+    var diff=((targetAngle-heroAngle+Math.PI*3)%(Math.PI*2))-Math.PI;
+    heroAngle+=diff*Math.min(1,dt*11);
+    persistPos(false);
+  }else persistPos(false);
+  if(attackAnim.t>0)attackAnim.t=Math.max(0,attackAnim.t-dt);
+  var attackK=attackAnim.t>0?1-attackAnim.t/0.62:0;
+  var heroY=riding?1.72+Math.sin(t*5.2)*0.13:0;
+  if(heroGroup){
+    heroGroup.position.set(heroPos.x,heroY,heroPos.z);
+    heroGroup.rotation.y=heroAngle;
+    animateCharacter(heroParts,t,riding?0:speed,attackAnim.t>0?attackK:0,attackAnim.kind);
+    if(riding){heroParts.legL.rotation.x=-0.85;heroParts.legR.rotation.x=-0.85}
+  }
+  if(targetRing){
+    targetRing.rotation.y=t*1.7;
+    var pulse=1+Math.sin(t*4.2)*0.09;
+    targetRing.scale.set(pulse,1,pulse);
+    targetRing.position.y=riding?-1.62:0;
+  }
+  setHeroOpacity(now<invisUntil?0.34:1);
+  if(dragonGroup&&riding){
+    dragonGroup.visible=true;
+    dragonGroup.position.set(heroPos.x,Math.sin(t*5.2)*0.13,heroPos.z);
+    dragonGroup.rotation.y=heroAngle;
+    var flap=Math.sin(t*(speed>0.1?9.5:5.5));
+    dragonParts.wingL.rotation.z=0.18+flap*0.5;
+    dragonParts.wingR.rotation.z=-0.18-flap*0.5;
+    dragonParts.tail.rotation.y=Math.sin(t*3.1)*0.24;
+    dragonParts.head.rotation.y=Math.sin(t*0.9)*0.16;
+    dragonParts.legs.forEach(function(leg,i){
+      leg.rotation.x=speed>0.1?Math.sin(t*8+i*Math.PI)*0.4:Math.sin(t*2+i)*0.05;
+    });
+  }else if(dragonGroup)dragonGroup.visible=false;
+
+  /* NPC jalan santai */
+  npcList.forEach(function(n){
+    var target=n.def.path[n.wp];
+    var dx=target[0]-n.pos.x,dz=target[1]-n.pos.z,dist=Math.hypot(dx,dz);
+    var sp=0;
+    if(n.wait>0){n.wait-=dt}
+    else if(dist<0.35){n.wp=(n.wp+1)%n.def.path.length;n.wait=1.2+Math.random()*2.4}
+    else{
+      sp=n.speed;
+      n.pos.x+=dx/dist*sp*dt;n.pos.z+=dz/dist*sp*dt;
+      var ta=Math.atan2(dx,dz);
+      var dd=((ta-n.angle+Math.PI*3)%(Math.PI*2))-Math.PI;
+      n.angle+=dd*Math.min(1,dt*6);
+    }
+    n.parts.group.position.set(n.pos.x,0,n.pos.z);
+    n.parts.group.rotation.y=n.angle;
+    animateCharacter(n.parts,t+n.wp,sp,0,"");
+  });
+
+  /* lingkungan hidup */
+  swayList.forEach(function(s){
+    if(s.axis==="swayZ")s.o.rotation.z=Math.sin(t*1.6+s.ph)*s.amp;
+    else if(s.axis==="y")s.o.rotation.y=Math.sin(t*3.4+s.ph)*s.amp;
+    else if(s.axis==="spin")s.o.rotation.y=t*s.amp+s.ph;
+    else if(s.axis==="spinZ")s.o.rotation.z=t*s.amp;
+    else if(s.axis==="bob")s.o.position.y=s.baseY+Math.sin(t*2.2+s.ph)*s.amp;
+    else if(s.axis==="flicker"){var f=1+Math.sin(t*11+s.ph)*s.amp;s.o.scale.set(f,f*(1.15+Math.sin(t*13)*0.12),f)}
+    else if(s.axis==="spinFlat")s.o.rotation.z=t*s.amp;
+    else if(s.axis==="pond")s.o.material.emissiveIntensity=0.24+Math.sin(t*2.6)*0.1;
+  });
+  smokeEmitters.forEach(function(e){
+    e.sprites.forEach(function(s){
+      var k=(t*0.14+s.ph)%1;
+      s.sp.position.set(e.x+Math.sin((t+s.ph*7)*1.3)*0.16+k*0.55,e.y+k*2.3,e.z+k*0.18);
+      var sc=0.42+k*1.25;s.sp.scale.set(sc,sc,1);
+      s.sp.material.opacity=0.3*(1-k);
+    });
+  });
+  if(portalFx){
+    portalFx.disc.rotation.z=t*0.55;
+    portalFx.ring.rotation.z=-t*0.35;
+    portalFx.light.intensity=1.25+Math.sin(t*3.2)*0.3;
+    portalFx.glow.material.opacity=0.55+Math.sin(t*3.2)*0.14;
+    var arr=portalFx.pts.geometry.attributes.position.array;
+    for(var i=0;i<portalFx.seed.length;i++){
+      arr[i*3+1]+=dt*portalFx.seed[i];
+      arr[i*3]+=Math.sin(t*2.4+i)*dt*0.24;
+      if(arr[i*3+1]>4.4){arr[i*3+1]=0.15;arr[i*3]=(Math.random()-0.5)*3.2}
+    }
+    portalFx.pts.geometry.attributes.position.needsUpdate=true;
+  }
+  cloudList.forEach(function(c){
+    c.g.position.x+=c.speed*dt;
+    if(c.g.position.x>62)c.g.position.x=-62;
+  });
+  birdList.forEach(function(b){
+    var a=t*b.speed+b.ph;
+    b.g.position.set(Math.cos(a)*b.r,b.h+Math.sin(t*1.7+b.ph)*0.7,Math.sin(a)*b.r-6);
+    b.g.rotation.y=-a;
+    var flap=Math.sin(t*9+b.ph)*0.65;
+    b.wl.rotation.z=flap;b.wr.rotation.z=-flap;
+  });
+  butterflyList.forEach(function(b){
+    b.g.position.set(b.cx+Math.sin(t*0.55+b.ph)*3.2,
+      1.15+Math.sin(t*2.3+b.ph)*0.35,b.cz+Math.cos(t*0.42+b.ph)*3.2);
+    b.g.rotation.y=t*0.55+b.ph;
+    var flap=Math.sin(t*16+b.ph)*0.95;
+    b.wl.rotation.y=flap;b.wr.rotation.y=-flap;
+  });
+  /* efek skill */
+  for(var ei=effectList.length-1;ei>=0;ei--){
+    var ef=effectList[ei];ef.t+=dt;
+    var k2=ef.t/ef.life;
+    if(ef.kind==="burst"){
+      var arr2=ef.obj.geometry.attributes.position.array;
+      for(var vi=0;vi<ef.vel.length;vi++){
+        ef.vel[vi][1]+=ef.gravity*dt;
+        arr2[vi*3]+=ef.vel[vi][0]*dt;
+        arr2[vi*3+1]+=ef.vel[vi][1]*dt;
+        arr2[vi*3+2]+=ef.vel[vi][2]*dt;
+        if(arr2[vi*3+1]<0.06)arr2[vi*3+1]=0.06;
+      }
+      ef.obj.geometry.attributes.position.needsUpdate=true;
+      ef.obj.material.opacity=1-k2;
+    }else if(ef.kind==="expand"){
+      var sc2=1+k2*3.4;ef.obj.scale.set(sc2,sc2,1);
+      ef.obj.material.opacity=0.9*(1-k2);
+    }else if(ef.kind==="fade"){
+      ef.obj.traverse(function(o){if(o.material)o.material.opacity=0.95*(1-k2)});
+      if(ef.extra)ef.extra.intensity=2.4*(1-k2);
+    }
+    if(k2>=1){
+      scene.remove(ef.obj);
+      if(ef.extra)scene.remove(ef.extra);
+      disposeGroup(ef.obj);
+      effectList.splice(ei,1);
+    }
+  }
+
+  /* kamera mengikuti hero */
+  var camDist=riding?14.5:12.2,camH=riding?12.5:11.4;
+  var desired=new THREE.Vector3(heroPos.x,camH,heroPos.z+camDist);
+  if(!camPos)camPos=desired.clone();
+  camPos.lerp(desired,Math.min(1,dt*4.2));
+  camera.position.copy(camPos);
+  camera.lookAt(heroPos.x,1.15,heroPos.z-1.6);
+
+  /* cek perubahan bangunan/hero + HUD + minimap + konteks */
+  checkTimer+=dt;hudTimer+=dt;
+  if(checkTimer>0.9){
+    checkTimer=0;
+    if(buildingsSignature()!==builtSig){
+      var night=(typeof isNightVillage==="function")&&isNightVillage();
+      if((builtSig.split("|")[0]==="malam")!==night)buildWorld();
+      else buildBuildings(night);
+    }
+    var pn=$("hudPlayerName");
+    var wantHero=(S.hero||"justin")+"|"+((typeof getHero==="function")?getHero().name:"")+
+      ((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
+    if(wantHero!==heroBuiltFor)buildHero();
+  }
+  if(hudTimer>0.28){
+    hudTimer=0;updateHUD();drawMinimap();
+    nearTarget=nearestTarget();
+    var ab=$("jelActionBtn");
+    if(nearTarget){ab.textContent=contextLabel(nearTarget);ab.classList.add("show")}
+    else ab.classList.remove("show");
+  }
+  renderer.render(scene,camera);
+}
+
+function enterJelajah(manual){
+  if(active||authOpen())return;
+  if(webglFailed){
+    if(manual&&typeof toast==="function")
+      toast("🌍 Mode Jelajah 3D tidak bisa jalan di perangkat ini — Mode Desa tetap bisa dimainkan kok.");
+    return;
+  }
+  var j=ensureJelajah();
+  heroPos={x:j.x,z:j.z};lastSavedPos={x:j.x,z:j.z};
+  if(!initScene()){
+    webglFailed=true;
+    if(typeof toast==="function")
+      toast("🌍 WebGL tidak tersedia — tetap di Mode Desa ya, semua fitur aman.");
+    updateModeButton();
+    return;
+  }
+  /* sinkron dunia dengan desa/hero aktif saat ini */
+  var night=(typeof isNightVillage==="function")&&isNightVillage();
+  if((builtSig.split("|")[0]==="malam")!==night)buildWorld();
+  else if(buildingsSignature()!==builtSig)buildBuildings(night);
+  buildHero();
+  j.mode="jelajah";
+  active=true;
+  $("jelajahRoot").classList.add("open");
+  document.body.style.overflow="hidden";
+  camPos=null;lastT=performance.now();fpsEMA=60;
+  seedChat();updateHUD();drawMinimap();updateModeButton();
+  if(animId)cancelAnimationFrame(animId);
+  animId=requestAnimationFrame(animate);
+}
+function exitJelajah(saveMode){
+  if(!active)return;
+  persistPos(true);
+  if(saveMode)ensureJelajah().mode="desa";
+  active=false;
+  if(animId)cancelAnimationFrame(animId);
+  animId=null;
+  $("jelajahRoot").classList.remove("open");
+  document.body.style.overflow="";
+  closePanels(null);
+  joyVec={x:0,y:0,mag:0};keys={};
+  updateModeButton();
+}
+function updateModeButton(){
+  var btn=$("btnModeJelajah");
+  if(btn)btn.classList.toggle("show",enteredOnce&&!active&&!authOpen());
+}
+
+/* ---------- input ---------- */
+function bindInput(){
+  var joy=$("jelJoy"),knob=$("jelJoyKnob"),joyId=null;
+  function joyMove(e){
+    var r=joy.getBoundingClientRect();
+    var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    var max=r.width/2-8,dist=Math.hypot(dx,dy);
+    if(dist>max){dx=dx/dist*max;dy=dy/dist*max}
+    knob.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
+    joyVec.x=dx/max;joyVec.y=dy/max;joyVec.mag=Math.min(1,dist/max);
+  }
+  function joyEnd(){
+    joyId=null;joyVec={x:0,y:0,mag:0};
+    knob.style.transform="translate(-50%,-50%)";
+    persistPos(true);
+  }
+  joy.addEventListener("pointerdown",function(e){
+    joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);e.preventDefault();
+  });
+  joy.addEventListener("pointermove",function(e){if(e.pointerId===joyId)joyMove(e)});
+  joy.addEventListener("pointerup",joyEnd);
+  joy.addEventListener("pointercancel",joyEnd);
+  window.addEventListener("keydown",function(e){
+    if(!active)return;
+    var tag=(e.target&&e.target.tagName)||"";
+    if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+    var k=e.key.toLowerCase();
+    if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k)>=0){
+      keys[k]=true;e.preventDefault();
+    }
+    if(k==="e"&&nearTarget)openContext();
+    if(k==="escape")closePanels(null);
+  });
+  window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
+  $("jelBtnDesa").onclick=function(){exitJelajah(true);
+    if(typeof toast==="function")toast("🏡 Mode Desa — strategi & bangun desa. Ketuk Mode Jelajah buat jalan-jalan lagi!")};
+  $("jelMenuDesa").onclick=function(){closePanels(null);exitJelajah(true)};
+  $("btnModeJelajah").onclick=function(){enterJelajah(true)};
+  $("jelBtnMenu").onclick=function(){togglePanel("jelMenu")};
+  $("jelBtnChat").onclick=function(){togglePanel("jelChat")};
+  document.querySelectorAll("[data-jelclose]").forEach(function(b){
+    b.onclick=function(){$(b.getAttribute("data-jelclose")).classList.remove("open")};
+  });
+  document.querySelectorAll("[data-jelact]").forEach(function(b){
+    b.onclick=function(){menuAction(b.getAttribute("data-jelact"))};
+  });
+  document.querySelectorAll("[data-jelspell]").forEach(function(b){
+    b.onclick=function(){castSkill(b.getAttribute("data-jelspell"));updateHUD()};
+  });
+  $("jelDragonBtn").onclick=function(){
+    riding=!riding;
+    if(window.AudioSys)AudioSys.play("pop");
+    if(typeof toast==="function")
+      toast(riding?"🐉 Naga dipanggil! Hero naik naga — gerak lebih cepat, sayap mengepak!":
+        "🐉 Naga dilepas. Hero jalan kaki lagi.");
+    if(riding)burst(heroPos.x,1.2,heroPos.z,0xc084fc,quality===0?14:28,2.2,0.9,0.15,0.5);
+  };
+  $("jelActionBtn").onclick=openContext;
+  $("jelAvatar").onclick=function(){openHeroPicker()};
+  $("jelQuestHead").onclick=function(){
+    var q=$("jelQuest"),open=q.classList.toggle("expanded");
+    $("jelQuestHead").setAttribute("aria-expanded",open?"true":"false");
+    $("jelQuestToggle").textContent=open?"▴":"▾";
+    updateHUD();
+  };
+  $("jelQuestGo").onclick=function(){if(typeof goalGo==="function")goalGo()};
+  $("jelQuestClaim").onclick=function(){if(typeof goalClaim==="function")goalClaim();updateHUD()};
+  $("jelChatSend").onclick=sendChat;
+  $("jelChatInput").addEventListener("keydown",function(e){
+    if(e.key==="Enter")sendChat();
+    e.stopPropagation();
+  });
+}
+
+/* ---------- hook fungsi existing (bungkus, bukan duplikasi) ---------- */
+function wrap(name,before,after){
+  if(typeof window[name]!=="function")return;
+  var orig=window[name];
+  window[name]=function(){
+    if(before)try{before.apply(this,arguments)}catch(e){}
+    var r=orig.apply(this,arguments);
+    if(after)try{after.apply(this,arguments)}catch(e){}
+    return r;
+  };
+}
+function installHooks(){
+  /* state jelajah ikut serialize lokal + cloud */
+  if(typeof window.authSerialize==="function"){
+    var _ser=window.authSerialize;
+    window.authSerialize=function(){
+      var d=_ser.apply(this,arguments);
+      try{d.jelajah=JSON.parse(JSON.stringify(normJelajah(ensureJelajah())))}catch(e){}
+      return d;
+    };
+  }
+  if(typeof window.authApply==="function"){
+    var _apply=window.authApply;
+    window.authApply=function(data){
+      var r=_apply.apply(this,arguments);
+      try{
+        S.jelajah=normJelajah(data&&data.jelajah);
+        heroPos={x:S.jelajah.x,z:S.jelajah.z};
+        lastSavedPos={x:heroPos.x,z:heroPos.z};
+      }catch(e){}
+      return r;
+    };
+  }
+  /* fingerprint autosave cloud: posisi/mode jelajah TIDAK memicu simpan */
+  if(typeof window.cloudAutoFingerprint==="function"){
+    var _fp=window.cloudAutoFingerprint;
+    window.cloudAutoFingerprint=function(data){
+      try{
+        var clone=JSON.parse(JSON.stringify(data));
+        delete clone.jelajah;
+        return _fp.call(this,clone);
+      }catch(e){return _fp.apply(this,arguments)}
+    };
+  }
+  /* Save Code ikut membawa state jelajah (save lama tanpa field tetap valid) */
+  if(typeof window.exportSave==="function"){
+    var _exp=window.exportSave;
+    window.exportSave=function(){
+      var r=_exp.apply(this,arguments);
+      try{
+        var ta=$("saveCode");
+        var data=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));
+        data.jelajah=normJelajah(ensureJelajah());
+        ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      }catch(e){}
+      return r;
+    };
+  }
+  if(typeof window.importSave==="function"){
+    var _imp=window.importSave;
+    window.importSave=function(){
+      var incoming=null,before=null;
+      try{
+        before=S.buildings;
+        var data=JSON.parse(decodeURIComponent(escape(atob($("saveCode").value.trim()))));
+        if(data&&data.jelajah)incoming=normJelajah(data.jelajah);
+      }catch(e){}
+      var r=_imp.apply(this,arguments);
+      try{
+        if(incoming&&S.buildings!==before){
+          S.jelajah=incoming;
+          heroPos={x:incoming.x,z:incoming.z};
+          lastSavedPos={x:heroPos.x,z:heroPos.z};
+        }
+      }catch(e){}
+      return r;
+    };
+  }
+  /* pilih bangunan dari toko -> kembali ke Mode Desa buat menaruh di peta */
+  wrap("chooseBuild",null,function(){if(active)exitJelajah(true)});
+  /* akun & tutorial dikerjakan di Mode Desa supaya tidak tertutup HUD */
+  wrap("openAccount",function(){if(active)exitJelajah(true)});
+  wrap("tutorialDoAction",function(){if(active)exitJelajah(true)});
+  wrap("goalGo",null,function(){
+    setTimeout(function(){if(active&&!overlayOpen())exitJelajah(true)},120);
+  });
+  wrap("doLogout",function(){if(active)exitJelajah(false)},
+    function(){enteredOnce=false;tutorialWasPending=false;updateModeButton()});
+  wrap("switchVillage",null,function(){
+    if(active){
+      buildWorld();buildHero();updateHUD();drawMinimap();
+      var night=(typeof isNightVillage==="function")&&isNightVillage();
+      chatAdd("Sistem",night?"⛵ Tiba di Basis Malam. Langit ungu, portal tetap menyala!":
+        "⛵ Kembali ke Desa Utama yang cerah.",true);
+    }
+  });
+  wrap("render",null,function(){if(active)updateHUD()});
+  if(window.VFX&&typeof VFX.setQuality==="function"){
+    var _vq=VFX.setQuality;
+    VFX.setQuality=function(q,auto){
+      var r=_vq.apply(this,arguments);
+      try{if(!auto)qualityPicked=true;applyQuality(q==="ultra"?2:q==="hemat"?0:1)}catch(e){}
+      return r;
+    };
+  }
+  wrap("selectHero",null,function(){if(active)buildHero()});
+}
+
+/* ---------- deteksi masuk desa (semua jalur login existing) ---------- */
+function entryPoll(){
+  if(authOpen()){
+    if(active)exitJelajah(false);
+    if(enteredOnce){enteredOnce=false;updateModeButton()}
+    return;
+  }
+  if(!enteredOnce){
+    enteredOnce=true;
+    tutorialWasPending=tutorialPending();
+    updateModeButton();
+    if(!tutorialWasPending&&ensureJelajah().mode!=="desa"){
+      setTimeout(function(){if(!authOpen()&&!active)enterJelajah(false)},350);
+    }
+    return;
+  }
+  /* tutorial selesai/dilewati -> baru masuk Mode Jelajah otomatis */
+  if(tutorialWasPending&&!tutorialPending()){
+    tutorialWasPending=false;
+    if(ensureJelajah().mode!=="desa"&&!active&&!overlayOpen())
+      setTimeout(function(){if(!authOpen()&&!active)enterJelajah(false)},450);
+  }
+  updateModeButton();
+}
+function init(){
+  ensureJelajah();
+  bindInput();
+  installHooks();
+  setInterval(entryPoll,600);
+  entryPoll();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+window.Jelajah={enter:function(){enterJelajah(true)},exit:function(){exitJelajah(true)},
+  isActive:function(){return active}};
+})();
+</script>
+
 </body>
 </html>
