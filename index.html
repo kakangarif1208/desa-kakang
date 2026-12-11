@@ -11128,5 +11128,251 @@ window.AdmUji={
 })();
 </script>
 
+<!-- ===== PROFIL HUD BISA DIKECILKAN (collapse) =====
+     Aditif: tidak mengubah markup/logika lama. Kartu profil sticky bisa
+     dikecilkan jadi bar ringkas lewat ketuk handle/chevron/nama atau
+     swipe ke atas pada handle, dan dibesarkan lagi lewat ketuk/swipe
+     ke bawah pada handle. Scroll halaman yang dimulai di nama, tombol,
+     atau resource tetap men-scroll biasa (bukan swipe collapse).
+     Preferensi disimpan terpisah di localStorage per akun lokal (bukan di
+     save game/cloud/Save Code), jadi save lama tetap valid. -->
+<style id="hudCollapseStyle">
+.hud{transition:padding .25s ease,border-radius .25s ease}
+/* Handle = tab visual melayang di tepi atas kartu (absolute, min-height:0
+   melawan aturan global button/[role=button]{min-height:44px}): tidak
+   memakan baris, jadi kartu terbuka tidak bertambah tinggi dan mode
+   ringkas tidak punya baris handle terpisah. Hanya handle ini yang
+   touch-action:none (zona swipe); nama/tombol/resource tetap bisa
+   dipakai men-scroll halaman. */
+.hud .hud-handle{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:2;width:84px;height:18px;min-height:0;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:999px;background:#312E81;border:2px solid #FFB800;box-shadow:0 2px 6px rgba(10,4,32,.45)}
+.hud .hud-handle i{display:block;width:44px;height:5px;border-radius:999px;background:rgba(255,255,255,.9);pointer-events:none}
+.hud .hud-handle:active{cursor:grabbing}
+.hud .hud-handle:focus-visible,.hud .hud-toggle:focus-visible{outline:3px solid #FFD700;outline-offset:2px}
+/* avatar selalu persegi 44x44 (aturan global min-height:44px sebelumnya
+   membuatnya oval 34x44 saat ringkas / 42x44 saat terbuka) */
+.hud .avatar{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px}
+/* nama + tombol Profil: ketuk tetap jalan, tapi geser vertikal dari sini
+   men-scroll halaman (pan-y), bukan zona mati / swipe collapse */
+.hud .hud-left{touch-action:pan-y;min-width:0;-webkit-tap-highlight-color:transparent;order:1}
+.hud .hud-left>div:last-child{min-width:0}
+/* tombol Profil/Sembunyikan dekat nama, kanan-atas kartu terbuka */
+.hud .hud-toggle{touch-action:pan-y;order:2;margin-left:auto;background:rgba(255,255,255,.16);color:#fff;border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 12px;font-weight:900;font-size:13px;min-height:44px;box-shadow:0 3px 0 rgba(0,0,0,.25);white-space:nowrap}
+.hud .hud-toggle:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.hud .res{order:3}
+.hud #btnSound,.hud #btnMusic,.hud #btnPlayer,.hud #admHudBtn,.hud #cloudAutoHud,.hud .hud-attack{order:4}
+/* --- mode ringkas: bar kecil tetap sticky, tidak menutupi isi ---
+   Grid 3 baris: [nama|SERANG|Profil] [chip cloud selebar kartu]
+   [resource sebaris]. Chip cloud TIDAK lagi di kolom tombol, jadi
+   kolom nama tidak terjepit lebar chip. Baris cloud 16px; kalau chip
+   disembunyikan barisnya 0px (hanya sisa satu gap 3px). */
+.hud.hud-collapsed{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"left attack toggle" "cloud cloud cloud" "res res res";gap:3px 6px;align-items:center;padding:5px 10px 6px;border-radius:20px}
+.hud.hud-collapsed .hud-left{grid-area:left;gap:8px;min-width:0;overflow:hidden}
+.hud.hud-collapsed .avatar{width:44px;height:44px;font-size:20px;border-width:2px}
+.hud.hud-collapsed .hud-left>div:last-child{flex:1 1 auto;min-width:0}
+.hud.hud-collapsed .hud-left b{display:block;font-size:14px;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud.hud-collapsed .hud-left>div:last-child>span{display:block;font-size:10px;line-height:1.25;letter-spacing:.02em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud.hud-collapsed .hud-left span{font-size:10px}
+/* resource selalu sebaris: pill menyusut rata, tidak wrap ke baris baru
+   (termasuk pill Versus Basis Malam; kata "Versus" disembunyikan) */
+.hud.hud-collapsed .res{grid-area:res;flex-wrap:nowrap;gap:4px;min-width:0}
+.hud.hud-collapsed .pill{flex:1 1 0;min-width:0;justify-content:center;padding:2px 3px;font-size:11px;line-height:1.15;min-height:26px;gap:3px;white-space:nowrap;overflow:hidden}
+.hud.hud-collapsed .pill>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hud.hud-collapsed .hud-versus-word{display:none}
+.hud.hud-collapsed #cloudAutoHud{grid-area:cloud;justify-self:start;align-self:center;height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:13px;padding:0 7px}
+.hud.hud-collapsed #cloudAutoHud.show{display:block}
+.hud.hud-collapsed .hud-attack{grid-area:attack;padding:6px 7px;font-size:12px;min-height:44px;white-space:nowrap}
+.hud.hud-collapsed .hud-toggle{grid-area:toggle;margin-left:0;padding:6px 7px;min-height:44px;font-size:12px}
+/* tombol sekunder disembunyikan saat ringkas (tetap ada saat dibesarkan;
+   ADMIN juga tetap bisa dibuka lewat FAB Admin Uji) */
+.hud.hud-collapsed #btnSound,.hud.hud-collapsed #btnMusic,.hud.hud-collapsed #btnPlayer,.hud.hud-collapsed #admHudBtn{display:none!important}
+@media (prefers-reduced-motion: reduce){.hud{transition:none}}
+</style>
+<script>
+(function(){
+"use strict";
+if(window.__hudCollapseInit)return;
+var hud=document.querySelector(".hud");
+if(!hud)return;
+window.__hudCollapseInit=true;
+hud.id=hud.id||"hudProfile";
+
+/* tombol SERANG di HUD diberi penanda kelas (tanpa mengubah onclick-nya) */
+var attackBtn=null, btns=hud.querySelectorAll("button"), i;
+for(i=0;i<btns.length;i++){
+  if((btns[i].getAttribute("onclick")||"").indexOf("openAttack")>-1){attackBtn=btns[i];break;}
+}
+if(attackBtn)attackBtn.classList.add("hud-attack");
+/* kata "Versus" pada pill Basis Malam dibungkus span supaya bisa
+   disembunyikan CSS saat ringkas (ikon + angka tetap tampil) */
+var versusPill=document.getElementById("pillVersus");
+if(versusPill){
+  for(i=0;i<versusPill.childNodes.length;i++){
+    var vn=versusPill.childNodes[i];
+    if(vn.nodeType===3&&vn.nodeValue.indexOf("Versus")>-1){
+      var vw=document.createElement("span");
+      vw.className="hud-versus-word";
+      vw.textContent=vn.nodeValue;
+      versusPill.replaceChild(vw,vn);
+      break;
+    }
+  }
+}
+
+/* handle geser (garis kecil di atas kartu) + tombol chevron */
+var handle=document.createElement("div");
+handle.className="hud-handle";
+handle.setAttribute("role","button");
+handle.setAttribute("tabindex","0");
+handle.setAttribute("aria-label","Kecilkan atau besarkan kartu profil");
+handle.title="Ketuk atau geser ke atas untuk mengecilkan kartu profil";
+handle.innerHTML="<i></i>";
+hud.insertBefore(handle,hud.firstChild);
+
+var toggleBtn=document.createElement("button");
+toggleBtn.type="button";
+toggleBtn.className="hud-toggle";
+toggleBtn.id="btnHudToggle";
+hud.appendChild(toggleBtn);
+
+var collapsed=false;
+var suppressClickUntil=0;
+var lastToggleAt=0;
+
+/* --- preferensi per akun lokal di perangkat ini (di luar save game) --- */
+function prefKey(){
+  var who="__guest__";
+  try{
+    if(window.authCurrent&&window.authCurrent.key)who=String(window.authCurrent.key);
+    else{
+      var ses=localStorage.getItem("desakakang_session_v1");
+      if(ses)who=String(ses);
+    }
+  }catch(e){}
+  return "desakakang_hud_collapsed_v1:"+who;
+}
+function loadPref(){
+  try{return localStorage.getItem(prefKey())==="1";}catch(e){return false;}
+}
+function savePref(){
+  try{localStorage.setItem(prefKey(),collapsed?"1":"0");}catch(e){}
+}
+
+function renderToggle(){
+  toggleBtn.textContent=collapsed?"▼ Profil":"▲ Sembunyikan";
+  toggleBtn.setAttribute("aria-expanded",collapsed?"false":"true");
+  toggleBtn.setAttribute("aria-controls",hud.id);
+  toggleBtn.setAttribute("aria-label",collapsed?"Besarkan kartu profil":"Kecilkan kartu profil");
+  toggleBtn.title=collapsed?"Ketuk untuk membesarkan kartu profil"
+                             :"Ketuk untuk mengecilkan kartu profil";
+  handle.setAttribute("aria-expanded",collapsed?"false":"true");
+  handle.title=collapsed?"Ketuk atau geser ke bawah untuk membesarkan kartu profil"
+                        :"Ketuk atau geser ke atas untuk mengecilkan kartu profil";
+}
+
+function apply(next,opts){
+  opts=opts||{};
+  next=!!next;
+  var before=hud.offsetHeight, y=window.scrollY||window.pageYOffset||0;
+  collapsed=next;
+  hud.classList.toggle("hud-collapsed",collapsed);
+  renderToggle();
+  /* kompensasi scroll: isi di bawah kartu tidak melompat saat tinggi
+     kartu berubah sementara halaman sedang di-scroll */
+  if(opts.compensate){
+    var delta=before-hud.offsetHeight;
+    if(delta!==0&&y>0){
+      var target=Math.max(0,y-delta);
+      if(target!==y)window.scrollTo(0,target);
+    }
+  }
+  if(opts.save)savePref();
+}
+function setCollapsed(next,opts){
+  opts=opts||{};
+  if(!!next===collapsed&&!opts.force)return;
+  lastToggleAt=Date.now();
+  apply(next,{compensate:opts.compensate!==false,save:!!opts.save});
+}
+function toggleManual(){setCollapsed(!collapsed,{save:true});}
+
+toggleBtn.addEventListener("click",toggleManual);
+handle.addEventListener("click",toggleManual);
+handle.addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleManual();}
+});
+/* ketuk area nama (bukan avatar) juga mengecilkan/membesarkan;
+   avatar tetap membuka pemilih avatar/hero seperti sebelumnya */
+var hudLeft=hud.querySelector(".hud-left");
+if(hudLeft){
+  hudLeft.addEventListener("click",function(e){
+    if(e.target.closest&&e.target.closest("#hudAvatar"))return;
+    toggleManual();
+  });
+}
+
+/* --- gesture swipe: HANYA pada handle ---
+   Handle touch-action:none, jadi swipe vertikal dari handle andal
+   terdeteksi dan tidak ikut men-scroll. Nama, tombol Profil/SERANG,
+   avatar, dan resource memakai pan-y/default: scroll halaman yang
+   dimulai di kartu tetap men-scroll biasa, tidak mengecilkan kartu,
+   tidak melompat, dan tidak memakan ketukan. Ketuk nama/Profil/handle
+   tetap mengecilkan/membesarkan lewat handler click di atas. */
+function swipeIntent(dy,dx,dt,threshold){
+  if(dt>900||Math.abs(dy)<threshold)return 0;
+  if(Math.abs(dy)<Math.abs(dx)*1.3)return 0;
+  if(!collapsed&&dy<0)return -1; /* swipe ke atas: kecilkan */
+  if(collapsed&&dy>0)return 1;   /* swipe ke bawah: besarkan */
+  return 0;
+}
+function doSwipe(dir){
+  suppressClickUntil=Date.now()+400;
+  setCollapsed(dir<0,{save:true,compensate:true});
+}
+
+var ptr=null;
+handle.addEventListener("pointerdown",function(e){
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  ptr={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),done:false};
+  try{handle.setPointerCapture(e.pointerId);}catch(err){}
+});
+handle.addEventListener("pointermove",function(e){
+  if(!ptr||ptr.done||e.pointerId!==ptr.id)return;
+  var dir=swipeIntent(e.clientY-ptr.y,e.clientX-ptr.x,Date.now()-ptr.t,44);
+  if(dir){ptr.done=true;doSwipe(dir);}
+});
+function ptrEnd(e){if(ptr&&e.pointerId===ptr.id)ptr=null;}
+window.addEventListener("pointerup",ptrEnd);
+window.addEventListener("pointercancel",ptrEnd);
+
+/* tahan klik sintetis sesudah swipe handle (fase capture) supaya
+   swipe tidak ikut terhitung sebagai ketuk handle/tombol */
+hud.addEventListener("click",function(e){
+  if(Date.now()<suppressClickUntil){
+    e.preventDefault();
+    e.stopPropagation();
+  }
+},true);
+
+/* --- terapkan preferensi awal + ikuti pergantian akun lokal ---
+   Default pemain baru: kartu terbuka. Saat akun berganti (login/logout)
+   preferensi akun itu diterapkan tanpa mengubah save apa pun. */
+apply(loadPref(),{compensate:false});
+var seenPrefKey=prefKey();
+setInterval(function(){
+  var k=prefKey();
+  if(k!==seenPrefKey){
+    seenPrefKey=k;
+    apply(loadPref(),{compensate:false});
+  }
+},1200);
+
+window.HudCollapse={
+  toggle:toggleManual,
+  setCollapsed:function(v){setCollapsed(!!v,{save:true});},
+  isCollapsed:function(){return collapsed;}
+};
+})();
+</script>
+
 </body>
 </html>
