@@ -16733,5 +16733,426 @@ body:has(#jelajahRoot.open) #dkNpcBtn::after{content:"💬";display:grid;place-i
  body:has(#jelajahRoot.open) #dkNpcBtn{bottom:calc(192px + env(safe-area-inset-bottom,0px))}
 }
 </style>
+<!-- Aktivitas Dunia: memancing, panen bunga, tambang kristal, event portal, tas/koleksi, quest dunia -->
+<style id="dkAktivitasStyle">
+#dkAktBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(134px + env(safe-area-inset-bottom,0px));z-index:45;display:none;min-width:124px;min-height:44px;border-radius:99px;border:2px solid #ffb800;background:linear-gradient(160deg,#065f46,#047857);color:#fff;font-family:"Nunito",system-ui,sans-serif;font-weight:950;font-size:13px;padding:8px 14px;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
+#dkAktBtn.show{display:block}
+#dkAktBtn:active{transform:translateX(-50%) scale(.96)}
+#dkTasBtn{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(198px + env(safe-area-inset-bottom,0px));z-index:45;display:none;width:48px;height:48px;min-height:48px;border-radius:14px;border:2px solid rgba(255,184,0,.72);background:linear-gradient(160deg,rgba(24,16,48,.92),rgba(76,29,149,.9));color:#fff;font-size:20px;cursor:pointer;place-items:center;padding:0}
+body:has(#jelajahRoot.open) #dkTasBtn{display:grid}
+#dkAktPanel{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:46;width:min(560px,calc(100vw - 16px));max-height:64dvh;overflow:auto;background:linear-gradient(165deg,#241147,#170b33);color:#fff;border:2px solid rgba(255,184,0,.8);border-radius:20px;padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;font-family:"Nunito",system-ui,sans-serif}
+#dkAktPanel.open{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+#dkAktPanel h3{margin:0 44px 4px 0;font-size:18px}
+#dkAktSub{color:#ddd6fe;font-size:12px;font-weight:800;margin:0 0 10px}
+#dkAktClose{position:absolute;top:10px;right:10px;width:44px;height:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.6);background:rgba(255,255,255,.08);color:#fff;font-weight:950;cursor:pointer}
+.dk-akt-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.dk-akt-tabs button,.dk-akt-main,.dk-akt-node,.dk-akt-sell,.dk-akt-claim,.dk-akt-travel{min-height:44px;border-radius:13px;border:2px solid rgba(255,184,0,.55);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:950;font-size:13px;cursor:pointer;padding:8px}
+.dk-akt-tabs button.active{background:linear-gradient(160deg,#7c3aed,#4c1d95)}
+.dk-akt-main{width:100%;background:linear-gradient(160deg,#b45309,#92400e);font-size:15px;margin-top:8px}
+.dk-akt-main.bite{background:linear-gradient(160deg,#dc2626,#991b1b);animation:dkAktPulse .45s ease-in-out infinite alternate}
+.dk-akt-main:disabled{opacity:.55;cursor:default}
+@keyframes dkAktPulse{from{transform:scale(1)}to{transform:scale(1.04)}}
+.dk-akt-stage{text-align:center;background:rgba(56,189,248,.12);border:1px solid rgba(125,211,252,.4);border-radius:16px;padding:14px 10px}
+.dk-akt-emoji{font-size:44px;line-height:1.15}
+.dk-akt-status{font-weight:950;margin-top:6px;min-height:20px}
+.dk-akt-bar{height:12px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:10px}
+.dk-akt-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a855f7,#ffb800);border-radius:99px;transition:width .15s linear}
+.dk-akt-nodes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.dk-akt-node small{display:block;font-size:10px;color:#ddd6fe;margin-top:2px}
+.dk-akt-node:disabled{opacity:.5}
+.dk-akt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.dk-akt-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,184,0,.35);border-radius:14px;padding:9px}
+.dk-akt-item b{font-size:13px}.dk-akt-item small{display:block;color:#ddd6fe;font-weight:800;font-size:11px;margin:2px 0 6px}
+.dk-akt-sell{width:100%;min-height:38px;font-size:12px}
+.dk-akt-quest{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,184,0,.35);border-radius:14px;padding:9px;margin-bottom:6px}
+.dk-akt-quest div{flex:1}.dk-akt-quest b{font-size:13px}.dk-akt-quest small{display:block;color:#ddd6fe;font-weight:800;font-size:11px}
+.dk-akt-claim{min-width:86px}.dk-akt-claim:disabled{opacity:.5}
+.dk-akt-travel{width:100%;margin-top:6px;text-align:left}
+.dk-akt-portalbar{position:relative;height:22px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}
+.dk-akt-zone{position:absolute;top:0;bottom:0;left:42%;width:16%;background:rgba(34,197,94,.75)}
+.dk-akt-marker{position:absolute;top:1px;width:6px;height:20px;border-radius:99px;background:#ffb800;left:0}
+body.vfx-hemat #dkAktPanel,body.vfx-hemat #dkAktBtn,body.vfx-hemat #dkTasBtn{box-shadow:none}
+body.vfx-hemat .dk-akt-main.bite{animation:none}
+body.vfx-hemat .dk-akt-bar i{transition:none}
+@media(max-width:380px){.dk-akt-grid{grid-template-columns:1fr 1fr}.dk-akt-tabs button{font-size:12px;padding:6px 2px}#dkAktBtn{min-width:124px;font-size:12px}}
+</style>
+<button id="dkAktBtn" type="button" aria-label="Aktivitas zona ini"></button>
+<button id="dkTasBtn" type="button" aria-label="Buka tas dan koleksi aktivitas">🎒</button>
+<section id="dkAktPanel" role="dialog" aria-modal="false" aria-labelledby="dkAktTitle">
+<button id="dkAktClose" type="button" aria-label="Tutup aktivitas">✕</button>
+<h3 id="dkAktTitle">🎒 Aktivitas Dunia</h3>
+<p id="dkAktSub">Memancing, panen, tambang, dan event portal di luar desa.</p>
+<div class="dk-akt-tabs" role="tablist">
+<button type="button" data-dkakt-tab="aktivitas" class="active">🌿 Aktivitas</button>
+<button type="button" data-dkakt-tab="tas">🎒 Tas &amp; Koleksi</button>
+<button type="button" data-dkakt-tab="quest">🎯 Quest Dunia</button>
+</div>
+<div id="dkAktBody"></div>
+</section>
+<script id="dkAktivitasScript">
+(function(){"use strict";if(window.__dkAktivitas)return;window.__dkAktivitas=true;
+var ITEMS={
+ ikan_mas:{icon:"🐠",name:"Ikan Mas Kristal",rare:"Umum",sell:{gold:18}},
+ ikan_kristal:{icon:"🐟",name:"Ikan Kristal Ungu",rare:"Langka",sell:{gold:45,elixir:10}},
+ ikan_bulan:{icon:"🌙",name:"Ikan Bulan Perak",rare:"Epik",sell:{gold:110,elixir:25}},
+ ikan_naga:{icon:"🐲",name:"Ikan Naga Emas",rare:"Legendaris",sell:{gold:260,gems:1}},
+ bunga_pink:{icon:"🌸",name:"Bunga Kristal Pink",rare:"Umum",sell:{elixir:16}},
+ bunga_bulan:{icon:"🌼",name:"Bunga Bulan",rare:"Langka",sell:{elixir:42,gold:8}},
+ bunga_emas:{icon:"🌻",name:"Bunga Emas Desa",rare:"Epik",sell:{elixir:95,gold:25}},
+ kristal_ungu:{icon:"🔮",name:"Kristal Ungu",rare:"Umum",sell:{elixir:22,gold:8}},
+ kristal_bintang:{icon:"💎",name:"Kristal Bintang",rare:"Epik",sell:{elixir:80,gold:40}},
+ serpihan_portal:{icon:"🌀",name:"Serpihan Portal",rare:"Langka",sell:{gold:60,elixir:20}}
+};
+var QUESTS=[
+ {id:"q_ikan3",icon:"🎣",name:"Pemancing Danau",desc:"Tangkap 3 ikan di Danau Kristal",stat:"fish",target:3,reward:{gold:120,xp:20}},
+ {id:"q_bunga5",icon:"🌸",name:"Panen Ladang",desc:"Panen 5 bunga di Ladang Bunga",stat:"gather",target:5,reward:{elixir:120,xp:20}},
+ {id:"q_kristal3",icon:"⛏️",name:"Penambang Kristal",desc:"Tambang 3 kristal di Hutan Kristal",stat:"mine",target:3,reward:{elixir:90,gold:60,xp:25}},
+ {id:"q_portal1",icon:"🌀",name:"Penyelarasan Portal",desc:"Selesaikan 1 event di Jalan Portal",stat:"portal",target:1,reward:{gems:3,xp:30}},
+ {id:"q_koleksi4",icon:"🎒",name:"Kolektor Dunia",desc:"Miliki 4 jenis item berbeda di tas",stat:"kinds",target:4,reward:{gold:150,elixir:100,gems:2,xp:35}}
+];
+var ZONE_ACT={
+ danau:{label:"🎣 Memancing",title:"🎣 Memancing di Danau Kristal"},
+ bunga:{label:"🌸 Panen Bunga",title:"🌸 Panen di Ladang Bunga"},
+ hutan:{label:"⛏️ Tambang Kristal",title:"⛏️ Tambang di Hutan Kristal"},
+ portalroad:{label:"🌀 Event Portal",title:"🌀 Event Jalan Portal"}
+};
+function el(id){return document.getElementById(id)}
+function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
+function defaultState(){return {v:1,inv:{},stats:{fish:0,gather:0,mine:0,portal:0,best:0},claimed:{},nodes:{},portalReady:0}}
+function sanitize(raw){
+ var out=defaultState();if(!plain(raw))return out;
+ if(plain(raw.inv))Object.keys(ITEMS).forEach(function(id){var n=clampInt(raw.inv[id],9999);if(n>0)out.inv[id]=n});
+ if(plain(raw.stats))["fish","gather","mine","portal","best"].forEach(function(k){out.stats[k]=clampInt(raw.stats[k],1000000)});
+ if(plain(raw.claimed))QUESTS.forEach(function(q){if(raw.claimed[q.id])out.claimed[q.id]=true});
+ if(plain(raw.nodes))["bunga1","bunga2","bunga3","kristal1","kristal2","kristal3"].forEach(function(id){
+   var t=Number(raw.nodes[id])||0;if(t>0&&t<Date.now()+86400000)out.nodes[id]=t;
+ });
+ var pr=Number(raw.portalReady)||0;if(pr>0&&pr<Date.now()+86400000)out.portalReady=pr;
+ return out;
+}
+function ensure(){if(typeof S==="undefined")return defaultState();S.aktivitas=sanitize(S.aktivitas);return S.aktivitas}
+function kinds(st){return Object.keys(st.inv).filter(function(id){return st.inv[id]>0}).length}
+function statVal(st,key){return key==="kinds"?kinds(st):(st.stats[key]||0)}
+function say(msg){if(typeof toast==="function")toast(msg)}
+function sound(name){try{if(typeof AudioSys!=="undefined"&&AudioSys.play)AudioSys.play(name)}catch(e){}}
+function refreshHUD(){try{if(typeof updateHUD==="function")updateHUD()}catch(e){}}
+function reward(r){
+ if(typeof S==="undefined")return;
+ if(r.gold)S.gold+=r.gold;if(r.elixir)S.elixir+=r.elixir;if(r.gems)S.gems+=r.gems;
+ if(r.xp&&typeof addXP==="function")addXP(r.xp);
+ refreshHUD();
+}
+function rewardText(r){var p=[];if(r.gold)p.push("🪙"+r.gold);if(r.elixir)p.push("🧪"+r.elixir);if(r.gems)p.push("💎"+r.gems);if(r.xp)p.push("⭐"+r.xp+" XP");return p.join(" ")}
+function giveItem(id,n){
+ var st=ensure();st.inv[id]=Math.min(9999,(st.inv[id]||0)+(n||1));return st;
+}
+function activityDone(statKey){
+ var st=ensure();st.stats[statKey]=(st.stats[statKey]||0)+1;
+ try{if(typeof passInc==="function")passInc("collect",1)}catch(e){}
+ return st;
+}
+function zoneId(){try{var z=window.Jelajah&&Jelajah.zoneAt();return z?z.id:null}catch(e){return null}}
+function jelajahOpen(){var r=el("jelajahRoot");return !!(r&&r.classList.contains("open"))}
+function authOpen(){var a=el("authOverlay");return !!(a&&a.classList.contains("open"))}
+function canPlay(){return jelajahOpen()&&!authOpen()&&typeof S!=="undefined"}
+
+/* ---------- state tab & sesi mini-game (tidak disimpan) ---------- */
+var tab="aktivitas";
+var fish={phase:"idle",timer:null,biteAt:0};
+var gatherBusy=false,mineHits={};
+var portal={running:false,raf:0,pos:0,dir:1,last:0,round:0,score:0};
+function clearFish(){if(fish.timer)clearTimeout(fish.timer);fish.timer=null;fish.phase="idle"}
+function stopPortal(){portal.running=false;if(portal.raf)cancelAnimationFrame(portal.raf);portal.raf=0}
+function resetSession(){clearFish();stopPortal();gatherBusy=false;mineHits={}}
+
+function openPanel(which){
+ if(which)tab=which;
+ el("dkAktPanel").classList.add("open");
+ document.querySelectorAll("[data-dkakt-tab]").forEach(function(b){b.classList.toggle("active",b.dataset.dkaktTab===tab)});
+ render();
+}
+function closePanel(){resetSession();el("dkAktPanel").classList.remove("open")}
+function panelOpen(){return el("dkAktPanel").classList.contains("open")}
+
+function render(){
+ var body=el("dkAktBody");if(!body)return;
+ document.querySelectorAll("[data-dkakt-tab]").forEach(function(b){b.classList.toggle("active",b.dataset.dkaktTab===tab)});
+ if(tab==="tas")return renderBag(body);
+ if(tab==="quest")return renderQuests(body);
+ return renderActivity(body);
+}
+function travelButtons(body){
+ [["danau","💧 Danau Kristal — memancing"],["bunga","🌸 Ladang Bunga — panen"],["hutan","🔮 Hutan Kristal — tambang"],["portalroad","🌀 Jalan Portal — event"]].forEach(function(t){
+  var b=document.createElement("button");b.type="button";b.className="dk-akt-travel";b.textContent="🧭 Pergi ke "+t[1];
+  b.onclick=function(){closePanel();try{if(window.Jelajah)Jelajah.teleport(t[0])}catch(e){}};
+  body.appendChild(b);
+ });
+}
+function renderActivity(body){
+ var zid=zoneId(),act=ZONE_ACT[zid];
+ el("dkAktTitle").textContent=act?act.title:"🎒 Aktivitas Dunia";
+ el("dkAktSub").textContent=act?"Selesaikan aktivitas untuk item koleksi, XP, dan quest dunia.":"Kamu belum di zona aktivitas. Pergi ke salah satu zona luar desa:";
+ body.innerHTML="";
+ if(!act){travelButtons(body);return}
+ if(zid==="danau")renderFishing(body);
+ else if(zid==="bunga")renderNodes(body,"bunga");
+ else if(zid==="hutan")renderNodes(body,"kristal");
+ else if(zid==="portalroad")renderPortal(body);
+}
+
+/* ---------- memancing ---------- */
+function renderFishing(body){
+ var st=ensure();
+ body.innerHTML='<div class="dk-akt-stage"><div class="dk-akt-emoji" id="dkFishEmoji">🎣</div>'+
+  '<div class="dk-akt-status" id="dkFishStatus" aria-live="polite">Lempar kail ke Danau Kristal, tunggu ikan menyambar, lalu tarik secepatnya!</div>'+
+  '<div class="dk-akt-bar"><i id="dkFishBar"></i></div>'+
+  '<small style="color:#bae6fd;font-weight:800">Total tangkapan: '+st.stats.fish+' • Koleksi ikan: '+["ikan_mas","ikan_kristal","ikan_bulan","ikan_naga"].map(function(id){return ITEMS[id].icon+" "+(st.inv[id]||0)}).join("  ")+'</small></div>';
+ var btn=document.createElement("button");btn.type="button";btn.className="dk-akt-main";btn.id="dkFishBtn";btn.textContent="🎣 Lempar Kail";
+ btn.onclick=fishAction;body.appendChild(btn);
+}
+function fishSet(emoji,status,btnText,bite){
+ var e=el("dkFishEmoji"),s=el("dkFishStatus"),b=el("dkFishBtn");
+ if(e)e.textContent=emoji;if(s)s.textContent=status;
+ if(b){b.textContent=btnText;b.classList.toggle("bite",!!bite)}
+}
+function fishAction(){
+ if(!canPlay()||zoneId()!=="danau")return;
+ if(fish.phase==="idle"){
+  fish.phase="waiting";sound("pop");
+  fishSet("🪝","Kail dilempar… tunggu sambaran ikan…","⏳ Menunggu ikan…",false);
+  var bar=el("dkFishBar");if(bar)bar.style.width="35%";
+  fish.timer=setTimeout(function(){
+   if(!panelOpen())return;
+   fish.phase="bite";fish.biteAt=Date.now();sound("zap");
+   fishSet("🐟💦","IKAN MENYAMBAR! Tarik sekarang!","⚡ TARIK!",true);
+   var bar2=el("dkFishBar");if(bar2)bar2.style.width="100%";
+   fish.timer=setTimeout(function(){
+    if(fish.phase!=="bite")return;
+    fish.phase="idle";sound("pop");
+    fishSet("💨","Ikan lepas… coba lempar lagi, Ketua.","🎣 Lempar Kail Lagi",false);
+    var bar3=el("dkFishBar");if(bar3)bar3.style.width="0";
+   },1250);
+  },2500+Math.random()*3500);
+ }else if(fish.phase==="bite"){
+  var react=Date.now()-fish.biteAt;
+  clearFish();
+  var grade=react<450?"SEMPURNA":(react<850?"HEBAT":"DAPAT");
+  var roll=Math.random()+(grade==="SEMPURNA"?0.22:(grade==="HEBAT"?0.1:0));
+  var id=roll>1.13?"ikan_naga":(roll>0.97?"ikan_bulan":(roll>0.68?"ikan_kristal":"ikan_mas"));
+  giveItem(id,1);var st=activityDone("fish");
+  if(grade==="SEMPURNA")st.stats.best=(st.stats.best||0)+1;
+  var r={gold:id==="ikan_naga"?60:(id==="ikan_bulan"?35:(id==="ikan_kristal"?20:10)),xp:grade==="SEMPURNA"?14:8};
+  reward(r);sound("coin");
+  fishSet(ITEMS[id].icon,grade+"! Dapat "+ITEMS[id].name+" ("+ITEMS[id].rare+") + "+rewardText(r),"🎣 Lempar Kail Lagi",false);
+  say(ITEMS[id].icon+" "+ITEMS[id].name+" tertangkap!");
+ }else{
+  say("⏳ Sabar, Ketua… ikan belum menyambar.");
+ }
+}
+
+/* ---------- panen bunga & tambang kristal ---------- */
+function renderNodes(body,kind){
+ var st=ensure(),now=Date.now();
+ var isFlower=kind==="bunga";
+ body.innerHTML='<div class="dk-akt-stage"><div class="dk-akt-emoji">'+(isFlower?"🌸":"🔮")+'</div>'+
+  '<div class="dk-akt-status" id="dkNodeStatus" aria-live="polite">'+(isFlower?"Ketuk rumpun bunga untuk memanen. Rumpun tumbuh lagi setelah 45 detik.":"Ketuk kristal 3 kali untuk menambang. Kristal muncul lagi setelah 60 detik.")+'</div>'+
+  '<div class="dk-akt-bar"><i id="dkNodeBar"></i></div></div>';
+ var grid=document.createElement("div");grid.className="dk-akt-nodes";
+ [1,2,3].forEach(function(n){
+  var id=kind+n,readyAt=st.nodes[id]||0,left=Math.ceil((readyAt-now)/1000);
+  var b=document.createElement("button");b.type="button";b.className="dk-akt-node";
+  if(left>0){b.disabled=true;b.innerHTML=(isFlower?"🌱":"🪨")+"<small>Tumbuh lagi "+left+" dtk</small>"}
+  else b.innerHTML=(isFlower?"🌸 Rumpun "+n:"🔮 Kristal "+n)+"<small>"+(isFlower?"Ketuk untuk panen":"Ketuk 3× • "+(mineHits[id]||0)+"/3")+"</small>";
+  b.onclick=function(){nodeAction(kind,id)};
+  grid.appendChild(b);
+ });
+ body.appendChild(grid);
+}
+function nodeAction(kind,id){
+ if(!canPlay()||gatherBusy)return;
+ var zid=zoneId();if(kind==="bunga"&&zid!=="bunga")return;if(kind==="kristal"&&zid!=="hutan")return;
+ var st=ensure();if((st.nodes[id]||0)>Date.now())return;
+ if(kind==="kristal"){
+  mineHits[id]=(mineHits[id]||0)+1;sound("pop");
+  var bar=el("dkNodeBar");if(bar)bar.style.width=(mineHits[id]/3*100)+"%";
+  var s=el("dkNodeStatus");if(s)s.textContent="⛏️ Menambang… "+mineHits[id]+"/3";
+  if(mineHits[id]<3){render();return}
+  mineHits[id]=0;
+ }
+ gatherBusy=true;
+ var bar2=el("dkNodeBar");if(bar2)bar2.style.width="100%";
+ setTimeout(function(){
+  gatherBusy=false;
+  if(!panelOpen())return;
+  var st2=ensure(),roll=Math.random(),itemId,r;
+  if(kind==="bunga"){
+   itemId=roll>0.9?"bunga_emas":(roll>0.62?"bunga_bulan":"bunga_pink");
+   st2.nodes[id]=Date.now()+45000;activityDone("gather");r={elixir:12,xp:7};
+  }else{
+   itemId=roll>0.82?"kristal_bintang":"kristal_ungu";
+   st2.nodes[id]=Date.now()+60000;activityDone("mine");r={elixir:10,gold:6,xp:9};
+  }
+  giveItem(itemId,1);reward(r);sound("coin");
+  say(ITEMS[itemId].icon+" Dapat "+ITEMS[itemId].name+" + "+rewardText(r));
+  render();
+ },kind==="bunga"?900:350);
+}
+
+/* ---------- event portal ---------- */
+function renderPortal(body){
+ var st=ensure(),left=Math.ceil(((st.portalReady||0)-Date.now())/1000);
+ body.innerHTML='<div class="dk-akt-stage"><div class="dk-akt-emoji">🌀</div>'+
+  '<div class="dk-akt-status" id="dkPortalStatus" aria-live="polite">Selaraskan penanda emas ke zona hijau 3 kali untuk membuka hadiah portal.</div>'+
+  '<div class="dk-akt-portalbar"><div class="dk-akt-zone"></div><div class="dk-akt-marker" id="dkPortalMarker"></div></div>'+
+  '<small style="color:#ddd6fe;font-weight:800">Event selesai: '+st.stats.portal+(left>0?" • Energi portal pulih dalam "+Math.ceil(left/60)+" menit":" • Energi portal siap!")+'</small></div>';
+ var btn=document.createElement("button");btn.type="button";btn.className="dk-akt-main";btn.id="dkPortalBtn";
+ btn.textContent=left>0?"⏳ Portal Mengisi Energi…":"🌀 Mulai Event Portal";
+ btn.disabled=left>0;btn.onclick=portalAction;body.appendChild(btn);
+}
+function portalStep(ts){
+ if(!portal.running)return;
+ var hemat=document.body.classList.contains("vfx-hemat");
+ var dt=Math.min(50,ts-(portal.last||ts));portal.last=ts;
+ portal.pos+=portal.dir*dt*(hemat?0.055:0.085);
+ if(portal.pos>=97){portal.pos=97;portal.dir=-1}
+ if(portal.pos<=0){portal.pos=0;portal.dir=1}
+ var m=el("dkPortalMarker");if(m)m.style.left=portal.pos+"%";
+ portal.raf=requestAnimationFrame(portalStep);
+}
+function portalAction(){
+ if(!canPlay()||zoneId()!=="portalroad")return;
+ var st=ensure();if((st.portalReady||0)>Date.now())return;
+ var btn=el("dkPortalBtn"),status=el("dkPortalStatus");
+ if(!portal.running){
+  portal.running=true;portal.round=0;portal.score=0;portal.pos=0;portal.dir=1;portal.last=0;
+  if(btn)btn.textContent="✨ SELARASKAN!";
+  if(status)status.textContent="Ronde 1/3 — tekan saat penanda di zona hijau!";
+  portal.raf=requestAnimationFrame(portalStep);sound("zap");return;
+ }
+ var inZone=portal.pos>=42&&portal.pos<=58;
+ var near=portal.pos>=34&&portal.pos<=66;
+ portal.score+=inZone?2:(near?1:0);portal.round++;sound(inZone?"coin":"pop");
+ if(portal.round<3){
+  if(status)status.textContent=(inZone?"🎯 Tepat! ":near?"👍 Dekat! ":"💨 Meleset. ")+"Ronde "+(portal.round+1)+"/3 — selaraskan lagi!";
+  return;
+ }
+ stopPortal();
+ var st2=ensure();st2.portalReady=Date.now()+5*60*1000;activityDone("portal");
+ var shards=portal.score>=5?3:(portal.score>=3?2:1);
+ giveItem("serpihan_portal",shards);
+ var r={xp:12+portal.score*3};if(portal.score>=5)r.gems=1;if(portal.score>=3)r.gold=50;
+ reward(r);
+ say("🌀 Event portal selesai! +"+shards+" Serpihan Portal "+rewardText(r));
+ render();
+}
+
+/* ---------- tas & quest ---------- */
+function renderBag(body){
+ el("dkAktTitle").textContent="🎒 Tas & Koleksi";
+ var st=ensure();
+ el("dkAktSub").textContent="Koleksi "+kinds(st)+"/"+Object.keys(ITEMS).length+" jenis • 🎣 "+st.stats.fish+" 🌸 "+st.stats.gather+" ⛏️ "+st.stats.mine+" 🌀 "+st.stats.portal;
+ body.innerHTML="";
+ var grid=document.createElement("div");grid.className="dk-akt-grid";
+ Object.keys(ITEMS).forEach(function(id){
+  var it=ITEMS[id],n=st.inv[id]||0;
+  var card=document.createElement("div");card.className="dk-akt-item";
+  card.innerHTML="<b>"+it.icon+" "+it.name+" ×"+n+"</b><small>"+it.rare+" • Jual: "+rewardText(it.sell)+"</small>";
+  var b=document.createElement("button");b.type="button";b.className="dk-akt-sell";b.textContent="Jual 1";b.disabled=n<=0;
+  b.onclick=function(){
+   var st2=ensure();if((st2.inv[id]||0)<=0)return;
+   st2.inv[id]--;if(st2.inv[id]<=0)delete st2.inv[id];
+   reward(it.sell);sound("coin");say(it.icon+" Terjual + "+rewardText(it.sell));render();
+  };
+  card.appendChild(b);grid.appendChild(card);
+ });
+ body.appendChild(grid);
+}
+function renderQuests(body){
+ el("dkAktTitle").textContent="🎯 Quest Dunia";
+ el("dkAktSub").textContent="Quest aktivitas luar desa. Hadiah diklaim sekali.";
+ body.innerHTML="";
+ var st=ensure();
+ QUESTS.forEach(function(q){
+  var prog=Math.min(q.target,statVal(st,q.stat)),done=prog>=q.target,claimed=!!st.claimed[q.id];
+  var row=document.createElement("div");row.className="dk-akt-quest";
+  row.innerHTML="<div><b>"+q.icon+" "+q.name+"</b><small>"+q.desc+" • "+prog+"/"+q.target+" • Hadiah "+rewardText(q.reward)+"</small></div>";
+  var b=document.createElement("button");b.type="button";b.className="dk-akt-claim";
+  b.textContent=claimed?"✓ Diklaim":(done?"🎁 Klaim":"Belum");
+  b.disabled=!done||claimed;
+  b.onclick=function(){
+   var st2=ensure();if(st2.claimed[q.id]||statVal(st2,q.stat)<q.target)return;
+   st2.claimed[q.id]=true;reward(q.reward);sound("coin");
+   say("🎯 Quest "+q.name+" selesai! + "+rewardText(q.reward));render();
+  };
+  row.appendChild(b);body.appendChild(row);
+ });
+}
+
+/* ---------- tombol konteks zona ---------- */
+function syncZoneBtn(){
+ if(panelOpen()&&!jelajahOpen())closePanel();
+ if(panelOpen()&&fish.phase!=="idle"&&zoneId()!=="danau"){clearFish();if(tab==="aktivitas")render()}
+ var btn=el("dkAktBtn");if(!btn)return;
+ var act=ZONE_ACT[zoneId()];
+ var show=!!act&&jelajahOpen()&&!authOpen()&&!panelOpen();
+ btn.classList.toggle("show",show);
+ if(show&&btn.textContent!==act.label)btn.textContent=act.label;
+}
+
+/* ---------- simpan: akun lokal + cloud + Save Code (pola modul jelajah) ---------- */
+function installHooks(){
+ if(typeof window.authSerialize==="function"){
+  var _ser=window.authSerialize;
+  window.authSerialize=function(){var d=_ser.apply(this,arguments);try{d.aktivitas=JSON.parse(JSON.stringify(ensure()))}catch(e){}return d};
+ }
+ if(typeof window.authApply==="function"){
+  var _apply=window.authApply;
+  window.authApply=function(data){var r=_apply.apply(this,arguments);try{S.aktivitas=sanitize(data&&data.aktivitas);resetSession();if(panelOpen())render()}catch(e){}return r};
+ }
+ if(typeof window.exportSave==="function"){
+  var _exp=window.exportSave;
+  window.exportSave=function(){
+   var r=_exp.apply(this,arguments);
+   try{
+    var ta=el("saveCode");
+    var data=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));
+    data.aktivitas=ensure();
+    ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+   }catch(e){}
+   return r;
+  };
+ }
+ if(typeof window.importSave==="function"){
+  var _imp=window.importSave;
+  window.importSave=function(){
+   var incoming=null,before=null;
+   try{
+    before=S.buildings;
+    var data=JSON.parse(decodeURIComponent(escape(atob(el("saveCode").value.trim()))));
+    if(data&&data.aktivitas)incoming=sanitize(data.aktivitas);
+   }catch(e){}
+   var r=_imp.apply(this,arguments);
+   try{if(incoming&&S.buildings!==before){S.aktivitas=incoming;resetSession()}}catch(e){}
+   return r;
+  };
+ }
+}
+function init(){
+ ensure();installHooks();
+ el("dkAktBtn").addEventListener("click",function(){openPanel("aktivitas")});
+ el("dkTasBtn").addEventListener("click",function(){openPanel("tas")});
+ el("dkAktClose").addEventListener("click",closePanel);
+ document.querySelectorAll("[data-dkakt-tab]").forEach(function(b){
+  b.addEventListener("click",function(){resetSession();tab=b.dataset.dkaktTab;render()});
+ });
+ document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&panelOpen())closePanel()});
+ setInterval(function(){if(!document.hidden)syncZoneBtn()},500);
+ syncZoneBtn();
+ window.DKAktivitas={ensure:ensure,sanitize:sanitize,open:openPanel,close:closePanel,items:ITEMS,quests:QUESTS};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
 </body>
 </html>
