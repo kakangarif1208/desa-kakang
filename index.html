@@ -5740,6 +5740,7 @@ function authEnter(name){
   try{ localStorage.setItem(AUTH_SES, authCurrent.key); }catch(e){}
   authApply(acc?acc.data:null);
   authSaveNow(false);
+  window.__dkLoginEntered=true;
   $("authOverlay").classList.remove("open");
   if(window.UIAnim)UIAnim.entered();
   authRefreshUI();
@@ -5775,6 +5776,7 @@ function doRegister(){
 }
 function continueSavedAccount(){
   if(!authCurrent){ toast("Belum ada sesi tersimpan. Masuk atau daftar dulu ya."); return; }
+  window.__dkLoginEntered=true;
   $("authOverlay").classList.remove("open");
   if(window.UIAnim)UIAnim.entered();
   authRefreshUI();
@@ -5783,6 +5785,7 @@ function continueSavedAccount(){
 }
 function playAsGuest(){
   authCurrent=null;
+  window.__dkLoginEntered=true;
   $("authOverlay").classList.remove("open");
   authRefreshUI();
   toast("👀 Kamu main sebagai Tamu — progres tidak terikat akun. Daftar kapan saja dari tombol 👤 di atas!");
@@ -5801,6 +5804,7 @@ function doLogout(){
     if(authCurrent) authSaveNow(false);
   }catch(e){}
   if(window.PvpCasual&&PvpCasual.onLocalLogout)PvpCasual.onLocalLogout();
+  window.__dkLoginEntered=false;
   authCurrent=null;
   try{ localStorage.removeItem(AUTH_SES); }catch(e){}
   document.querySelectorAll(".sheet.open").forEach(function(s){ s.classList.remove("open"); });
@@ -6512,6 +6516,8 @@ function onlineGuestLogin(){
     onlineStoreSession(data);
     await onlineAfterLogin({promptLoad:true});
     onlineMsg("Tamu Online aktif. Tekan Simpan ke Cloud, lalu upgrade ke email agar tidak hilang saat ganti HP.","ok");
+    document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
+    window.__dkLoginEntered=true;
     $("authOverlay").classList.remove("open");
   });
 }
@@ -6538,6 +6544,8 @@ function onlineEmailSignUp(){
       onlineStoreSession(data);
       await onlineAfterLogin({promptLoad:true});
       onlineMsg("Akun email berhasil dibuat dan kamu sudah masuk online.","ok");
+      document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
+      window.__dkLoginEntered=true;
       $("authOverlay").classList.remove("open");
     }else{
       onlineMsg("Pendaftaran diterima. Cek email "+cred.email+" dan klik link konfirmasi, lalu kembali ke sini dan tekan Masuk Email.","info");
@@ -6553,6 +6561,8 @@ function onlineEmailSignIn(){
     onlineStoreSession(data);
     await onlineAfterLogin({promptLoad:true});
     onlineMsg("Berhasil masuk online sebagai "+cred.email+".","ok");
+    document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
+    window.__dkLoginEntered=true;
     $("authOverlay").classList.remove("open");
   });
 }
@@ -6570,6 +6580,7 @@ function onlineUpgradeGuest(){
       onlineMsg("Email upgrade sudah diajukan. Cek email "+cred.email+" dan klik link konfirmasi; setelah itu kembali dan tekan Masuk Email bila sesi belum berubah.","info");
     }else{
       onlineMsg("Tamu Online berhasil di-upgrade ke "+cred.email+" dengan akun dan cloud save yang sama.","ok");
+      if(!window.__dkLoginEntered){document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});window.__dkLoginEntered=true}
     }
   });
 }
@@ -7813,6 +7824,7 @@ function mainSekarang(){
   mainSekarangErr("");
   if(typeof onlineState!=="undefined"&&onlineState.user&&!onlineState.busy){
     if(_mainSekarangWatch){clearInterval(_mainSekarangWatch);_mainSekarangWatch=null}
+    window.__dkLoginEntered=true;
     $("authOverlay").classList.remove("open");
     if(window.UIAnim)UIAnim.entered();
     toast("👋 Kamu sudah masuk online. Selamat bermain!");
@@ -7833,6 +7845,7 @@ function mainSekarang(){
   function succeed(){
     if(settled)return; settled=true; stopWatch(); restoreBtn();
     mainSekarangErr(""); toggleCaraMasukLain(false);
+    window.__dkLoginEntered=true;
     if($("authOverlay"))$("authOverlay").classList.remove("open");
     if(window.UIAnim)UIAnim.entered();
     tutorialEntered=true; fase1CheckOnlineEntry(); setTimeout(maybeStartTutorial,350);
@@ -8056,6 +8069,11 @@ function toggleTacticalOrbit(btn){
 #btnModeJelajah{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;display:none;min-height:56px;border-radius:16px;border:3px solid #ffb800;background:linear-gradient(160deg,#2b1a54,#4c1d95);color:#fff;font-family:"Nunito",system-ui,sans-serif;font-weight:900;font-size:14px;padding:10px 14px;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer}
 #btnModeJelajah.show{display:block}
 @media (max-height:640px){#jelMinimapWrap{top:calc(138px + env(safe-area-inset-top,0px))}.jel-side{top:calc(252px + env(safe-area-inset-top,0px))}#jelJoy{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+/* Login langsung Jelajah: tutorial tetap terlihat ringkas di atas hotbar;
+   tombol aksinya membawa pemain ke Mode Desa untuk langkah desa. */
+body:has(#jelajahRoot.open) .tutorial-coach{left:8px;right:8px;bottom:calc(206px + env(safe-area-inset-bottom,0px));max-width:520px;max-height:176px;z-index:92}
+body:has(#jelajahRoot.open) #dkTutorialPill{right:8px;bottom:calc(206px + env(safe-area-inset-bottom,0px))}
+@media (max-height:680px){body:has(#jelajahRoot.open) .tutorial-coach{bottom:calc(196px + env(safe-area-inset-bottom,0px));max-height:158px}}
 </style>
 <div id="jelajahRoot" aria-label="Mode Jelajah 3D Desa Kakang">
   <div id="jelCanvasWrap"></div>
@@ -8175,7 +8193,7 @@ function normJelajah(d){
   if(nz>-19)nx=clamp(nx,-18.4,18.4);
   return {mode:d.mode==="desa"?"desa":"jelajah",x:nx,z:nz};
 }
-var active=false, enteredOnce=false, webglFailed=false, tutorialWasPending=false;
+var active=false, enteredOnce=false, webglFailed=false, tutorialWasPending=false, pendingLoginEnterUntil=0;
 var heroPos={x:0,z:10.5}, heroAngle=Math.PI, lastSavedPos={x:0,z:10.5}, lastPosSaveAt=0;
 function persistPos(force){
   var now=Date.now();
@@ -10711,6 +10729,7 @@ function initScene(){
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     $("jelCanvasWrap").appendChild(renderer.domElement);
+    renderer.domElement.addEventListener("webglcontextlost",function(e){e.preventDefault();webglFailed=true;pendingLoginEnterUntil=0;if(active)exitJelajah(false);if(typeof toast==="function")toast("🌍 Grafis 3D kehabisan memori — kembali ke Mode Desa, progres aman. Muat ulang halaman untuk coba Jelajah lagi.")});
     scene=new THREE.Scene();
     camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.1,240);
     hemiLight=new THREE.HemisphereLight(0xa78bdb,0x4a3421,0.72);
@@ -11393,6 +11412,7 @@ function exitJelajahNow(saveMode){
 function updateModeButton(){
   var btn=$("btnModeJelajah");
   if(btn)btn.classList.toggle("show",enteredOnce&&!active&&!authOpen());
+  document.querySelectorAll("#dkBottomNav [data-dk-tab]").forEach(function(b){var on=b.dataset.dkTab===(active?"jelajah":"desa");if(active||enteredOnce){b.classList.toggle("active",on);b.setAttribute("aria-current",on?"page":"false")}});
 }
 
 /* ---------- input ---------- */
@@ -11662,24 +11682,42 @@ function entryPoll(){
   if(document.hidden)return;
   if(authOpen()){
     if(active)exitJelajah(false);
+    /* Gate dibuka lagi (logout/ganti akun/simpan tamu): entry berikutnya
+       harus lewat jalur login sukses baru, bukan flag lama. */
+    window.__dkLoginEntered=false; pendingLoginEnterUntil=0;
     if(enteredOnce){enteredOnce=false;updateModeButton()}
     return;
   }
+  /* Gerbang tertutup saja belum berarti login berhasil (mis. membuka kartu
+     akun online dari gerbang). Hanya jalur sukses yang menyetel flag ini. */
+  if(!window.__dkLoginEntered)return;
   if(!enteredOnce){
     enteredOnce=true;
     tutorialWasPending=tutorialPending();
     updateModeButton();
-    if(!tutorialWasPending&&ensureJelajah().mode!=="desa"){
-      setTimeout(function(){if(!authOpen()&&!active)enterJelajah(false)},350);
-    }
+    /* Setelah login/daftar/lanjutkan/tamu/online/admin: langsung Mode
+       Jelajah, bukan peta desa. Tutorial pemain baru tampil ringkas di
+       Jelajah; tombol aksinya keluar ke Mode Desa untuk langkah desa.
+       Mode Desa tetap tersedia dari HUD Jelajah dan bottom nav. */
+    ensureJelajah().mode="jelajah";
+    pendingLoginEnterUntil=Date.now()+20000;
+    setTimeout(entryPoll,250);
     return;
   }
-  /* tutorial selesai/dilewati -> baru masuk Mode Jelajah otomatis */
+  /* Tutorial selesai/dilewati setelah langkah di Mode Desa: kembali ke
+     Jelajah. Bila pemain sudah di Jelajah, tidak ada perpindahan paksa. */
   if(tutorialWasPending&&!tutorialPending()){
     tutorialWasPending=false;
-    if(ensureJelajah().mode!=="desa"&&!active&&!overlayOpen())
-      setTimeout(function(){if(!authOpen()&&!active)enterJelajah(false)},450);
+    if(!active)pendingLoginEnterUntil=Date.now()+20000;
   }
+  /* Pending entry dicoba lagi tiap poll sampai benar-benar masuk Jelajah
+     (sheet login online bisa menahan percobaan pertama), maksimal 20 detik
+     supaya tidak yank pemain yang sudah sengaja bermain di Mode Desa. */
+  if(pendingLoginEnterUntil&&!active&&!overlayOpen()){
+    if(Date.now()>pendingLoginEnterUntil||webglFailed)pendingLoginEnterUntil=0;
+    else{enterJelajah(false);if(active||webglFailed)pendingLoginEnterUntil=0}
+  }
+  if(active)pendingLoginEnterUntil=0;
   updateModeButton();
 }
 function init(){
@@ -12420,6 +12458,7 @@ function admEnter(expectedUserId){
   authApply(data);
   admLastSavedJson=admFingerprint(admSerialize());
   admSaveNow(true);
+  window.__dkLoginEntered=true;
   var gate=$("authOverlay"); if(gate)gate.classList.remove("open");
   if(typeof toggleCaraMasukLain==="function")toggleCaraMasukLain(false);
   if($("admPassword"))$("admPassword").value="";
@@ -12466,6 +12505,7 @@ function admExit(toGate,message){
   if(typeof cloudAutoRender==="function")cloudAutoRender();
   admSyncUI();
   if(toGate){
+    window.__dkLoginEntered=false;
     var gate=$("authOverlay"); if(gate){gate.classList.add("open");gate.scrollTop=0}
     var cb=$("authContinueBox"),cbtn=$("btnContinueSaved");
     if(window.authCurrent&&cb){cb.style.display="block";if(cbtn)cbtn.textContent="▶️ Lanjutkan sebagai "+window.authCurrent.name}
