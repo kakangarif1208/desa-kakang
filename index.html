@@ -1205,6 +1205,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
     <h2 style="margin-top:20px;font-size:19px">⭐ 3. Pilih Hero Utama</h2>
     <p style="margin-top:2px">Hero terpilih langsung jadi penjaga desa 3D-mu (warna armor &amp; papan namanya berubah), memimpin pasukan saat menyerang, dan statistiknya dipakai di pertempuran. Latih heromu di Barak seperti biasa.</p>
     <div class="hero-pick-grid" id="heroPickGrid"></div>
+    <p style="margin-top:14px;font-size:12px;opacity:.75">Model &amp; animasi hero 3D di Mode Jelajah (NORMAL/ULTRA): KayKit Adventurers &amp; Character Animations oleh Kay Lousberg (www.kaylousberg.com), lisensi CC0. Mode HEMAT memakai hero prosedural Desa Kakang.</p>
     <button class="btn btn-green" style="width:100%;margin-top:16px" onclick="closeSheet('heroSheet')">✅ Selesai — Pakai Pilihan Ini</button>
   </div>
 </div>
@@ -3265,33 +3266,59 @@ function initVillage3D(){
     S.buildings.forEach(function(b){var m=makeBuilding(b.type,b.level);m.position.set((b.x-4)*1.78,0,(b.y-4)*1.78);if(b.construct>0)m.scale.multiplyScalar(0.65);villageGroup.add(m);m.userData.baseY=0});
   }
 
-  /* ===== HERO JUSTIN 3D ===== */
+  /* ===== HERO JUSTIN 3D (realistis membulat, orisinal) ===== */
   var hero=new THREE.Group(); scene.add(hero);
-  // legs
-  var legL=box(0.22,0.5,0.24,0x1E3A8A,-0.16,0.25,0,hero), legR=box(0.22,0.5,0.24,0x1E3A8A,0.16,0.25,0,hero);
-  legL.geometry.translate(0,-0.18,0); legL.position.y=0.48; legR.geometry.translate(0,-0.18,0); legR.position.y=0.48;
-  box(0.26,0.12,0.34,0x78350F,-0.16,0.06,0.04,hero); box(0.26,0.12,0.34,0x78350F,0.16,0.06,0.04,hero);
-  // body armor blue + gold belt
-  var body=box(0.68,0.72,0.4,0x2563EB,0,0.92,0,hero); box(0.7,0.14,0.42,0xFFB800,0,0.62,0,hero); box(0.22,0.28,0.44,0xFFD700,0,1.02,0,hero);
-  // cape red behind
-  var cape=new THREE.Mesh(new THREE.PlaneGeometry(0.72,1.05),new THREE.MeshStandardMaterial({color:0xDC2626,side:THREE.DoubleSide,roughness:0.9})); cape.position.set(0,0.92,-0.26); cape.castShadow=true; hero.add(cape);
-  // arms: pivot groups at shoulders
-  function makeArm(side){var pivot=new THREE.Group();pivot.position.set(0.42*side,1.22,0);hero.add(pivot);var a=box(0.2,0.55,0.22,0x2563EB,0,-0.22,0,pivot);box(0.21,0.16,0.23,0xF59E0B,0,-0.02,0,pivot);var hand=box(0.18,0.16,0.18,0xFCD9B0,0,-0.52,0,pivot);return {pivot:pivot,hand:hand}}
+  function sphV(r,c,x,y,z,parent,sx,sy,sz){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(c));
+    m.position.set(x||0,y||0,z||0);m.scale.set(sx||1,sy||1,sz||1);
+    m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m;
+  }
+  function makeLegV(side){
+    var p=new THREE.Group();p.position.set(0.16*side,0.58,0);hero.add(p);
+    cyl(0.125,0.095,0.32,0x1E3A8A,0,-0.16,0,p,12);
+    sphV(0.1,0xFFB800,0,-0.33,0.04,p);
+    cyl(0.09,0.07,0.24,0x334155,0,-0.45,0,p,12);
+    sphV(0.11,0x5B3A1E,0,-0.54,0.08,p,0.92,0.55,1.7);
+    return p;
+  }
+  var legL=makeLegV(-1), legR=makeLegV(1);
+  var skirtV=cyl(0.29,0.45,0.32,0x2563EB,0,0.62,0,hero,16);skirtV.scale.set(1.1,1,0.8);
+  var body=cyl(0.33,0.25,0.62,0x2563EB,0,0.96,0,hero,18);body.scale.set(1.12,1,0.78);
+  sphV(0.32,0x2563EB,0,1.07,0.05,hero,1.14,0.95,0.8);
+  var beltV=cyl(0.3,0.3,0.12,0xFFB800,0,0.74,0,hero,18);beltV.scale.set(1.12,1,0.8);
+  cone(0.1,0.26,0xD946EF,0,1.07,0.32,hero).rotation.x=Math.PI;
+  var cape=new THREE.Mesh(new THREE.PlaneGeometry(0.78,1.1,6,5),
+    new THREE.MeshStandardMaterial({color:0x7C2D5E,side:THREE.DoubleSide,roughness:0.92}));
+  (function(){var cp=cape.geometry.attributes.position;
+    for(var ci=0;ci<cp.count;ci++){var px=cp.getX(ci),py=cp.getY(ci),v=0.5-py/1.1;
+      cp.setX(ci,px*(0.82+0.36*v));cp.setZ(ci,Math.sin((px/0.78+0.5)*Math.PI*2)*0.055*v)}
+    cape.geometry.computeVertexNormals();})();
+  cape.position.set(0,0.95,-0.27); cape.castShadow=true; hero.add(cape);
+  function makeArm(side){
+    var pivot=new THREE.Group();pivot.position.set(0.44*side,1.14,0);hero.add(pivot);
+    sphV(0.19,0xFFB800,0.02*side,0.02,0,pivot,1.05,0.82,1.05);
+    cyl(0.11,0.085,0.34,0x2563EB,0.02*side,-0.24,0,pivot,12);
+    var hand=sphV(0.085,0xF2C49B,0.02*side,-0.47,0.01,pivot,0.9,1.1,0.95);
+    return {pivot:pivot,hand:hand};
+  }
   var armL=makeArm(-1), armR=makeArm(1);
-  // shield on left arm
-  var shield=box(0.08,0.62,0.5,0xF59E0B,-0.12,-0.35,0,armL.pivot); box(0.09,0.3,0.28,0xDC2626,-0.13,-0.35,0,armL.pivot);
-  // sword in right hand: group
-  var sword=new THREE.Group(); sword.position.set(0,-0.55,0.08); armR.pivot.add(sword);
-  box(0.09,0.28,0.09,0x78350F,0,-0.08,0,sword); box(0.34,0.07,0.07,0xFFD700,0,0.08,0,sword);
-  var blade=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.95,0.03),new THREE.MeshStandardMaterial({color:0xFFE066,emissive:0xFFB800,emissiveIntensity:0.65,metalness:0.7,roughness:0.25})); blade.position.set(0,0.58,0); blade.castShadow=true; sword.add(blade);
-  var swordTrail=new THREE.Mesh(new THREE.PlaneGeometry(0.55,1.15),new THREE.MeshBasicMaterial({color:0xFDE68A,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  var shield=sphV(0.35,0xF59E0B,-0.2,-0.22,0.02,armL.pivot,0.3,1.28,0.98);
+  sphV(0.3,0xDC2626,-0.24,-0.22,0.02,armL.pivot,0.3,1.2,0.88);
+  var sword=new THREE.Group(); sword.position.set(0.02,-0.48,0.08); armR.pivot.add(sword);
+  cyl(0.04,0.05,0.28,0x78350F,0,-0.08,0,sword,10);
+  box(0.36,0.07,0.08,0xFFD700,0,0.08,0,sword);
+  var blade=cone(0.085,1.0,0xFFE066,0,0.6,0,sword);blade.scale.set(1,1,0.32);
+  var swordTrail=new THREE.Mesh(new THREE.PlaneGeometry(0.55,1.15),new THREE.MeshBasicMaterial({color:0xD8B4FE,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   swordTrail.position.set(0,0.62,0.16); swordTrail.rotation.y=Math.PI/2; swordTrail.visible=false; sword.add(swordTrail);
-  // head + helmet + face
   var headG=new THREE.Group(); headG.position.set(0,1.42,0); hero.add(headG);
-  box(0.52,0.52,0.5,0xFCD9B0,0,0.22,0,headG);
-  box(0.56,0.2,0.54,0xFFB800,0,0.52,0,headG); cone(0.16,0.3,0xFFD700,0,0.75,0,headG);
-  box(0.07,0.07,0.02,0x111827,-0.12,0.26,0.26,headG); box(0.07,0.07,0.02,0x111827,0.12,0.26,0.26,headG);
-  box(0.18,0.04,0.02,0x991B1B,0,0.08,0.26,headG);
+  cyl(0.1,0.125,0.18,0xF2C49B,0,-0.02,0,headG,12);
+  sphV(0.28,0xF2C49B,0,0.24,0,headG,0.88,1.08,0.94);
+  sphV(0.21,0xF2C49B,0,0.07,0.045,headG,0.82,0.8,0.85);
+  sphV(0.29,0x3B2314,0,0.36,-0.07,headG,0.94,0.95,0.94);
+  sphV(0.05,0x111827,-0.1,0.28,0.24,headG); sphV(0.05,0x111827,0.1,0.28,0.24,headG);
+  sphV(0.06,0xF2C49B,0,0.17,0.26,headG,0.75,1.15,0.9);
+  var bandV=cyl(0.27,0.27,0.1,0xFFB800,0,0.46,0,headG,18);bandV.scale.set(0.95,1,0.95);
+  cone(0.09,0.26,0xD946EF,0,0.68,0,headG);
   hero.scale.setScalar(0.92);
   // name label sprite
   var labelCanvas=document.createElement('canvas');labelCanvas.width=256;labelCanvas.height=64;var lc=labelCanvas.getContext('2d');lc.fillStyle='rgba(17,24,39,0.92)';lc.beginPath();lc.roundRect(28,8,200,48,20);lc.fill();lc.fillStyle='#FFD700';lc.font='bold 26px sans-serif';lc.textAlign='center';lc.fillText('⭐ JUSTIN',128,42);
@@ -4097,22 +4124,50 @@ function addRubble(x,z,type){
       var orbW=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshStandardMaterial({color:0xC7D2FE,emissive:0x818CF8,emissiveIntensity:0.9}));orbW.position.set(0,0.32,0);staff2.add(orbW);
       var bat=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.18),new THREE.MeshStandardMaterial({color:0x111827,side:THREE.DoubleSide}));bat.position.set(-0.4,1.5,0);g.add(bat);
       g.scale.setScalar(0.88);
-    } else { /* justin — hero terpilih pemain */
+    } else { /* justin — hero terpilih pemain (realistis membulat, sekeluarga Mode Jelajah) */
       var heroCol=(window.__currentHeroDef&&window.__currentHeroDef.color)||0x2563EB;
       var heroCape=(window.__currentHeroDef&&window.__currentHeroDef.cape)||0xDC2626;
-      u.legL=leg(-0.13,0x1E3A8A);u.legR=leg(0.13,0x1E3A8A);
-      box(0.58,0.6,0.36,heroCol,0,0.8,0,g);
-      box(0.6,0.12,0.38,0xFFB800,0,0.55,0,g);box(0.2,0.24,0.4,0xFFD700,0,0.9,0,g);
-      var cape=new THREE.Mesh(new THREE.PlaneGeometry(0.6,0.9),new THREE.MeshStandardMaterial({color:heroCape,side:THREE.DoubleSide,roughness:0.9}));cape.position.set(0,0.82,-0.22);cape.rotation.x=0.22;cape.castShadow=true;markAnim(cape);g.add(cape);u.cape=cape;
-      box(0.44,0.44,0.42,0xFCD9B0,0,1.28,0,g);
-      box(0.48,0.16,0.46,0xFFB800,0,1.54,0,g);cone(0.13,0.26,0xFFD700,0,1.74,0,g);
-      u.armL=arm(-1,heroCol);u.armR=arm(1,heroCol);
-      u.armL.position.set(-0.38,1.05,0);u.armR.position.set(0.38,1.05,0);
+      function heroLeg(side){
+        var p=new THREE.Group();p.position.set(0.15*side,0.56,0);markAnim(p);g.add(p);
+        cyl(0.115,0.09,0.3,0x1E3A8A,0,-0.15,0,p,10);
+        sph(0.095,0xFFB800,0,-0.31,0.04,p,10);
+        cyl(0.085,0.065,0.24,0x334155,0,-0.43,0,p,10);
+        var ft=sph(0.1,0x5B3A1E,0,-0.52,0.07,p,10);ft.scale.set(0.92,0.55,1.7);
+        return p;
+      }
+      function heroArm(side){
+        var p=new THREE.Group();p.position.set(0.4*side,1.08,0);markAnim(p);g.add(p);
+        var pd=sph(0.17,0xFFB800,0.02*side,0,0,p,12);pd.scale.set(1.05,0.82,1.05);
+        cyl(0.1,0.08,0.3,heroCol,0.02*side,-0.22,0,p,10);
+        sph(0.075,0xF2C49B,0.02*side,-0.42,0.01,p,10);
+        return p;
+      }
+      u.legL=heroLeg(-1);u.legR=heroLeg(1);
+      var skirtW=cyl(0.27,0.42,0.3,heroCol,0,0.6,0,g,14);skirtW.scale.set(1.1,1,0.8);
+      var torsoW=cyl(0.31,0.24,0.58,heroCol,0,0.92,0,g,16);torsoW.scale.set(1.12,1,0.78);
+      var chestW=sph(0.3,heroCol,0,1.02,0.05,g,14);chestW.scale.set(1.14,0.95,0.8);
+      var beltW=cyl(0.28,0.28,0.11,0xFFB800,0,0.72,0,g,16);beltW.scale.set(1.12,1,0.8);
+      var cryW=cone(0.09,0.24,0xD946EF,0,1.02,0.3,g,6);cryW.rotation.x=Math.PI;
+      var cape=new THREE.Mesh(sharedGeo('heroCapeCloth',function(){
+        var cg=new THREE.PlaneGeometry(1,1,6,5),cp=cg.attributes.position;
+        for(var ci=0;ci<cp.count;ci++){var px=cp.getX(ci),py=cp.getY(ci),v=0.5-py;
+          cp.setX(ci,px*(0.56+0.22*v));cp.setY(ci,py*0.95);
+          cp.setZ(ci,Math.sin((px+0.5)*Math.PI*2)*0.05*v)}
+        cg.computeVertexNormals();return cg}),
+        new THREE.MeshStandardMaterial({color:heroCape,side:THREE.DoubleSide,roughness:0.92}));
+      cape.position.set(0,0.82,-0.24);cape.rotation.x=0.22;cape.castShadow=true;markAnim(cape);g.add(cape);u.cape=cape;
+      var headW=sph(0.26,0xF2C49B,0,1.36,0,g,16);headW.scale.set(0.88,1.08,0.94);
+      var jawW=sph(0.19,0xF2C49B,0,1.2,0.04,g,12);jawW.scale.set(0.82,0.8,0.85);
+      var hairW=sph(0.275,0x3B2314,0,1.47,-0.06,g,14);hairW.scale.set(0.94,0.95,0.94);
+      sph(0.045,0x1F2937,-0.09,1.39,0.22,g,8);sph(0.045,0x1F2937,0.09,1.39,0.22,g,8);
+      var bandW=cyl(0.26,0.26,0.09,0xFFB800,0,1.54,0,g,16);bandW.scale.set(0.95,1,0.95);
+      cone(0.08,0.22,0xD946EF,0,1.72,0,g,6);
+      u.armL=heroArm(-1);u.armR=heroArm(1);
       /* senjata khas hero terpilih: Justin pedang+perisai, Sinta busur,
          Bima palu, Dewi tongkat, Arka tombak (warna dari definisi hero) */
       var heroWep=DKAnim.heroWeapon(window.__currentHeroDef&&window.__currentHeroDef.name);
       u.weaponKind=heroWep;
-      var sw=new THREE.Group();sw.position.set(0,-0.36,0.05);u.armR.add(sw);
+      var sw=new THREE.Group();sw.position.set(0.02,-0.42,0.06);u.armR.add(sw);
       if(heroWep==='bow'){
         var hbow=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.04,6,16,Math.PI*1.2),mat(0x7D512C));hbow.position.set(0,-0.3,0.2);hbow.rotation.z=Math.PI*0.9;hbow.castShadow=true;u.armL.add(hbow);
         box(0.04,0.62,0.04,0xF8FAFC,0,0.1,0.12,sw);
@@ -4124,9 +4179,11 @@ function addRubble(x,z,type){
       }else if(heroWep==='spear'){
         cyl(0.035,0.045,1.4,0x78350F,0,0.3,0,sw);cone(0.09,0.38,0xE2E8F0,0,1.15,0,sw);box(0.26,0.15,0.03,0xDC2626,0.15,0.92,0,sw);
       }else{
-        box(0.07,0.2,0.07,0x78350F,0,-0.04,0,sw);box(0.3,0.06,0.07,0xFFD700,0,0.08,0,sw);
-        var bl=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.8,0.03),new THREE.MeshStandardMaterial({color:0xFFE066,emissive:0xFFB800,emissiveIntensity:0.7,metalness:0.6,roughness:0.3}));bl.position.set(0,0.48,0);bl.castShadow=true;sw.add(bl);
-        box(0.07,0.58,0.44,0xFFB800,-0.14,-0.34,0,u.armL);box(0.08,0.34,0.28,heroCape,-0.15,-0.34,0,u.armL);
+        cyl(0.035,0.045,0.24,0x78350F,0,-0.04,0,sw,8);box(0.32,0.06,0.07,0xFFD700,0,0.08,0,sw);
+        var bl=cone(0.075,0.92,0xFFE066,0,0.55,0,sw,6);bl.scale.set(1,1,0.32);
+        var shW=sph(0.32,0xFFB800,-0.18,-0.2,0.02,u.armL,14);shW.scale.set(0.3,1.28,0.98);
+        var shW2=sph(0.28,heroCape,-0.22,-0.2,0.02,u.armL,14);shW2.scale.set(0.3,1.2,0.88);
+        cone(0.07,0.18,0xD946EF,-0.3,-0.2,0.02,u.armL,6).rotation.z=Math.PI/2;
       }
       /* trail senjata: 1 mesh transparan geometri bersama, hanya saat strike */
       var trail=new THREE.Mesh(sharedGeo('weapTrail',function(){return new THREE.PlaneGeometry(0.5,1.05)}),
@@ -4135,7 +4192,7 @@ function addRubble(x,z,type){
       if(heroWep==='staff')trail.scale.set(0.55,0.55,1);
       if(heroWep!=='bow'){sw.add(trail);u.trail=trail}
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.045,8,24),new THREE.MeshBasicMaterial({color:0xFFD700}));ring.rotation.x=Math.PI/2;ring.position.y=0.05;g.add(ring);
-      g.scale.setScalar(0.95);
+      g.scale.setScalar(0.98);
     }
     var ubar=makeHpBar(type==='justin'?0.85:type==='giant'||type==='dragon'?0.8:0.62);
   ubar.position.y=(type==='giant'?2.35:type==='dragon'?2.1:type==='justin'?2.15:1.85);
@@ -4827,18 +4884,46 @@ for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH'
     if(kind==='hero'){
       var heroCol=(window.__currentHeroDef&&window.__currentHeroDef.color)||0x2563EB;
       var heroCape=(window.__currentHeroDef&&window.__currentHeroDef.cape)||0xDC2626;
-      u.legL=leg(-0.13,0x1E3A8A); u.legR=leg(0.13,0x1E3A8A);
-      box(0.58,0.6,0.36,heroCol,0,0.8,0,g);
-      box(0.6,0.12,0.38,0xFFB800,0,0.55,0,g); box(0.2,0.24,0.4,0xFFD700,0,0.9,0,g);
-      var cape=new THREE.Mesh(new THREE.PlaneGeometry(0.6,0.9),new THREE.MeshStandardMaterial({color:heroCape,side:THREE.DoubleSide,roughness:0.9})); cape.position.set(0,0.82,-0.22); cape.rotation.x=0.22; cape.castShadow=true; markAnimH(cape); g.add(cape); u.cape=cape;
-      box(0.44,0.44,0.42,0xFCD9B0,0,1.28,0,g);
-      box(0.48,0.16,0.46,0xFFB800,0,1.54,0,g); cone(0.13,0.26,0xFFD700,0,1.74,0,g);
-      u.armL=arm(-1,heroCol); u.armR=arm(1,heroCol);
-      u.armL.position.set(-0.38,1.05,0); u.armR.position.set(0.38,1.05,0);
+      function heroLegH(side){
+        var p=new THREE.Group();p.position.set(0.15*side,0.56,0);markAnimH(p);g.add(p);
+        cyl(0.115,0.09,0.3,0x1E3A8A,0,-0.15,0,p,10);
+        sphH(0.095,0xFFB800,0,-0.31,0.04,p,10);
+        cyl(0.085,0.065,0.24,0x334155,0,-0.43,0,p,10);
+        var ft=sphH(0.1,0x5B3A1E,0,-0.52,0.07,p,10);ft.scale.set(0.92,0.55,1.7);
+        return p;
+      }
+      function heroArmH(side){
+        var p=new THREE.Group();p.position.set(0.4*side,1.08,0);markAnimH(p);g.add(p);
+        var pd=sphH(0.17,0xFFB800,0.02*side,0,0,p,12);pd.scale.set(1.05,0.82,1.05);
+        cyl(0.1,0.08,0.3,heroCol,0.02*side,-0.22,0,p,10);
+        sphH(0.075,0xF2C49B,0.02*side,-0.42,0.01,p,10);
+        return p;
+      }
+      u.legL=heroLegH(-1); u.legR=heroLegH(1);
+      var skirtH=cyl(0.27,0.42,0.3,heroCol,0,0.6,0,g,14);skirtH.scale.set(1.1,1,0.8);
+      var torsoH=cyl(0.31,0.24,0.58,heroCol,0,0.92,0,g,16);torsoH.scale.set(1.12,1,0.78);
+      var chestH=sphH(0.3,heroCol,0,1.02,0.05,g,14);chestH.scale.set(1.14,0.95,0.8);
+      var beltH=cyl(0.28,0.28,0.11,0xFFB800,0,0.72,0,g,16);beltH.scale.set(1.12,1,0.8);
+      cone(0.09,0.24,0xD946EF,0,1.02,0.3,g,6).rotation.x=Math.PI;
+      var cape=new THREE.Mesh(sharedGeoH('heroCapeCloth',function(){
+        var cg=new THREE.PlaneGeometry(1,1,6,5),cp=cg.attributes.position;
+        for(var ci=0;ci<cp.count;ci++){var px=cp.getX(ci),py=cp.getY(ci),v=0.5-py;
+          cp.setX(ci,px*(0.56+0.22*v));cp.setY(ci,py*0.95);
+          cp.setZ(ci,Math.sin((px+0.5)*Math.PI*2)*0.05*v)}
+        cg.computeVertexNormals();return cg}),
+        new THREE.MeshStandardMaterial({color:heroCape,side:THREE.DoubleSide,roughness:0.92}));
+      cape.position.set(0,0.82,-0.24); cape.rotation.x=0.22; cape.castShadow=true; markAnimH(cape); g.add(cape); u.cape=cape;
+      var headH=sphH(0.26,0xF2C49B,0,1.36,0,g,16);headH.scale.set(0.88,1.08,0.94);
+      var jawH=sphH(0.19,0xF2C49B,0,1.2,0.04,g,12);jawH.scale.set(0.82,0.8,0.85);
+      var hairH=sphH(0.275,0x3B2314,0,1.47,-0.06,g,14);hairH.scale.set(0.94,0.95,0.94);
+      sphH(0.045,0x1F2937,-0.09,1.39,0.22,g,8);sphH(0.045,0x1F2937,0.09,1.39,0.22,g,8);
+      var bandH=cyl(0.26,0.26,0.09,0xFFB800,0,1.54,0,g,16);bandH.scale.set(0.95,1,0.95);
+      cone(0.08,0.22,0xD946EF,0,1.72,0,g,6);
+      u.armL=heroArmH(-1); u.armR=heroArmH(1);
       /* senjata khas hero terpilih (sama seperti arena perang) */
       var heroWep=DKAnim.heroWeapon(window.__currentHeroDef&&window.__currentHeroDef.name);
       u.weaponKind=heroWep;
-      var sw=new THREE.Group(); sw.position.set(0,-0.36,0.05); u.armR.add(sw);
+      var sw=new THREE.Group(); sw.position.set(0.02,-0.42,0.06); u.armR.add(sw);
       if(heroWep==='bow'){
         var hbow=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.04,6,16,Math.PI*1.2),mat(0x7D512C)); hbow.position.set(0,-0.3,0.2); hbow.rotation.z=Math.PI*0.9; hbow.castShadow=true; u.armL.add(hbow);
         box(0.04,0.62,0.04,0xF8FAFC,0,0.1,0.12,sw);
@@ -4850,9 +4935,10 @@ for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH'
       }else if(heroWep==='spear'){
         cyl(0.035,0.045,1.4,0x78350F,0,0.3,0,sw); cone(0.09,0.38,0xE2E8F0,0,1.15,0,sw); box(0.26,0.15,0.03,0xDC2626,0.15,0.92,0,sw);
       }else{
-        box(0.07,0.2,0.07,0x78350F,0,-0.04,0,sw); box(0.3,0.06,0.07,0xFFD700,0,0.08,0,sw);
-        var bl=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.8,0.03),new THREE.MeshStandardMaterial({color:0xFFE066,emissive:0xFFB800,emissiveIntensity:0.7,metalness:0.6,roughness:0.3})); bl.position.set(0,0.48,0); bl.castShadow=true; sw.add(bl);
-        box(0.07,0.58,0.44,0xFFB800,-0.14,-0.34,0,u.armL); box(0.08,0.34,0.28,heroCape,-0.15,-0.34,0,u.armL);
+        cyl(0.035,0.045,0.24,0x78350F,0,-0.04,0,sw,8); box(0.32,0.06,0.07,0xFFD700,0,0.08,0,sw);
+        var bl=cone(0.075,0.92,0xFFE066,0,0.55,0,sw,6);bl.scale.set(1,1,0.32);
+        var shH=sphH(0.32,0xFFB800,-0.18,-0.2,0.02,u.armL,14);shH.scale.set(0.3,1.28,0.98);
+        var shH2=sphH(0.28,heroCape,-0.22,-0.2,0.02,u.armL,14);shH2.scale.set(0.3,1.2,0.88);
       }
       var trail=new THREE.Mesh(sharedGeoH('weapTrail',function(){return new THREE.PlaneGeometry(0.5,1.05)}),
         new THREE.MeshBasicMaterial({color:0xFDE68A,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -7925,6 +8011,11 @@ function toggleTacticalOrbit(btn){
 .jel-skill.empty{filter:grayscale(.8);opacity:.62}
 #jelActionBtn{position:absolute;right:calc(74px + env(safe-area-inset-right,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));min-width:76px;min-height:76px;border-radius:50%;border:3px solid #fff7ed;background:radial-gradient(circle at 35% 30%,#fde68a,#f59e0b 60%,#b45309);color:#451a03;font-weight:900;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,.45);display:none;padding:6px}
 #jelActionBtn.show{display:block}
+#jelMoveBtns{position:absolute;left:50%;transform:translateX(-18%);bottom:calc(82px + env(safe-area-inset-bottom,0px));display:flex;gap:7px;pointer-events:none}
+.jel-move{width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,184,0,.85);background:radial-gradient(circle at 35% 30%,rgba(124,58,237,.92),rgba(43,26,84,.94) 68%);color:#fff;font-size:20px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.42);pointer-events:auto}
+.jel-move small{font-size:7.5px;letter-spacing:.04em;color:#fde68a}
+.jel-move:active{transform:scale(.93)}
+.jel-move.cool{filter:grayscale(.7);opacity:.55}
 .jel-panel{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:430px;margin:0 auto;padding:12px;display:none;pointer-events:auto;max-height:52vh;overflow:auto}
 .jel-panel.open{display:block}
 .jel-panel h3{margin:0 0 4px;font-size:16px;color:#fde68a}
@@ -8012,6 +8103,11 @@ function toggleTacticalOrbit(btn){
     </div>
     <div id="jelJoy" aria-label="Joystick gerak hero"><div id="jelJoyKnob">🕹️</div></div>
     <button id="jelActionBtn">Aksi</button>
+    <div id="jelMoveBtns" aria-label="Jurus gerak hero">
+      <button class="jel-move" id="jelJumpBtn" type="button" aria-label="Lompat (Spasi)">⬆️<small>LOMPAT</small></button>
+      <button class="jel-move" id="jelSpinBtn" type="button" aria-label="Putaran kristal (Q)">🌀<small>PUTAR</small></button>
+      <button class="jel-move" id="jelDashBtn" type="button" aria-label="Dash kristal (Shift)">💨<small>DASH</small></button>
+    </div>
     <div id="jelHotbar">
       <button class="jel-skill" data-jelspell="lightning">⚡<small>PETIR</small><span class="cnt" id="jelSpellL">0</span></button>
       <button class="jel-skill" data-jelspell="heal">💚<small>SEMBUH</small><span class="cnt" id="jelSpellH">0</span></button>
@@ -9202,134 +9298,323 @@ function buildEnvironment(night){
 }
 
 var HERO_STYLE={
-  justin:{armor:0x2563eb,trim:0xffb800,cape:0xdc2626,skin:0xfcd9b0,hair:0x3b2314,weapon:"sword",scale:1},
-  sinta:{armor:0x0f766e,trim:0xfacc15,cape:0x166534,skin:0xfde0c0,hair:0x7c2d12,weapon:"bow",scale:0.97},
-  bima:{armor:0xb45309,trim:0xfde68a,cape:0x7c2d12,skin:0xe8b48c,hair:0x1c1917,weapon:"hammer",scale:1.22},
-  dewi:{armor:0x6d28d9,trim:0xf0abfc,cape:0x4c1d95,skin:0xfde8d8,hair:0x312e81,weapon:"staff",scale:0.98},
-  arka:{armor:0x0e7490,trim:0xfca5a5,cape:0x991b1b,skin:0xfcd9b0,hair:0x111827,weapon:"spear",scale:1.03}
+  justin:{id:"justin",armor:0x2563eb,cloth:0x1e3a8a,trim:0xffb800,cape:0x7c2d5e,skin:0xf2c49b,hair:0x3b2314,hairStyle:"swept",weapon:"sword",scale:1,bulk:1},
+  sinta:{id:"sinta",armor:0x0f766e,cloth:0x134e4a,trim:0xfacc15,cape:0x14532d,skin:0xf6cfa8,hair:0x7c2d12,hairStyle:"long",weapon:"bow",scale:0.97,bulk:0.9},
+  bima:{id:"bima",armor:0xb45309,cloth:0x78350f,trim:0xfde68a,cape:0x7c2d12,skin:0xd99e6f,hair:0x1c1917,hairStyle:"beard",weapon:"hammer",scale:1.14,bulk:1.34},
+  dewi:{id:"dewi",armor:0x6d28d9,cloth:0x3b1470,trim:0xf0abfc,cape:0x4c1d95,skin:0xf6d3ba,hair:0x312e81,hairStyle:"witch",weapon:"staff",scale:0.98,bulk:0.9},
+  arka:{id:"arka",armor:0x0e7490,cloth:0x164e63,trim:0xfca5a5,cape:0x991b1b,skin:0xf2c49b,hair:0x111827,hairStyle:"spiky",weapon:"spear",scale:1.03,bulk:1.02}
 };
 function limb(parent,x,y,z,w,len,d,material){
   var pivot=markAnim(new THREE.Group());pivot.position.set(x,y,z);parent.add(pivot);
   bx(pivot,w,len,d,material,0,-len/2+0.06,0);
   return pivot;
 }
-function characterModel(style,isHero){
-  /* Rig berartikulasi prosedural (pengganti rig Blender, langsung di game):
-     hips -> spine -> head/arms(elbow)/cape(2 segmen); hips -> legs(knee).
-     Hero dapat sendi penuh + trail senjata; NPC versi ringan (tanpa sendi
-     ekstra) supaya draw call tidak naik — gait-nya tetap ditingkatkan. */
-  var g=new THREE.Group();
-  var armor=mat(style.armor,{rough:0.55,metal:0.22});
-  var trim=mat(style.trim,{rough:0.32,metal:0.62,emissive:0x5c3d05,emissiveI:0.3});
-  var skin=mat(style.skin,{rough:0.75});
-  var pants=mat(0x334155,{rough:0.8});
-  var hips=markAnim(new THREE.Group());hips.position.y=0.78;g.add(hips);
-  if(isHero)bx(hips,0.52,0.24,0.36,pants,0,-0.02,0); /* pelvis */
-  function makeLeg(side){
-    var leg=markAnim(new THREE.Group());leg.position.set(0.17*side,0,0);hips.add(leg);
-    var knee=null;
-    if(isHero){
-      bx(leg,0.22,0.44,0.25,pants,0,-0.2,0);              /* paha */
-      knee=markAnim(new THREE.Group());knee.position.y=-0.4;leg.add(knee);
-      bx(knee,0.2,0.36,0.22,pants,0,-0.16,0);             /* betis */
-      bx(knee,0.24,0.15,0.36,mat(0x5b3a1e,{map:"wood"}),0,-0.34,0.06,false); /* sepatu */
-      bx(knee,0.25,0.16,0.28,trim,0,-0.02,0,false);       /* pelindung lutut */
-    }else{
-      bx(leg,0.21,0.72,0.24,pants,0,-0.3,0);
-      bx(leg,0.24,0.15,0.36,mat(0x5b3a1e,{map:"wood"}),0,-0.68,0.06,false);
-      bx(leg,0.25,0.2,0.28,trim,0,-0.32,0,false);
+/* ===== HERO REALISTIS MMORPG (model prosedural orisinal Desa Kakang) =====
+   Proporsi humanoid membulat & meruncing: torso lathe (pinggang->dada),
+   kepala/wajah/rambut berlapis, lengan-kaki kapsul bersendi (siku/lutut/
+   pergelangan), armor+ kain, cape 3 segmen + syal, senjata detail.
+   Geometri/material bersama + batchStatic per simpul animasi menjaga
+   draw call tetap ramping; NPC memakai versi ringan dari rig yang sama. */
+function ell(parent,r,material,x,y,z,sx,sy,sz,cast,seg){
+  var m=sph(parent,r,material,x,y,z,cast,seg||14);
+  m.scale.set(sx==null?1:sx,sy==null?1:sy,sz==null?1:sz);return m;
+}
+function capsuleSeg(parent,rTop,rBot,len,material,x,y,z,cast){
+  var g=new THREE.Group();g.position.set(x||0,y||0,z||0);parent.add(g);
+  cyl(g,rTop,rBot,len,material,0,0,0,12,cast);
+  ell(g,rTop,material,0,len/2,0,1,0.72,1,cast,12);
+  ell(g,rBot,material,0,-len/2,0,1,0.72,1,cast,12);
+  return g;
+}
+function latheMesh(parent,pts,material,x,y,z,sx,sz,cast){
+  var key="lathe"+pts.map(function(p){return p[0]+":"+p[1]}).join(",");
+  var geo=sharedGeo(key,function(){
+    return new THREE.LatheGeometry(pts.map(function(p){return new THREE.Vector2(p[0],p[1])}),18);
+  });
+  var m=addMesh(parent,geo,material,x,y,z,cast);
+  m.scale.set(sx||1,1,sz||1);return m;
+}
+function clothGeo(wTop,wBot,h,wave){
+  var key="cloth"+wTop+","+wBot+","+h+","+wave;
+  return sharedGeo(key,function(){
+    var geo=new THREE.PlaneGeometry(1,1,6,5);
+    var pos=geo.attributes.position;
+    for(var i=0;i<pos.count;i++){
+      var px=pos.getX(i),py=pos.getY(i),v=0.5-py; /* v: 0 atas -> 1 bawah */
+      var w=wTop+(wBot-wTop)*v;
+      pos.setX(i,px*w);
+      pos.setY(i,py*h-(Math.abs(px)>0.49?0.05*v:0)); /* ujung bawah meruncing */
+      pos.setZ(i,Math.sin((px+0.5)*Math.PI*2)*wave*v+Math.sin(v*Math.PI)*wave*0.7);
     }
-    return {leg:leg,knee:knee};
+    geo.computeVertexNormals();return geo;
+  });
+}
+function characterModel(style,isHero){
+  var g=new THREE.Group();
+  var bulk=style.bulk||1;
+  var armor=mat(style.armor,{rough:0.48,metal:0.3});
+  var cloth=mat(style.cloth||style.armor,{rough:0.92});
+  var trim=mat(style.trim,{rough:0.3,metal:0.68,emissive:0x5c3d05,emissiveI:0.3});
+  var skin=mat(style.skin,{rough:0.68});
+  var hairM=mat(style.hair,{rough:0.88});
+  var pants=mat(0x2e3a52,{rough:0.85});
+  var leather=mat(0x5b3a1e,{map:"wood",rough:0.8});
+  var steel=mat(0xdbe7f5,{metal:0.88,rough:0.16});
+  var capeM=mat(style.cape,{double:true,rough:0.94});
+  var hipsY=0.9;
+  var hips=markAnim(new THREE.Group());hips.position.y=hipsY;g.add(hips);
+  ell(hips,0.27,pants,0,-0.03,0,1.08*bulk,0.72,0.8,false);          /* pelvis membulat */
+  function makeLeg(side){
+    var leg=markAnim(new THREE.Group());leg.position.set(0.16*bulk*side,-0.04,0);hips.add(leg);
+    var knee=null,foot=null;
+    if(isHero){
+      capsuleSeg(leg,0.145*bulk,0.105,0.3,pants,0,-0.18,0);        /* paha meruncing */
+      knee=markAnim(new THREE.Group());knee.position.y=-0.38;leg.add(knee);
+      ell(knee,0.105,pants,0,0,0,1,0.9,1,false,12);                 /* sendi lutut */
+      ell(knee,0.115,trim,0,-0.01,0.055,1,1.05,0.72,false,12);      /* pelindung lutut */
+      capsuleSeg(knee,0.1,0.075,0.26,cloth,0,-0.17,-0.01);          /* betis */
+      cyl(knee,0.115,0.09,0.13,leather,0,-0.3,0,12,false);          /* manset bot */
+      foot=markAnim(new THREE.Group());foot.position.set(0,-0.36,0.01);knee.add(foot);
+      ell(foot,0.115,leather,0,-0.035,0.07,0.92,0.55,1.75,false,12);/* sepatu membulat */
+      ell(foot,0.085,trim,0,-0.045,0.21,0.9,0.5,0.8,false,10);      /* ujung bot emas */
+      bx(foot,0.19,0.035,0.36,mat(0x292524,{rough:0.95}),0,-0.095,0.07,false); /* sol */
+    }else{
+      capsuleSeg(leg,0.125,0.09,0.52,pants,0,-0.3,0);
+      ell(leg,0.11,leather,0,-0.72,0.07,0.92,0.55,1.7,false,10);
+    }
+    return {leg:leg,knee:knee,foot:foot};
   }
   var legLr=makeLeg(-1),legRr=makeLeg(1);
   var legL=legLr.leg,legR=legRr.leg;
-  var spine=markAnim(new THREE.Group());spine.position.y=0.1;hips.add(spine);
-  var torso=spine; /* kompatibilitas pemanggil lama */
-  bx(spine,0.66,0.72,0.4,armor,0,0.26,0);
-  bx(spine,0.7,0.2,0.44,trim,0,-0.02,0,false);          /* sabuk emas */
-  bx(spine,0.3,0.34,0.06,trim,0,0.38,0.22,false);      /* emblem dada */
-  crystal(spine,0,0.38,0.28,0.09,0xf0abfc,{sprite:true});
-  bx(spine,0.68,0.16,0.42,trim,0,0.62,0,false);        /* kerah armor */
-  /* cape: pivot bahu + segmen bawah berlag (secondary motion) */
-  var capePivot=markAnim(new THREE.Group());capePivot.position.set(0,0.6,-0.27);spine.add(capePivot);
-  var cape=addMesh(capePivot,new THREE.PlaneGeometry(0.68,isHero?0.62:1.02),
-    mat(style.cape,{double:true,rough:0.92}),0,isHero?-0.31:-0.51,0,false);
-  cape.rotation.x=0.04;
-  var cape2=null;
+  var spine=markAnim(new THREE.Group());spine.position.y=0.08;hips.add(spine);
+  var torso=spine;
+  /* torso lathe: pinggang ramping -> dada lebar -> leher (bukan kotak) */
+  latheMesh(spine,[[0.02,-0.36],[0.24,-0.34],[0.285,-0.16],[0.255,0.04],[0.315,0.3],[0.345,0.5],[0.27,0.66],[0.13,0.74],[0.02,0.76]],
+    cloth,0,0.02,0,1.14*bulk,0.8,true);
+  /* pelat dada armor membulat + dua otot dada + perut berlapis */
+  ell(spine,0.31,armor,0,0.38,0.05,1.16*bulk,1.02,0.82,true,16);
+  ell(spine,0.155,armor,-0.15*bulk,0.46,0.2,1,0.82,0.62,false,12);
+  ell(spine,0.155,armor,0.15*bulk,0.46,0.2,1,0.82,0.62,false,12);
+  ell(spine,0.2,armor,0,0.14,0.14,1.05*bulk,0.95,0.7,false,14);
   if(isHero){
-    cape2=markAnim(new THREE.Group());cape2.position.y=-0.62;capePivot.add(cape2);
-    addMesh(cape2,new THREE.PlaneGeometry(0.6,0.48),
-      mat(style.cape,{double:true,rough:0.92}),0,-0.24,0,false);
+    [-0.02,-0.13].forEach(function(yy){ /* garis abs armor */
+      var ab=addMesh(spine,sharedGeo("torusAbs",function(){return new THREE.TorusGeometry(0.24,0.016,6,20)}),trim,0,yy+0.16,0.1,false);
+      ab.rotation.x=Math.PI/2.25;ab.scale.set(1.1*bulk,0.78,1);
+    });
+    crystal(spine,0,0.42,0.32,0.085,0xf0abfc,{sprite:true});       /* kristal dada ungu */
+    ell(spine,0.09,trim,0,0.42,0.27,1,1.25,0.45,false,10);         /* bingkai kristal */
+  }
+  /* rok tunik kain terbuka + flap depan */
+  var skirt=addMesh(spine,sharedGeo("skirt",function(){return new THREE.CylinderGeometry(0.31,0.47,0.36,16,1,true)}),
+    mat(style.cloth||style.armor,{double:true,rough:0.94}),0,-0.3,0,false);
+  skirt.scale.set(1.12*bulk,1,0.82);
+  if(isHero){
+    var flap=addMesh(spine,clothGeo(0.3,0.2,0.42,0.03),capeM,0,-0.42,0.27,false);
+    flap.rotation.x=0.1;
+  }
+  /* sabuk torus + gesper kristal */
+  var belt=addMesh(spine,sharedGeo("belt",function(){return new THREE.TorusGeometry(0.285,0.055,8,22)}),leather,0,-0.1,0,false);
+  belt.rotation.x=Math.PI/2;belt.scale.set(1.14*bulk,0.82,1);
+  ell(spine,0.075,trim,0,-0.1,0.27,1.15,0.9,0.5,false,10);
+  /* kerah armor + syal ungu-emas */
+  var collar=addMesh(spine,sharedGeo("collar",function(){return new THREE.TorusGeometry(0.21,0.06,8,20)}),trim,0,0.68,0,false);
+  collar.rotation.x=Math.PI/2.15;collar.scale.set(1.15*bulk,0.85,1);
+  var scarf=null,scarfTail=null;
+  if(isHero){
+    var scarfM=mat(0x6d28d9,{double:true,rough:0.9,emissive:0x2e1065,emissiveI:0.25});
+    scarf=addMesh(spine,sharedGeo("scarf",function(){return new THREE.TorusGeometry(0.185,0.075,8,20)}),scarfM,0,0.72,0.02,false);
+    scarf.rotation.x=Math.PI/2.1;scarf.scale.set(1.1,0.9,1);
+    scarfTail=markAnim(new THREE.Group());scarfTail.position.set(0.16,0.68,-0.14);spine.add(scarfTail);
+    addMesh(scarfTail,clothGeo(0.17,0.24,0.52,0.045),scarfM,0,-0.26,0,false);
+    bx(scarfTail,0.2,0.045,0.02,trim,0,-0.5,0.01,false);
+  }
+  /* cape 3 segmen kain bergelombang (hero) / 1 segmen (NPC, disembunyikan) */
+  var capePivot=markAnim(new THREE.Group());capePivot.position.set(0,0.64,-0.24);spine.add(capePivot);
+  addMesh(capePivot,clothGeo(0.62*bulk,0.74*bulk,isHero?0.46:0.95,0.05),capeM,0,isHero?-0.23:-0.48,0,false);
+  var cape2=null,cape3=null;
+  if(isHero){
+    cape2=markAnim(new THREE.Group());cape2.position.y=-0.46;capePivot.add(cape2);
+    addMesh(cape2,clothGeo(0.72*bulk,0.8*bulk,0.44,0.065),capeM,0,-0.22,-0.01,false);
+    cape3=markAnim(new THREE.Group());cape3.position.y=-0.44;cape2.add(cape3);
+    addMesh(cape3,clothGeo(0.78*bulk,0.66*bulk,0.4,0.08),capeM,0,-0.2,-0.01,false);
+    bx(cape3,0.6*bulk,0.05,0.02,trim,0,-0.38,0.02,false);           /* lis emas ujung cape */
+    [-0.3,0.3].forEach(function(dx){                                 /* bros bahu cape */
+      ell(spine,0.07,trim,dx*bulk,0.62,0.2,1,1,0.6,false,10);
+    });
   }
   function makeArm(side){
-    var arm=markAnim(new THREE.Group());arm.position.set(0.44*side,0.54,0);spine.add(arm);
-    sph(arm,0.19,trim,0,-0.02,0,false,10); /* bahu armor */
-    var fore=null,handParent=arm,handY=-0.6;
+    var arm=markAnim(new THREE.Group());arm.position.set(0.42*bulk*side,0.56,0);spine.add(arm);
+    /* pauldron berlapis membulat */
+    ell(arm,0.2,trim,0.03*side,0.02,0,1.05,0.82,1.05,false,14);
+    ell(arm,0.165,armor,0.05*side,-0.07,0,1,0.85,1,false,12);
+    if(isHero)ell(arm,0.13,trim,0.06*side,-0.16,0,1,0.7,1,false,12);
+    var fore=null,handParent=arm,handY=-0.62;
     if(isHero){
-      bx(arm,0.2,0.36,0.22,armor,0,-0.18,0);              /* lengan atas */
-      fore=markAnim(new THREE.Group());fore.position.y=-0.34;arm.add(fore);
-      bx(fore,0.18,0.32,0.2,armor,0,-0.14,0);             /* lengan bawah */
-      bx(fore,0.19,0.17,0.19,skin,0,-0.34,0,false);       /* tangan */
-      handParent=fore;handY=-0.36;
+      capsuleSeg(arm,0.115*bulk,0.09,0.26,armor,0.02*side,-0.24,0); /* lengan atas */
+      fore=markAnim(new THREE.Group());fore.position.set(0.02*side,-0.38,0);arm.add(fore);
+      ell(fore,0.09,skin,0,0,0,1,0.9,1,false,10);                   /* siku */
+      capsuleSeg(fore,0.095,0.075,0.22,cloth,0,-0.15,0);            /* lengan bawah kain */
+      cyl(fore,0.085,0.115,0.2,armor,0,-0.2,0,12,false);            /* pelindung lengan */
+      var cuff=addMesh(fore,sharedGeo("cuff",function(){return new THREE.TorusGeometry(0.095,0.028,6,16)}),trim,0,-0.29,0,false);
+      cuff.rotation.x=Math.PI/2;
+      ell(fore,0.085,skin,0,-0.38,0.01,0.9,1.1,0.95,false,12);     /* tangan */
+      [-0.045,0,0.045].forEach(function(dx){                         /* jari menggenggam */
+        capsuleSeg(fore,0.024,0.02,0.07,skin,dx,-0.45,0.045,false);
+      });
+      capsuleSeg(fore,0.026,0.022,0.06,skin,-0.07*side,-0.4,0.04,false); /* ibu jari */
+      handParent=fore;handY=-0.4;
     }else{
-      bx(arm,0.2,0.6,0.22,armor,0,-0.24,0);
-      bx(arm,0.19,0.17,0.19,skin,0,-0.6,0,false);
+      capsuleSeg(arm,0.105,0.08,0.44,armor,0.02*side,-0.32,0);
+      ell(arm,0.08,skin,0.02*side,-0.6,0,0.9,1.1,0.95,false,10);
     }
     return {arm:arm,fore:fore,handParent:handParent,handY:handY};
   }
   var armLr=makeArm(-1),armRr=makeArm(1);
   var armL=armLr.arm,armR=armRr.arm;
-  var head=markAnim(new THREE.Group());head.position.y=0.74;spine.add(head);
-  bx(head,0.5,0.52,0.48,skin,0,0.1,0);
-  bx(head,0.54,0.2,0.52,mat(style.hair,{rough:0.9}),0,0.4,-0.02,false); /* rambut */
-  bx(head,0.54,0.34,0.12,mat(style.hair,{rough:0.9}),0,0.2,-0.22,false);
-  bx(head,0.07,0.09,0.03,mat(0x1f2937,{rough:0.4}),-0.12,0.12,0.25,false);
-  bx(head,0.07,0.09,0.03,mat(0x1f2937,{rough:0.4}),0.12,0.12,0.25,false);
-  bx(head,0.16,0.04,0.03,mat(0xb45309,{rough:0.6}),0,-0.08,0.25,false);
-  if(isHero){
-    var band=cyl(head,0.31,0.31,0.13,trim,0,0.36,0,14,false);
-    crystal(head,0,0.37,0.3,0.07,0xf0abfc,{sprite:true});
+  /* ===== kepala & wajah ===== */
+  var head=markAnim(new THREE.Group());head.position.y=0.78;spine.add(head);
+  cyl(head,0.09,0.115,0.18,skin,0,-0.04,0,12,false);                /* leher */
+  ell(head,0.27,skin,0,0.2,0,0.88,1.08,0.94,true,18);               /* tengkorak */
+  ell(head,0.2,skin,0,0.03,0.045,0.82,0.8,0.85,false,14);           /* rahang/dagu */
+  ell(head,0.055,skin,0,0.13,0.245,0.75,1.15,0.9,false,10);         /* hidung */
+  ell(head,0.06,skin,-0.235,0.17,0,0.45,0.85,0.7,false,10);         /* telinga */
+  ell(head,0.06,skin,0.235,0.17,0,0.45,0.85,0.7,false,10);
+  var eyeL=null,eyeR=null;
+  [-1,1].forEach(function(side){
+    var eye=ell(head,0.045,mat(0xffffff,{rough:0.35}),0.095*side,0.24,0.225,1,1.25,0.55,false,10);
+    ell(head,0.026,mat(0x2b1608,{rough:0.25}),0.095*side,0.24,0.252,1,1.3,0.5,false,8);
+    ell(head,0.009,mat(0xffffff,{rough:0.2,emissive:0xffffff,emissiveI:0.7}),0.105*side,0.262,0.262,1,1,0.5,false,6);
+    var brow=bx(head,0.11,0.028,0.03,hairM,0.1*side,0.335,0.225,false);
+    brow.rotation.z=-0.14*side;brow.rotation.y=0.18*side;
+    if(isHero)ell(head,0.055,mat(0xf59e8c,{rough:0.9,opacity:0.4}),0.15*side,0.1,0.19,1,0.7,0.45,false,8); /* pipi */
+    if(side<0)eyeL=eye;else eyeR=eye;
+  });
+  var mouth=addMesh(head,sharedGeo("mouth",function(){return new THREE.TorusGeometry(0.062,0.013,6,14,Math.PI)}),
+    mat(0x9a3b2e,{rough:0.6}),0,0.045,0.225,false);
+  mouth.rotation.z=Math.PI;mouth.rotation.x=-0.15;
+  /* ===== rambut per hero ===== */
+  var hairTail=null,hs=style.hairStyle||"short";
+  ell(head,0.285,hairM,0,0.3,-0.07,0.94,1.0,0.94,false,16);         /* mahkota rambut */
+  ell(head,0.24,hairM,0,0.14,-0.13,0.95,1.05,0.8,false,14);         /* rambut belakang */
+  if(hs==="swept"||hs==="short"){
+    [-0.14,-0.02,0.11].forEach(function(dx,i){                       /* poni menyapu */
+      var fr=ell(head,0.11,hairM,dx,0.42,0.15,1.25,0.62,0.85,false,10);
+      fr.rotation.z=-0.35+i*0.12;fr.rotation.x=0.35;
+    });
+    ell(head,0.09,hairM,-0.22,0.28,0.05,0.6,1.3,0.9,false,10);
+    ell(head,0.09,hairM,0.22,0.28,0.05,0.6,1.3,0.9,false,10);
+  }else if(hs==="long"||hs==="witch"){
+    [-0.15,0,0.15].forEach(function(dx){
+      var fr2=ell(head,0.105,hairM,dx,0.43,0.14,1.15,0.6,0.85,false,10);
+      fr2.rotation.x=0.4;
+    });
+    capsuleSeg(head,0.075,0.05,0.42,hairM,-0.23,0.02,0.06,false);   /* helai samping panjang */
+    capsuleSeg(head,0.075,0.05,0.42,hairM,0.23,0.02,0.06,false);
+    hairTail=markAnim(new THREE.Group());hairTail.position.set(0,0.34,-0.2);head.add(hairTail);
+    addMesh(hairTail,clothGeo(0.4,0.26,0.85,0.05),mat(style.hair,{double:true,rough:0.9}),0,-0.42,0,false);
+  }else if(hs==="beard"){
+    ell(head,0.2,hairM,0,-0.06,0.13,0.95,1.05,0.8,false,14);        /* janggut lebat */
+    ell(head,0.12,hairM,0,0.06,0.22,1.25,0.55,0.7,false,10);        /* kumis */
+    var mo=cone(head,0.13,0.42,hairM,0,0.62,-0.04,8,false);mo.rotation.x=-0.35; /* jambul */
+    ell(head,0.1,hairM,-0.23,0.3,0,0.6,1.2,0.9,false,10);
+    ell(head,0.1,hairM,0.23,0.3,0,0.6,1.2,0.9,false,10);
+  }else if(hs==="spiky"){
+    [[-0.16,0.52,0,-0.5],[-0.05,0.6,0.03,-0.18],[0.07,0.6,0.02,0.2],[0.17,0.52,-0.02,0.5],[0,0.56,-0.14,0]].forEach(function(p){
+      var sp=cone(head,0.09,0.34,hairM,p[0],p[1],p[2],7,false);sp.rotation.z=p[3];sp.rotation.x=-0.18;
+    });
   }
-  var weapon=markAnim(new THREE.Group());weapon.position.set(0,armRr.handY,0.1);armRr.handParent.add(weapon);
+  if(isHero&&hs!=="witch"){
+    var band=addMesh(head,sharedGeo("circlet",function(){return new THREE.TorusGeometry(0.255,0.032,7,22)}),trim,0,0.4,0,false);
+    band.rotation.x=Math.PI/2.25;band.scale.set(0.95,0.95,1);
+    crystal(head,0,0.4,0.26,0.06,0xf0abfc,{sprite:true});
+  }
+  /* ===== senjata detail per hero ===== */
+  var weapon=markAnim(new THREE.Group());weapon.position.set(0,armRr.handY,0.08);armRr.handParent.add(weapon);
+  var staffRing=null;
   if(style.weapon==="sword"){
-    bx(weapon,0.09,0.3,0.09,mat(0x5b3a1e,{map:"wood"}),0,-0.1,0);
-    bx(weapon,0.38,0.07,0.08,trim,0,0.08,0,false);
-    bx(weapon,0.11,1.02,0.035,mat(0xe2e8f0,{metal:0.85,rough:0.18}),0,0.62,0);
-    cone(weapon,0.08,0.22,mat(0xe2e8f0,{metal:0.85,rough:0.18}),0,1.22,0,4,false);
-    var shield=bx(armLr.handParent,0.09,0.72,0.56,trim,-0.17,armLr.handY+0.24,0);
-    bx(armLr.handParent,0.1,0.42,0.34,mat(style.cape,{rough:0.6}),-0.18,armLr.handY+0.24,0,false);
-    crystal(armLr.handParent,-0.24,armLr.handY+0.24,0,0.08,0xf0abfc,{sprite:true});
+    cyl(weapon,0.035,0.045,0.3,leather,0,-0.08,0,10,false);
+    ell(weapon,0.06,trim,0,-0.25,0,1,1,1,false,10);
+    crystal(weapon,0,-0.32,0,0.05,0xc084fc,{sprite:true});
+    var guard=addMesh(weapon,sharedGeo("guard",function(){return new THREE.TorusGeometry(0.17,0.035,7,18,Math.PI)}),trim,0,0.1,0,false);
+    guard.rotation.z=Math.PI;guard.scale.set(1.25,0.75,1);
+    var blade=addMesh(weapon,sharedGeo("blade",function(){
+      var sh=new THREE.Shape();
+      sh.moveTo(-0.06,0);sh.lineTo(0.06,0);sh.lineTo(0.042,0.8);sh.lineTo(0,1.02);sh.lineTo(-0.042,0.8);sh.closePath();
+      return new THREE.ShapeGeometry(sh);
+    }),mat(0xe8f1fc,{metal:0.9,rough:0.14,double:true,emissive:0x7c3aed,emissiveI:0.22}),0,0.12,0);
+    bx(weapon,0.018,0.78,0.012,mat(0xc084fc,{emissive:0x9333ea,emissiveI:1.0,rough:0.3}),0,0.52,0.012,false);
+    /* perisai membulat berbingkai + kristal */
+    var shG=new THREE.Group();shG.position.set(-0.2,armLr.handY+0.22,0.02);armLr.handParent.add(shG);
+    ell(shG,0.34,trim,0,0,0,0.3,1.28,0.98,true,16);
+    ell(shG,0.3,mat(style.cape,{rough:0.55,metal:0.2}),-0.045,0,0,0.3,1.22,0.9,false,16);
+    var rim=addMesh(shG,sharedGeo("shieldRim",function(){return new THREE.TorusGeometry(0.33,0.032,7,24)}),trim,-0.06,0,0,false);
+    rim.rotation.y=Math.PI/2;rim.scale.set(0.98,1.28,1);
+    crystal(shG,-0.16,0,0,0.085,0xf0abfc,{sprite:true});
   }else if(style.weapon==="bow"){
-    var bow=addMesh(weapon,new THREE.TorusGeometry(0.52,0.045,8,22,Math.PI*1.25),
-      mat(0x7d512c,{map:"wood"}),0,0.25,0.12);
-    bow.rotation.z=Math.PI*0.87;
-    bx(weapon,0.03,0.95,0.03,mat(0xf8fafc,{rough:0.5}),-0.34,0.25,0.12,false);
-    cyl(spine,0.13,0.15,0.62,mat(0x92400e,{map:"wood"}),0.24,0.32,-0.3,9).rotation.z=0.4;
+    var bow=addMesh(weapon,new THREE.TorusGeometry(0.55,0.042,8,24,Math.PI*1.3),
+      mat(0x7d512c,{map:"wood",rough:0.7}),0,0.28,0.14);
+    bow.rotation.z=Math.PI*0.85;
+    [-0.42,0.98].forEach(function(yy){ell(weapon,0.055,trim,-0.36,yy,0.14,1,1,1,false,8)});
+    bx(weapon,0.016,1.32,0.016,mat(0xf8fafc,{rough:0.5}),-0.36,0.28,0.14,false); /* tali busur */
+    var arrow=new THREE.Group();arrow.position.set(-0.1,0.28,0.14);arrow.rotation.y=Math.PI/2;weapon.add(arrow);
+    cyl(arrow,0.016,0.016,0.85,leather,0,0,0,7,false).rotation.z=Math.PI/2;
+    cone(arrow,0.045,0.16,steel,0.5,0,0,8,false).rotation.z=-Math.PI/2;
+    bx(arrow,0.16,0.09,0.015,mat(0x4ade80,{double:true,rough:0.8}),-0.38,0,0,false);
+    var quiver=cyl(spine,0.11,0.14,0.6,leather,0.26,0.34,-0.3,10);quiver.rotation.z=0.42;
+    [-0.05,0.05].forEach(function(dx){
+      cyl(spine,0.014,0.014,0.5,leather,0.38+dx,0.72,-0.3,6,false).rotation.z=0.42;
+    });
   }else if(style.weapon==="hammer"){
-    cyl(weapon,0.06,0.07,1.05,mat(0x5b3a1e,{map:"wood"}),0,0.3,0,9);
-    bx(weapon,0.62,0.4,0.4,mat(0x78716c,{map:"stone",metal:0.3,rough:0.5}),0,0.88,0);
-    bx(weapon,0.66,0.12,0.44,trim,0,0.88,0,false);
+    cyl(weapon,0.05,0.065,0.95,leather,0,0.24,0,10);
+    ell(weapon,0.07,trim,0,-0.26,0,1,1,1,false,10);
+    var hHead=cyl(weapon,0.24,0.24,0.68,mat(0x8a7f72,{map:"stone",metal:0.35,rough:0.45}),0,0.78,0,8);
+    hHead.rotation.z=Math.PI/2;
+    [-0.3,0,0.3].forEach(function(dx){
+      var hb=addMesh(weapon,sharedGeo("hammerBand",function(){return new THREE.TorusGeometry(0.245,0.032,7,18)}),trim,dx,0.78,0,false);
+      hb.rotation.y=Math.PI/2;
+    });
+    ell(weapon,0.2,trim,-0.36,0.78,0,0.45,1,1,false,12);
+    ell(weapon,0.2,trim,0.36,0.78,0,0.45,1,1,false,12);
+    crystal(weapon,0,1.06,0,0.09,0xf0abfc,{sprite:true});
   }else if(style.weapon==="staff"){
-    cyl(weapon,0.045,0.055,1.55,mat(0x4c1d95,{map:"wood"}),0,0.45,0,9);
-    crystal(weapon,0,1.38,0,0.17,0xf0abfc,{sprite:true});
-    cone(head,0.42,0.72,mat(0x4c1d95,{rough:0.85}),0.06,0.78,0,12).rotation.z=-0.14;
-    cyl(head,0.46,0.46,0.06,mat(0x4c1d95,{rough:0.85}),0,0.48,0,14,false);
+    cyl(weapon,0.04,0.055,1.6,mat(0x4c1d95,{map:"wood",rough:0.7}),0,0.48,0,10);
+    [0.05,0.45,0.85].forEach(function(yy){
+      var sr=addMesh(weapon,sharedGeo("staffBand",function(){return new THREE.TorusGeometry(0.058,0.018,6,14)}),trim,0,yy,0,false);
+      sr.rotation.x=Math.PI/2;
+    });
+    staffRing=markAnim(new THREE.Group());staffRing.position.set(0,1.42,0);weapon.add(staffRing);
+    var orbit=addMesh(staffRing,sharedGeo("orbit",function(){return new THREE.TorusGeometry(0.24,0.025,7,24)}),trim,0,0,0,false);
+    orbit.rotation.x=Math.PI/2.6;
+    crystal(staffRing,0,0.02,0,0.16,0xf0abfc,{sprite:true});
+    cone(head,0.4,0.78,mat(0x4c1d95,{rough:0.85}),0.07,0.82,-0.04,14).rotation.z=-0.16;
+    var brim=cyl(head,0.47,0.5,0.055,mat(0x4c1d95,{rough:0.85}),0,0.5,0,18,false);
+    brim.scale.set(1,1,0.94);
+    var hatBand=addMesh(head,sharedGeo("hatBand",function(){return new THREE.TorusGeometry(0.34,0.035,7,20)}),trim,0.03,0.56,-0.02,false);
+    hatBand.rotation.x=Math.PI/2.1;
   }else if(style.weapon==="spear"){
-    cyl(weapon,0.04,0.05,1.7,mat(0x5b3a1e,{map:"wood"}),0,0.5,0,9);
-    cone(weapon,0.11,0.46,mat(0xe2e8f0,{metal:0.85,rough:0.18}),0,1.55,0,8,false);
-    bx(weapon,0.3,0.18,0.04,mat(0xdc2626,{double:true}),0.17,1.22,0,false);
+    cyl(weapon,0.038,0.05,1.75,leather,0,0.52,0,10);
+    ell(weapon,0.06,trim,0,-0.38,0,1,1,1,false,10);
+    var tip=cone(weapon,0.11,0.52,steel,0,1.62,0,10,false);tip.scale.set(1,1,0.38);
+    bx(weapon,0.02,0.4,0.012,mat(0xc084fc,{emissive:0x9333ea,emissiveI:0.9,rough:0.3}),0,1.58,0.03,false);
+    var sBand=addMesh(weapon,sharedGeo("spearBand",function(){return new THREE.TorusGeometry(0.065,0.022,6,14)}),trim,0,1.32,0,false);
+    sBand.rotation.x=Math.PI/2;
+    addMesh(weapon,clothGeo(0.3,0.2,0.42,0.04),mat(0xdc2626,{double:true,rough:0.9}),0.17,1.08,0,false);
+    crystal(weapon,0,1.32,0.09,0.055,0xf0abfc,{sprite:true});
   }
   var trail=null;
   if(isHero&&style.weapon!=="none"&&style.weapon!=="bow"){
     trail=new THREE.Mesh(sharedGeo("jelTrail",function(){return new THREE.PlaneGeometry(0.55,1.15)}),
-      new THREE.MeshBasicMaterial({color:0xfde68a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-    trail.position.set(0,style.weapon==="staff"?1.05:0.55,0.2);trail.rotation.y=Math.PI/2;trail.visible=false;
+      new THREE.MeshBasicMaterial({color:0xd8b4fe,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    trail.position.set(0,style.weapon==="staff"?1.15:0.62,0.2);trail.rotation.y=Math.PI/2;trail.visible=false;
     trail.userData.noBatch=true;trail.userData.scaleK=style.weapon==="staff"?0.55:1;weapon.add(trail);
   }
   g.scale.setScalar(style.scale||1);
   return {group:g,hips:hips,spine:spine,legL:legL,legR:legR,kneeL:legLr.knee,kneeR:legRr.knee,
+    footL:legLr.foot,footR:legRr.foot,
     armL:armL,armR:armR,foreL:armLr.fore,foreR:armRr.fore,torso:torso,head:head,
-    cape:capePivot,cape2:cape2,weapon:weapon,trail:trail,weaponKind:style.weapon};
+    eyeL:eyeL,eyeR:eyeR,hairTail:hairTail,scarfTail:scarfTail,staffRing:staffRing,
+    cape:capePivot,cape2:cape2,cape3:cape3,weapon:weapon,trail:trail,weaponKind:style.weapon,
+    _hipsY:hipsY};
 }
 function animateCharacter(parts,t,speed,attackK,attackKind,dt){
   /* State machine: idle(breathing+look-around) / walk / run / attack-cast
@@ -9371,7 +9656,7 @@ function animateCharacter(parts,t,speed,attackK,attackKind,dt){
   }
   /* --- hips & spine: bob, roll, yaw berlawanan, condong saat lari --- */
   var bob=moving?Math.abs(cPh)*(0.045+0.05*runBlend)*moveBlend:Math.max(0,breath)*0.016;
-  parts.hips.position.y=0.78+bob-0.03*runBlend*moveBlend;
+  parts.hips.position.y=(parts._hipsY||0.9)+bob-0.03*runBlend*moveBlend;
   parts.hips.position.x=moving?0:Math.sin(t*0.6+st.seed)*0.03*sec;
   parts.hips.position.z=0;
   parts.hips.rotation.z=sPh*0.055*moveBlend*sec+(moving?0:Math.sin(t*0.6+st.seed)*0.025*sec);
@@ -9407,6 +9692,32 @@ function animateCharacter(parts,t,speed,attackK,attackKind,dt){
   if(parts.cape2){
     st.cape2=DKAnim.damp(st.cape2,(capeTarget-st.cape)*1.6+sp*0.03,7,dt);
     parts.cape2.rotation.x=st.cape2*sec;
+    parts.cape2.rotation.z=Math.sin(ph-0.7)*0.07*moveBlend*sec;
+  }
+  if(parts.cape3){
+    st.cape3=DKAnim.damp(st.cape3||0,(capeTarget-st.cape)*2.1+sp*0.045,5.5,dt);
+    parts.cape3.rotation.x=st.cape3*sec;
+    parts.cape3.rotation.z=Math.sin(ph-1.4)*0.1*moveBlend*sec+Math.sin(t*2.2+st.seed)*0.04*sec;
+  }
+  if(parts.scarfTail){
+    parts.scarfTail.rotation.x=DKAnim.damp(parts.scarfTail.rotation.x,
+      (0.25+sp*0.11+Math.sin(t*3.1+st.seed)*0.12)*sec,6,dt);
+    parts.scarfTail.rotation.z=Math.sin(t*2.6+st.seed)*0.16*sec;
+  }
+  if(parts.hairTail){
+    parts.hairTail.rotation.x=DKAnim.damp(parts.hairTail.rotation.x,
+      (sp*0.07+Math.sin(ph-0.9)*0.08*moveBlend)*sec,6,dt);
+    parts.hairTail.rotation.z=Math.sin(ph-1.2)*0.09*moveBlend*sec;
+  }
+  if(parts.staffRing)parts.staffRing.rotation.y+=dt*(1.6+sp*0.25)*Math.max(sec,0.25);
+  if(parts.footL&&parts.footR){ /* pergelangan kaki: toe-off & heel-strike */
+    parts.footL.rotation.x=(Math.sin(ph-0.6)*0.38-0.08)*moveBlend;
+    parts.footR.rotation.x=(Math.sin(ph+Math.PI-0.6)*0.38-0.08)*moveBlend;
+  }
+  if(parts.eyeL&&parts.eyeR&&sec>0){ /* kedip alami */
+    var blink=((t+st.seed)%3.7)<0.09?0.12:1;
+    parts.eyeL.scale.y=DKAnim.damp(parts.eyeL.scale.y,1.25*blink,28,dt);
+    parts.eyeR.scale.y=parts.eyeL.scale.y;
   }
   if(parts.trail){parts.trail.visible=false;parts.trail.material.opacity=0}
   /* --- serang / cast: windup -> strike -> recover ---
@@ -9497,7 +9808,7 @@ function animateCharacter(parts,t,speed,attackK,attackKind,dt){
   if(parts._death>0){
     var dk=DKAnim.easeOut(Math.min(1,parts._death));
     parts.hips.rotation.x=-dk*1.42;
-    parts.hips.position.y=0.78-dk*0.55;
+    parts.hips.position.y=(parts._hipsY||0.9)-dk*0.55;
     parts.armL.rotation.z=0.9*dk;parts.armR.rotation.z=-0.9*dk;
     parts.armL.rotation.x=-0.4*dk;parts.armR.rotation.x=-0.4*dk;
     if(parts.trail){parts.trail.visible=false;parts.trail.material.opacity=0}
@@ -9558,7 +9869,7 @@ function buildNPCs(){
   npcList=[];
   NPC_DEFS.forEach(function(def,i){
     var style={armor:def.shirt,trim:0xfde68a,cape:def.shirt,skin:def.skin,
-      hair:0x3b2314,weapon:"none",scale:0.88};
+      hair:0x3b2314,hairStyle:"short",weapon:"none",scale:0.88,bulk:0.92};
     var parts=characterModel(style,false);
     /* warga tanpa senjata/jubah perang: sembunyikan cape */
     parts.cape.visible=false;parts.weapon.visible=false;parts._st={ph:i*1.7,sp:0,cape:0.14,capeV:0,cape2:0,seed:i*2.3};
@@ -9666,8 +9977,252 @@ function buildBuildings(night){
   rebuildSmokeGlow();
   builtSig=buildingsSignature();
 }
+/* ===== HERO GLB KayKit (Adventurers + Character Animations, CC0) =====
+   Terhubung 2026-12-13: justin=Knight, sinta=Ranger, bima=Barbarian,
+   dewi=Mage, arka=Rogue_Hooded. Animasi NATIVE KayKit Rig_Medium
+   (subset 19 klip) — Quaternius UAL TIDAK dipakai (rig 65 tulang tidak
+   cocok dengan rig KayKit 23 tulang, hanya root yang sama namanya).
+   - Hero prosedural realistis selalu dibangun & tampil duluan (fallback).
+   - Hanya Mode Jelajah NORMAL/ULTRA: GLTFLoader r128 resmi
+     (assets/vendor/GLTFLoader.js, MIT) + karakter hero TERPILIH saja +
+     subset animasi + senjata hero itu di-lazy-load, lalu di-swap.
+     Klip idle/walk/run/jump/spin/dash/attack/skill/hit/death diputar
+     via AnimationMixer mengikuti gerak & jurus (assets/hero-manifest.json).
+   - Manifest/loader/model gagal/absen -> prosedural tetap tampil, tanpa
+     retry berulang (probe manifest sekali per muat halaman).
+   - HEMAT (quality 0 / vfx-hemat): GLB tidak dimuat; bila sudah termuat,
+     disembunyikan dan prosedural ringan yang tampil. Naik ke NORMAL
+     lagi -> lazy-load dimulai dari heroGLBTick.
+   - Kredit: Kay Lousberg, www.kaylousberg.com (CC0, atribusi tidak wajib).
+   Detail: assets/README-HERO-GLB.md. */
+var heroGLB={state:"idle",heroId:"",character:"",root:null,mixer:null,actions:{},
+  current:"",manifest:null,manifestTried:false,loaderTried:false,token:0,clips:{},
+  clipMap:{},actionDur:{},animClips:null,weapons:0,failedHero:"",forced:"",forcedUntil:0};
+function heroGLBHemat(){
+  return quality===0||(typeof DKAnim!=="undefined"&&DKAnim.hemat());
+}
+function heroGLBDispose(root){
+  if(!root)return;
+  root.traverse(function(o){
+    if(o.geometry&&o.geometry.dispose)o.geometry.dispose();
+    if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+      if(m.map&&m.map.dispose)m.map.dispose(); if(m.dispose)m.dispose();});}
+  });
+}
+function heroGLBDetach(){
+  if(heroGLB.root&&heroGLB.root.parent)heroGLB.root.parent.remove(heroGLB.root);
+}
+function heroGLBAttach(){
+  if(!heroGLB.root||!heroGroup||heroGLB.heroId!==(S.hero||"justin"))return false;
+  heroGLBDetach();
+  heroGroup.add(heroGLB.root);
+  heroGLBApplyVisibility();
+  return true;
+}
+function heroGLBApplyVisibility(){
+  var useGLB=!!(heroGLB.root&&heroGLB.root.parent===heroGroup&&!heroGLBHemat()&&
+    !(typeof riding!=="undefined"&&riding)); /* naik naga: pose prosedural */
+  if(heroGLB.root)heroGLB.root.visible=useGLB;
+  if(heroParts&&heroParts.hips)heroParts.hips.visible=!useGLB;
+  return useGLB;
+}
+function heroGLBPickClip(clips,wanted,patterns){
+  if(!clips||!clips.length)return null;
+  if(wanted){for(var i=0;i<clips.length;i++)if(clips[i].name===wanted)return clips[i];}
+  for(var p=0;p<patterns.length;p++)
+    for(var j=0;j<clips.length;j++)
+      if(patterns[p].test(clips[j].name))return clips[j];
+  return null;
+}
+function heroGLBSetupActions(modelRoot,clips,clipMap){
+  heroGLB.mixer=new THREE.AnimationMixer(modelRoot);
+  heroGLB.actions={};heroGLB.current="";
+  var defs={
+    idle:[/^Idle_A$/i,/idle/i],walk:[/^Walking_A$/i,/walk/i],
+    run:[/^Running_A$/i,/run|sprint/i],
+    jump:[/^Jump_Full_Short$/i,/jump/i],spin:[/spinning|spin|whirl/i],
+    dash:[/^Dodge_Forward$/i,/dash|roll|dodge/i],
+    attack:[/attack|bow_release|magic_shoot/i],
+    skill:[/spellcasting|magic_shoot|attack/i],
+    hit:[/^Hit_A$/i,/^hit/i],death:[/^Death_A$/i,/^death/i]
+  };
+  heroGLB.clipMap={};heroGLB.actionDur={};
+  Object.keys(defs).forEach(function(k){
+    var clip=heroGLBPickClip(clips,clipMap&&clipMap[k],defs[k]);
+    if(clip){
+      var act=heroGLB.mixer.clipAction(clip);
+      act.enabled=true;act.setEffectiveWeight(1);
+      if(k==="jump"||k==="spin"||k==="dash"||k==="attack"||k==="skill"||
+         k==="hit"||k==="death"){
+        act.setLoop(THREE.LoopOnce,1);act.clampWhenFinished=true;
+      }
+      heroGLB.actions[k]=act;
+      heroGLB.clipMap[k]=clip.name;heroGLB.actionDur[k]=clip.duration;
+    }
+  });
+  heroGLB.clips={};
+  (clips||[]).forEach(function(c){heroGLB.clips[c.name]=Math.round(c.duration*100)/100});
+}
+function heroGLBPlay(name,dt,speed){
+  if(!heroGLB.mixer)return;
+  var act=heroGLB.actions[name]||heroGLB.actions.idle;
+  if(!act)return;
+  if(heroGLB.current!==name){
+    var prev=heroGLB.actions[heroGLB.current];
+    act.reset();act.play();
+    if(prev&&prev!==act)act.crossFadeFrom(prev,0.18,false);
+    heroGLB.current=name;
+  }
+  /* klip sekali-putar dipaskan ke durasi jurus game agar sinkron */
+  var fit={jump:0.74,spin:0.8,dash:0.44,attack:0.62,skill:0.62};
+  act.timeScale=name==="walk"?Math.max(0.6,speed/3.4):
+    name==="run"?Math.max(0.8,speed/6.1):
+    (fit[name]&&heroGLB.actionDur[name])?heroGLB.actionDur[name]/fit[name]:1;
+  heroGLB.mixer.update(dt);
+}
+function heroGLBTick(dt,speed){
+  if(!heroGroup)return;
+  var heroId=S.hero||"justin";
+  if((!heroGLB.root||heroGLB.heroId!==heroId)&&!heroGLBHemat()&&
+     heroGLB.state!=="loading"&&heroGLB.failedHero!==heroId&&typeof THREE!=="undefined"){
+    heroGLBTryLoad(heroId); /* mis. mulai HEMAT lalu naik ke NORMAL */
+  }
+  if(!heroGLB.root)return;
+  var useGLB=heroGLBApplyVisibility();
+  if(!useGLB||!heroGLB.mixer)return;
+  var name="idle";
+  if(heroGLB.forced&&performance.now()<heroGLB.forcedUntil)name=heroGLB.forced;
+  else if(heroMove.kind)name=heroMove.kind;
+  else if(attackAnim.t>0)
+    name=(attackAnim.kind==="lightning"||attackAnim.kind==="heal"||
+      attackAnim.kind==="invis")?"skill":"attack";
+  else if(speed>4.6)name="run";
+  else if(speed>0.3)name="walk";
+  heroGLBPlay(name,dt,speed);
+}
+/* paksa klip sesaat (hit/death belum punya pemicu gameplay di jelajah;
+   dipakai QA & siap disambung ke damage/kalah nanti) */
+window.__jelajahHeroGLBPlay=function(name,seconds){
+  if(!heroGLB.actions[name])return false;
+  heroGLB.forced=name;
+  heroGLB.forcedUntil=performance.now()+((seconds||heroGLB.actionDur[name]||0.8)*1000);
+  heroGLB.current=""; /* paksa restart klip */
+  return true;
+};
+function heroGLBLoadScript(url){
+  return new Promise(function(resolve,reject){
+    if(window.THREE&&THREE.GLTFLoader)return resolve(true);
+    var sc=document.createElement("script");
+    sc.src=url;sc.async=true;
+    sc.onload=function(){(window.THREE&&THREE.GLTFLoader)?resolve(true):reject(new Error("GLTFLoader tidak terdaftar"))};
+    sc.onerror=function(){reject(new Error("loader gagal dimuat"))};
+    document.head.appendChild(sc);
+  });
+}
+function heroGLBLoadModel(url){
+  return new Promise(function(resolve,reject){
+    new THREE.GLTFLoader().load(url,resolve,undefined,reject);
+  });
+}
+function heroGLBTryLoad(heroId){
+  if(heroGLBHemat()||typeof THREE==="undefined"||!window.fetch)return;
+  if(heroGLB.root&&heroGLB.heroId===heroId){heroGLBAttach();return}
+  if(heroGLB.state==="loading"&&heroGLB.heroId===heroId)return;
+  var token=++heroGLB.token;
+  heroGLB.state="loading";heroGLB.heroId=heroId;
+  function alive(){return token===heroGLB.token&&(S.hero||"justin")===heroId}
+  var manifestP;
+  if(heroGLB.manifest)manifestP=Promise.resolve(heroGLB.manifest);
+  else if(heroGLB.manifestTried)manifestP=Promise.resolve(null);
+  else{
+    heroGLB.manifestTried=true;
+    manifestP=fetch("assets/hero-manifest.json",{credentials:"same-origin"})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(m){heroGLB.manifest=m;return m})
+      .catch(function(){return null});
+  }
+  manifestP.then(function(manifest){
+    if(!alive())return null;
+    var entry=manifest&&manifest.heroes&&(manifest.heroes[heroId]||manifest.heroes.default);
+    if(!entry||!entry.url){heroGLB.state="unavailable";heroGLB.failedHero=heroId;return null}
+    var loaderUrl=manifest.loaderUrl||"assets/vendor/GLTFLoader.js";
+    return heroGLBLoadScript(loaderUrl).then(function(){
+      if(!alive())return null;
+      return heroGLBLoadModel(entry.url).then(function(gltf){
+        var jobs=[Promise.resolve(gltf)];
+        if(heroGLB.animClips)jobs.push(Promise.resolve({animations:heroGLB.animClips}));
+        else if(manifest.animationsUrl)
+          jobs.push(heroGLBLoadModel(manifest.animationsUrl)
+            .then(function(a){if(a&&a.animations)heroGLB.animClips=a.animations;return a})
+            .catch(function(){return null}));
+        return Promise.all(jobs).then(function(res){
+          if(!alive())return null;
+          var model=res[0],animLib=res[1];
+          var root=model.scene||(model.scenes&&model.scenes[0]);
+          if(!root){heroGLB.state="unavailable";return null}
+          /* normalisasi skala/grounding otomatis bila manifest tak menentukan */
+          var box3=new THREE.Box3().setFromObject(root);
+          var size=new THREE.Vector3();box3.getSize(size);
+          var scale=entry.scale||(size.y>0.01?(entry.targetHeight||2.05)/size.y:1);
+          root.scale.setScalar(scale);
+          root.rotation.y=entry.rotationY||0;
+          root.position.y=(entry.yOffset!=null?entry.yOffset:-box3.min.y*scale);
+          root.traverse(function(o){
+            o.userData.noBatch=true;
+            if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}
+          });
+          var clips=(model.animations||[]).slice();
+          if(animLib&&animLib.animations)clips=clips.concat(animLib.animations);
+          if(heroGLB.root&&heroGLB.root!==root){heroGLBDetach();heroGLBDispose(heroGLB.root)}
+          heroGLB.root=root;heroGLB.heroId=heroId;heroGLB.state="ready";
+          heroGLB.character=entry.character||"";heroGLB.weapons=0;
+          var clipMap={};Object.keys(manifest.clips||{}).forEach(function(k){clipMap[k]=manifest.clips[k]});
+          Object.keys(entry.clips||{}).forEach(function(k){clipMap[k]=entry.clips[k]});
+          heroGLBSetupActions(root,clips,clipMap);
+          heroGLBAttach();
+          heroGLBLoadWeapons(root,entry.weapons||[],token);
+          return root;
+        });
+      });
+    });
+  }).catch(function(){
+    if(alive()){heroGLB.state="unavailable";heroGLB.failedHero=heroId}
+    /* fallback prosedural tetap tampil */
+  });
+}
+function heroGLBLoadWeapons(root,weapons,token){
+  /* senjata KayKit CC0 ke handslot.l/r (transform identitas: aset memang
+     dirancang untuk slot itu); gagal muat = hero tetap tampil tanpa senjata */
+  weapons.forEach(function(w){
+    if(!w||!w.url)return;
+    heroGLBLoadModel(w.url).then(function(gltf){
+      if(token!==heroGLB.token||heroGLB.root!==root)return;
+      var slot=null;
+      var want=w.slot||"handslot.r",wantSan=want.replace(/[^a-zA-Z0-9_]/g,"");
+      /* GLTFLoader r128 men-sanitize nama node: handslot.r -> handslotr */
+      root.traverse(function(o){if(!slot&&(o.name===want||o.name===wantSan))slot=o});
+      var wroot=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
+      if(!slot||!wroot)return;
+      wroot.traverse(function(o){
+        o.userData.noBatch=true;
+        if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false}
+      });
+      slot.add(wroot);heroGLB.weapons++;
+    }).catch(function(){});
+  });
+}
+window.__jelajahHeroGLB=function(){
+  return {state:heroGLB.state,heroId:heroGLB.heroId,character:heroGLB.character,
+    weapons:heroGLB.weapons,clipMap:heroGLB.clipMap,
+    attached:!!(heroGLB.root&&heroGroup&&heroGLB.root.parent===heroGroup),
+    visible:!!(heroGLB.root&&heroGLB.root.visible),
+    hemat:heroGLBHemat(),clips:Object.keys(heroGLB.clips),
+    actions:Object.keys(heroGLB.actions),current:heroGLB.current,
+    manifestTried:heroGLB.manifestTried};
+};
 function buildHero(){
   var heroId=S.hero||"justin";
+  heroGLBDetach(); /* root GLB persisten: jangan ikut ter-dispose saat rebuild */
   if(heroGroup)disposeGroup(heroGroup);
   var style=HERO_STYLE[heroId]||HERO_STYLE.justin;
   heroParts=characterModel(style,true);
@@ -9693,10 +10248,12 @@ function buildHero(){
   heroGroup.add(targetRing);
   heroGroup.position.set(heroPos.x,0,heroPos.z);
   heroGroup.rotation.y=heroAngle;
-  try{if(window.DKPoster)DKPoster.heroTrim(heroParts,bx,mat)}catch(e){}
+  try{if(window.DKPoster)DKPoster.heroTrim(heroParts,function(p,w,h,d,m,x,y,z,c){return ell(p,0.5,m,x,y,z,w,h,d,c,14)},mat)}catch(e){}
   scene.add(heroGroup);
   batchStatic(heroGroup);
   heroBuiltFor=heroId+"|"+labelText;lastHeroOpacity=1;
+  /* swap GLB CC0 bila aset resmi tersedia; prosedural tampil sampai siap */
+  if(!heroGLBAttach())heroGLBTryLoad(heroId);
 }
 function buildWorld(){
   var night=(typeof isNightVillage==="function")&&isNightVillage();
@@ -9921,7 +10478,54 @@ function nearestTarget(){
   });
   return best;
 }
-var camPos=null;
+var camPos=null,camLook=null;
+/* Jurus gerak hero realistis: lompat / putaran kristal / dash kristal.
+   Murni visual+posisi jelajah (tanpa mengubah gameplay/spell/ekonomi),
+   cooldown singkat, trail ungu-emas dikurangi di HEMAT. */
+var heroMove={kind:"",t:0,dur:0,cool:{jump:0,spin:0,dash:0},vx:0,vz:0,
+  trailT:0,landT:0,spinOff:0,y:0,env:0};
+function heroMoveFx(n){
+  if(!scene)return;
+  var hemat=quality===0||(typeof DKAnim!=="undefined"&&DKAnim.hemat());
+  burst(heroPos.x,0.75+heroMove.y,heroPos.z,Math.random()>0.45?0xc084fc:0xfbbf24,
+    hemat?Math.max(3,Math.round(n*0.4)):n,1.15,0.55,0.15,0.4);
+}
+function landingFx(){
+  heroMove.landT=0.3;
+  if(!scene)return;
+  var hemat=quality===0||(typeof DKAnim!=="undefined"&&DKAnim.hemat());
+  var ring=addMesh(scene,new THREE.RingGeometry(0.42,0.58,36),
+    mat(0xc084fc,{emissive:0x9333ea,emissiveI:1.2,double:true,opacity:0.92}),
+    heroPos.x,0.09,heroPos.z,false);
+  ring.rotation.x=-Math.PI/2;
+  effectList.push({obj:ring,t:0,life:0.55,kind:"expand"});
+  burst(heroPos.x,0.22,heroPos.z,0xfbbf24,hemat?8:20,2.0,0.65,0.14,-2.2);
+  burst(heroPos.x,0.3,heroPos.z,0xc084fc,hemat?6:16,1.5,0.7,0.15,0.6);
+}
+function triggerHeroMove(kind){
+  if(!active||riding||overlayOpen()||!heroGroup)return false;
+  if(heroMove.cool[kind]>0)return false;
+  if(kind==="jump"&&heroMove.kind==="jump")return false;
+  if(kind==="spin"&&heroMove.kind==="spin")return false;
+  heroMove.kind=kind;heroMove.t=0;heroMove.trailT=0;
+  heroMove.dur=kind==="jump"?0.74:kind==="spin"?0.8:0.44;
+  heroMove.cool[kind]=kind==="dash"?1.15:kind==="spin"?1.5:0.85;
+  if(kind==="dash"){
+    var ix=joyVec.x,iz=joyVec.y;
+    if(keys.w||keys.arrowup)iz-=1; if(keys.s||keys.arrowdown)iz+=1;
+    if(keys.a||keys.arrowleft)ix-=1; if(keys.d||keys.arrowright)ix+=1;
+    var m=Math.hypot(ix,iz);
+    var dx=m>0.15?ix/m:Math.sin(heroAngle),dz=m>0.15?iz/m:Math.cos(heroAngle);
+    heroMove.vx=dx*13.5;heroMove.vz=dz*13.5;
+    heroAngle=Math.atan2(dx,dz);
+  }
+  if(window.AudioSys)AudioSys.play(kind==="dash"?"zap":"pop");
+  heroMoveFx(kind==="spin"?18:12);
+  return true;
+}
+window.__jelajahHeroMove=function(){return {kind:heroMove.kind,y:heroMove.y,
+  cool:{jump:heroMove.cool.jump,spin:heroMove.cool.spin,dash:heroMove.cool.dash},
+  fov:camera?camera.fov:null,trigger:triggerHeroMove}};
 function animate(now){
   if(!active)return;
   animId=requestAnimationFrame(animate);
@@ -9955,13 +10559,94 @@ function animate(now){
     heroAngle+=diff*Math.min(1,dt*11);
     persistPos(false);
   }else persistPos(false);
+  /* jurus gerak: cooldown, dash impulse, lompat/putar, trail kristal */
+  ["jump","spin","dash"].forEach(function(k){heroMove.cool[k]=Math.max(0,heroMove.cool[k]-dt)});
+  heroMove.landT=Math.max(0,heroMove.landT-dt);
+  if(Math.abs(heroMove.vx)>0.05||Math.abs(heroMove.vz)>0.05){
+    heroPos.x+=heroMove.vx*dt;heroPos.z+=heroMove.vz*dt;
+    collide(heroPos,0.45);
+    var decay=Math.exp(-5.2*dt);heroMove.vx*=decay;heroMove.vz*=decay;
+    speed=Math.max(speed,Math.hypot(heroMove.vx,heroMove.vz)*0.55);
+    persistPos(false);
+  }
+  heroMove.y=0;heroMove.env=0;heroMove.spinOff=0;
+  if(heroMove.kind){
+    heroMove.t+=dt;
+    var mk=Math.min(1,heroMove.t/heroMove.dur);
+    heroMove.env=Math.sin(Math.min(mk*1.12,1)*Math.PI);
+    if(heroMove.kind==="jump")heroMove.y=Math.sin(mk*Math.PI)*1.55;
+    else if(heroMove.kind==="spin"){
+      heroMove.y=Math.sin(mk*Math.PI)*0.85;
+      heroMove.spinOff=DKAnim.easeInOut(mk)*Math.PI*2;
+    }else heroMove.y=Math.sin(mk*Math.PI)*0.24;
+    heroMove.trailT-=dt;
+    var hematMove=quality===0||DKAnim.hemat();
+    if(heroMove.trailT<=0&&DKAnim.secondary()>0){
+      heroMove.trailT=hematMove?0.15:0.05;
+      heroMoveFx(heroMove.kind==="dash"?9:6);
+    }
+    if(mk>=1){
+      var wasAir=heroMove.kind==="jump"||heroMove.kind==="spin";
+      heroMove.kind="";heroMove.y=0;heroMove.env=0;heroMove.spinOff=0;
+      if(wasAir&&!riding)landingFx();
+    }
+  }
   if(attackAnim.t>0)attackAnim.t=Math.max(0,attackAnim.t-dt);
   var attackK=attackAnim.t>0?1-attackAnim.t/0.62:0;
-  var heroY=riding?1.72+Math.sin(t*5.2)*0.13:0;
+  var heroY=riding?1.72+Math.sin(t*5.2)*0.13:heroMove.y;
   if(heroGroup){
     heroGroup.position.set(heroPos.x,heroY,heroPos.z);
-    heroGroup.rotation.y=heroAngle;
+    heroGroup.rotation.y=heroAngle+heroMove.spinOff;
     animateCharacter(heroParts,t,riding?0:speed,attackAnim.t>0?attackK:0,attackAnim.kind,dt);
+    /* pose jurus gerak di-blend di atas gait (cape/syal ikut berkibar) */
+    if(heroMove.kind&&!riding){
+      var env=heroMove.env,secM=quality===0?Math.min(DKAnim.secondary(),0.3):DKAnim.secondary();
+      if(heroMove.kind==="jump"){
+        heroParts.legL.rotation.x=DKAnim.lerp(heroParts.legL.rotation.x,0.75,env);
+        heroParts.legR.rotation.x=DKAnim.lerp(heroParts.legR.rotation.x,-0.45,env);
+        if(heroParts.kneeL){heroParts.kneeL.rotation.x+=1.05*env;heroParts.kneeR.rotation.x+=0.55*env}
+        heroParts.armL.rotation.x=DKAnim.lerp(heroParts.armL.rotation.x,-2.5,env);
+        heroParts.armR.rotation.x=DKAnim.lerp(heroParts.armR.rotation.x,-2.9,env);
+        heroParts.armL.rotation.z+=0.65*env;heroParts.armR.rotation.z-=0.65*env;
+        heroParts.spine.rotation.x+=0.16*env;
+      }else if(heroMove.kind==="spin"){
+        heroParts.armL.rotation.z=DKAnim.lerp(heroParts.armL.rotation.z,1.45,env);
+        heroParts.armR.rotation.z=DKAnim.lerp(heroParts.armR.rotation.z,-1.45,env);
+        heroParts.armL.rotation.x=DKAnim.lerp(heroParts.armL.rotation.x,-0.25,env);
+        heroParts.armR.rotation.x=DKAnim.lerp(heroParts.armR.rotation.x,-0.25,env);
+        heroParts.legL.rotation.x=DKAnim.lerp(heroParts.legL.rotation.x,0.42,env);
+        heroParts.legR.rotation.x=DKAnim.lerp(heroParts.legR.rotation.x,-0.42,env);
+        if(heroParts.kneeL){heroParts.kneeL.rotation.x+=0.5*env;heroParts.kneeR.rotation.x+=0.5*env}
+        if(heroParts.trail&&secM>0.15){
+          heroParts.trail.visible=true;
+          heroParts.trail.material.opacity=0.65*env*secM;
+          var tsp=1.35*(heroParts.trail.userData.scaleK||1);
+          heroParts.trail.scale.set(tsp,tsp,1);
+        }
+      }else if(heroMove.kind==="dash"){
+        heroParts.spine.rotation.x+=0.58*env;
+        heroParts.armL.rotation.x=DKAnim.lerp(heroParts.armL.rotation.x,0.95,env);
+        heroParts.armR.rotation.x=DKAnim.lerp(heroParts.armR.rotation.x,0.95,env);
+        heroParts.legL.rotation.x=DKAnim.lerp(heroParts.legL.rotation.x,0.85,env);
+        heroParts.legR.rotation.x=DKAnim.lerp(heroParts.legR.rotation.x,-0.95,env);
+        if(heroParts.kneeL)heroParts.kneeR.rotation.x+=0.9*env;
+        heroParts.head.rotation.x-=0.32*env;
+      }
+      if(heroParts.cape)heroParts.cape.rotation.x+=0.85*env*Math.max(secM,0.35);
+      if(heroParts.cape2)heroParts.cape2.rotation.x+=0.55*env*secM;
+      if(heroParts.cape3)heroParts.cape3.rotation.x+=0.4*env*secM;
+      if(heroParts.scarfTail)heroParts.scarfTail.rotation.x+=0.7*env*secM;
+      if(heroParts.hairTail)heroParts.hairTail.rotation.x+=0.45*env*secM;
+    }
+    heroGLBTick(dt,riding?0:speed);
+    /* squash saat mendarat */
+    if(heroMove.landT>0&&heroParts.hips){
+      var sq=Math.sin((1-heroMove.landT/0.3)*Math.PI);
+      heroParts.hips.scale.set(1+0.13*sq,1-0.17*sq,1+0.13*sq);
+      heroParts.hips.position.y-=0.09*sq;
+      if(heroParts.kneeL){heroParts.kneeL.rotation.x+=0.65*sq;heroParts.kneeR.rotation.x+=0.65*sq}
+      heroParts.spine.rotation.x+=0.22*sq;
+    }else if(heroParts.hips)heroParts.hips.scale.set(1,1,1);
     if(riding){heroParts.legL.rotation.x=-0.85;heroParts.legR.rotation.x=-0.85;
       if(heroParts.kneeL){heroParts.kneeL.rotation.x=0.95;heroParts.kneeR.rotation.x=0.95}
       heroParts.spine.rotation.x+=0.1+Math.sin(t*5.2)*0.04*DKAnim.secondary();
@@ -9972,7 +10657,7 @@ function animate(now){
     targetRing.rotation.y=t*1.7;
     var pulse=1+Math.sin(t*4.2)*0.09;
     targetRing.scale.set(pulse,1,pulse);
-    targetRing.position.y=riding?-1.62:0;
+    targetRing.position.y=riding?-1.62:-heroMove.y; /* cincin tetap di tanah saat lompat */
   }
   setHeroOpacity(now<invisUntil?0.34:1);
   if(dragonGroup&&riding){
@@ -10119,13 +10804,32 @@ function animate(now){
     }
   }
 
-  /* kamera mengikuti hero */
+  /* kamera sinematik: smoothing frame-rate independent, lead mengikuti
+     arah gerak, FOV kick halus saat dash/putar/lari (mati di reduced-motion,
+     separuh di HEMAT) — framing portrait & jarak dasar tidak berubah. */
   var camDist=riding?14.5:12.2,camH=riding?12.5:11.4;
-  var desired=new THREE.Vector3(heroPos.x,camH,heroPos.z+camDist);
+  var leadX=clamp(heroMove.vx*0.09,-1.1,1.1),leadZ=clamp(heroMove.vz*0.09,-1.1,1.1);
+  var desired=new THREE.Vector3(heroPos.x+leadX*0.45,camH+heroMove.y*0.35,heroPos.z+camDist+leadZ*0.3);
   if(!camPos)camPos=desired.clone();
-  camPos.lerp(desired,Math.min(1,dt*4.2));
+  camPos.lerp(desired,1-Math.exp(-4.2*dt));
   camera.position.copy(camPos);
-  camera.lookAt(heroPos.x,1.15,heroPos.z-1.6);
+  var lookTarget=new THREE.Vector3(heroPos.x+leadX,1.15+heroY*0.42,heroPos.z-1.6+leadZ);
+  if(!camLook)camLook=lookTarget.clone();
+  camLook.lerp(lookTarget,1-Math.exp(-6.5*dt));
+  camera.lookAt(camLook);
+  var fovKick=0;
+  if(DKAnim.secondary()>0){
+    var kickK=quality===0||DKAnim.hemat()?0.45:1;
+    if(heroMove.kind==="dash")fovKick=7.5*heroMove.env*kickK;
+    else if(heroMove.kind==="spin")fovKick=3.2*heroMove.env*kickK;
+    else if(heroMove.kind==="jump")fovKick=2.0*heroMove.env*kickK;
+    else if(speed>5.2&&!riding)fovKick=2.4*kickK;
+  }
+  var wantFov=55+fovKick;
+  if(Math.abs(camera.fov-wantFov)>0.02){
+    camera.fov=DKAnim.damp(camera.fov,wantFov,7,dt);
+    camera.updateProjectionMatrix();
+  }
 
   /* cek perubahan bangunan/hero + HUD + minimap + konteks */
   checkTimer+=dt;hudTimer+=dt;
@@ -10144,6 +10848,10 @@ function animate(now){
   if(hudTimer>0.28){
     hudTimer=0;updateHUD();drawMinimap();
     nearTarget=nearestTarget();
+    var jb=$("jelJumpBtn"),sb=$("jelSpinBtn"),db=$("jelDashBtn");
+    if(jb)jb.classList.toggle("cool",heroMove.cool.jump>0||riding);
+    if(sb)sb.classList.toggle("cool",heroMove.cool.spin>0||riding);
+    if(db)db.classList.toggle("cool",heroMove.cool.dash>0||riding);
     var ab=$("jelActionBtn");
     if(nearTarget){ab.textContent=contextLabel(nearTarget);ab.classList.add("show")}
     else ab.classList.remove("show");
@@ -10212,7 +10920,7 @@ function exitJelajahNow(saveMode){
   $("jelajahRoot").classList.remove("open");
   document.body.style.overflow="";
   closePanels(null);
-  joyVec={x:0,y:0,mag:0};keys={};
+  joyVec={x:0,y:0,mag:0};keys={};heroMove.kind="";heroMove.vx=0;heroMove.vz=0;heroMove.y=0;heroMove.env=0;heroMove.spinOff=0;if(camera&&camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix()}
   updateModeButton();
 }
 function updateModeButton(){
@@ -10252,6 +10960,11 @@ function bindInput(){
     }
     if(k==="e"&&nearTarget)openContext();
     if(k==="escape")closePanels(null);
+    if(!e.repeat){
+      if(k===" "||k==="spacebar"){triggerHeroMove("jump");e.preventDefault()}
+      else if(k==="q"||k==="f")triggerHeroMove("spin");
+      else if(k==="shift")triggerHeroMove("dash");
+    }
   });
   window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
   $("jelBtnDesa").onclick=function(){exitJelajah(true,true,function(){
@@ -10271,6 +10984,7 @@ function bindInput(){
   });
   $("jelDragonBtn").onclick=function(){
     riding=!riding;
+    heroMove.kind="";heroMove.vx=0;heroMove.vz=0;heroMove.y=0;heroMove.env=0;heroMove.spinOff=0;
     if(window.AudioSys)AudioSys.play("pop");
     if(typeof toast==="function")
       toast(riding?"🐉 Naga dipanggil! Hero naik naga — gerak lebih cepat, sayap mengepak!":
@@ -10278,6 +10992,9 @@ function bindInput(){
     if(riding)burst(heroPos.x,1.2,heroPos.z,0xc084fc,quality===0?14:28,2.2,0.9,0.15,0.5);
   };
   $("jelActionBtn").onclick=openContext;
+  $("jelJumpBtn").onclick=function(){triggerHeroMove("jump")};
+  $("jelSpinBtn").onclick=function(){triggerHeroMove("spin")};
+  $("jelDashBtn").onclick=function(){triggerHeroMove("dash")};
   $("jelAvatar").onclick=function(){openHeroPicker()};
   $("jelQuestHead").onclick=function(){
     var q=$("jelQuest"),open=q.classList.toggle("expanded");
@@ -14474,7 +15191,7 @@ function trimAllowed(kind){
 }
 function unitTrim(g,box,cone,enemy,type,kind){
   try{
-    if(!g||type==="dragon"||!trimAllowed(kind))return;
+    if(!g||type==="dragon"||type==="justin"||!trimAllowed(kind))return; /* hero perang sudah detail membulat */
     trimCounts.unit++;trimCounts.meshes+=7;
     var main=enemy?0x1f2937:0x4c1d95,trim=enemy?0xdc2626:0xffb800,
         capeC=enemy?0x7f1d1d:0x581c87;
@@ -14517,12 +15234,9 @@ function heroTrim(parts,bx,mat){
     trimCounts.hero++;
     var gold=mat(0xffb800,{metal:0.68,rough:0.3,emissive:0x92600a,emissiveI:0.35});
     var purple=mat(0x4c1d95,{rough:0.5,metal:0.25,emissive:0x2e1065,emissiveI:0.3});
-    bx(parts.spine,0.3,0.18,0.42,gold,-0.42,0.62,0,false);
-    bx(parts.spine,0.3,0.18,0.42,gold,0.42,0.62,0,false);
-    bx(parts.spine,0.44,0.5,0.07,purple,0,0.34,0.24,false);
-    bx(parts.spine,0.2,0.2,0.08,gold,0,0.38,0.28,false);
-    bx(parts.spine,0.72,0.1,0.46,gold,0,-0.1,0,false);
-    trimCounts.meshes+=5;
+    /* dada/bahu/sabuk hero realistis sudah berlapis membulat di model utama;
+       trim poster hanya menambah banner cape/perisai + glow senjata. */
+    trimCounts.meshes+=0;
     /* tekstur banner bulan sabit bersama (satu material, tanpa canvas baru) */
     if(!heroBannerMat){
       var tx=new THREE.CanvasTexture(buildCanvases().banner);
