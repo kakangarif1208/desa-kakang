@@ -228,7 +228,7 @@ h1,h2,h3,.fredoka{font-family:"Fredoka",sans-serif;letter-spacing:.2px}
 #hordeThree:active{cursor:grabbing}
 @media(max-width:640px){#hordeThree{height:350px}}
 .horde3d-inner::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 50%,rgba(42,6,40,.5) 100%)}
-body.vfx-ultra #hordeThree canvas{filter:saturate(1.4) contrast(1.14) brightness(1.03)}
+/* dkPoster: filter fullscreen dihapus (berat di HP) - grading via toneMapping/fog/lampu */
 body.vfx-ultra .horde3d-inner{box-shadow:0 0 0 3px #A3E635,0 0 38px rgba(220,38,38,.5),0 18px 34px rgba(0,0,0,.35)}
 body.vfx-glowoff .horde3d-inner::after{display:none}
 @keyframes hordeWarnPulse{0%,100%{box-shadow:0 0 0 3px rgba(163,230,53,.18),0 0 30px rgba(220,38,38,.28)}50%{box-shadow:0 0 0 4px rgba(248,113,113,.65),0 0 46px rgba(220,38,38,.65)}}
@@ -261,7 +261,7 @@ body.vfx-glowoff .horde3d-inner::after{display:none}
 /* ===== GODOT-STYLE VISUAL EFFECTS ===== */
 .vfx-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .scene3d-wrap::after,.battle3d-inner::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.22) 100%)}
-body.vfx-ultra #threeContainer canvas,body.vfx-ultra #battleThree canvas{filter:saturate(1.38) contrast(1.13) brightness(1.02)}
+/* dkPoster: filter fullscreen dihapus (berat di HP) - grading via toneMapping/fog/lampu */
 /* ===== ULTRA REALISTIS ===== */
 .real-panel{margin-top:12px;background:linear-gradient(135deg,#14532D,#1A340E 55%,#422006);color:#fff;border-radius:16px;padding:12px;border:2px solid #A3E635;box-shadow:0 6px 0 rgba(0,0,0,.25);position:relative;overflow:hidden}
 .real-panel::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,240,180,.13) 48%,transparent 62%);pointer-events:none}
@@ -992,7 +992,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
         <p class="online-privacy">🔒 Privasi: email dan password online <b>tidak ditampilkan ke publik</b>. Leaderboard hanya menampilkan username dan statistik permainan. Cloud save bersifat privat dan hanya bisa diakses akun online milikmu.</p>
         <div class="online-danger">
           <h4>⚠️ Zona Bahaya</h4>
-          <p>Hapus profil online, cloud save, statistik leaderboard, dan riwayat impor Kode Simpan milik akun online ini. Progres lokal di HP ini dan akun email/Auth <b>tidak</b> ikut terhapus.</p>
+          <p>Hapus profil online, cloud save, statistik leaderboard, riwayat impor Kode Simpan, dan data PvP (pertahanan, rating/trofi PvP, riwayat match) milik akun online ini, plus antrean hasil PvP akun ini di perangkat ini. Progres lokal di HP ini dan akun email/Auth <b>tidak</b> ikut terhapus.</p>
           <button class="btn btn-red" data-online-btn id="btnOnlineDeleteData" onclick="onlineDeleteData()" disabled>🗑️ Hapus Data Online</button>
         </div>
         <h3 style="margin-top:16px">🏆 Leaderboard Online</h3>
@@ -1820,6 +1820,7 @@ function startBattle(){
   battle.campaign=pendingCampaign; pendingCampaign=0;
   battle.warBase=pendingWarBase; pendingWarBase=null;
   battle.versus=pendingVersus; pendingVersus=false;
+  battle.pvp=window.pendingPvpMatch||null; window.pendingPvpMatch=null; battle.pvpStartedAt=Date.now();
   battle.village=S.activeVillage||"utama";
   battle.spells={lightning:S.spells.lightning,heal:S.spells.heal,invis:S.spells.invis||0,usedL:0,usedH:0,usedI:0};
   battle.record={enemy:JSON.parse(JSON.stringify(enemy)),frames:[]};
@@ -2017,6 +2018,8 @@ function endBattle(manual){
   if(battle.spells){S.spells.lightning=Math.max(0,S.spells.lightning-battle.spells.usedL);S.spells.heal=Math.max(0,S.spells.heal-battle.spells.usedH);S.spells.invis=Math.max(0,(S.spells.invis||0)-battle.spells.usedI)}
   if(battle.record&&battle.record.frames.length>3)lastReplay=battle.record;
   var pct=destructionPct(); var st=starsFor(pct);
+  /* PvP Casual: tanpa loot/trofi lokal sebelum ack server. */
+  if(battle.pvp&&window.PvpCasual){PvpCasual.finishBattle(battle,pct,st);return}
   var lg=Math.floor(enemy.lootG*pct/100), le=Math.floor(enemy.lootE*pct/100);
   var trophyGain=st>0?Math.round(enemy.trophies*st/3):-8;
   S.gold+=lg; S.elixir+=le; S.trophies=Math.max(0,S.trophies+trophyGain);
@@ -3047,6 +3050,7 @@ function initVillage3D(){
   var skyUni={top:{value:new THREE.Color(0x2b6fd2)},mid:{value:new THREE.Color(0x87CEEB)},bot:{value:new THREE.Color(0xd9f2c2)}};
   var skyDome=new THREE.Mesh(new THREE.SphereGeometry(68,28,14),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.1?mix(mid,top,smoothstep(0.1,0.65,h)):mix(bot,mid,smoothstep(-0.3,0.1,h));gl_FragColor=vec4(c,1.0);}'}));
   scene.add(skyDome); scene.fog=new THREE.Fog(0xa8d8ea,30,58);
+  try{if(window.DKPoster)DKPoster.attach('village',scene,renderer,camera)}catch(e){}
   /* === Tekstur prosedural nyata: kayu, batu, daun, genteng, rumput, tanah ===
      Digambar per piksel di canvas (serat & corak acak), lalu ditempel sebagai
      map di material — permukaan tidak lagi polos/datar. Basisnya terang supaya
@@ -3420,6 +3424,7 @@ function initVillage3D(){
     /* napas idle saat aksi diam (wave/shield/thunder) */
     if(!moving)headG.rotation.x+=Math.sin(t*2.1)*0.03*DKAnim.secondary();
     blade.material.emissiveIntensity=0.55+Math.sin(t*4)*0.25;
+    try{if(window.DKPoster)DKPoster.tick('village',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
   animate();
@@ -3599,6 +3604,7 @@ container.appendChild(renderer.domElement);fitCamera();
     bSkyUni={top:{value:new THREE.Color(0x2b6fd2)},mid:{value:new THREE.Color(0x87CEEB)},bot:{value:new THREE.Color(0xd8c9a3)}};
     var bSky=new THREE.Mesh(new THREE.SphereGeometry(68,28,14),new THREE.ShaderMaterial({uniforms:bSkyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.1?mix(mid,top,smoothstep(0.1,0.65,h)):mix(bot,mid,smoothstep(-0.3,0.1,h));gl_FragColor=vec4(c,1.0);}'}));
     scene.add(bSky); scene.fog=new THREE.Fog(0xa8d8ea,30,72);
+    try{if(window.DKPoster)DKPoster.attach('battle',scene,renderer,camera)}catch(e){}
     window.__battleRealSetTime=function(mode){
       if(!bSun||!bSkyUni)return;
       if(mode==='senja'){bSun.color.setHex(0xff9a3c);bSun.intensity=1.0;bSkyUni.top.value.setHex(0x35479e);bSkyUni.mid.value.setHex(0xff9a5c);bSkyUni.bot.value.setHex(0xffe3a3);scene.fog.color.setHex(0xf2b183)}
@@ -3946,6 +3952,7 @@ function makeEnemyBuilding(type,level){
     var pip=new THREE.Mesh(sharedGeo('pip',function(){return new THREE.SphereGeometry(0.07,8,8)}),basicMat(0xFFD700));
     pip.position.set(-0.5+li*0.25,0.34,0.86);g.add(pip);
   }
+  try{if(window.DKPoster)DKPoster.buildingTrim(g,box,cone,true,type,'battle')}catch(e){}
   var bar=makeHpBar((type==='townhall'||type==='builderhall')?1.25:0.92);
   bar.position.y=(type==='townhall'||type==='builderhall'?4.05:type==='tower'||type==='clocktower'||type==='firecracker'?3.75:2.55);
   g.add(bar);
@@ -4102,6 +4109,7 @@ function addRubble(x,z,type){
     var ubar=makeHpBar(type==='justin'?0.85:type==='giant'||type==='dragon'?0.8:0.62);
   ubar.position.y=(type==='giant'?2.35:type==='dragon'?2.1:type==='justin'?2.15:1.85);
   g.add(ubar);g.userData.bar=ubar;g.userData.barFill=ubar.userData.fill;
+  try{if(window.DKPoster)DKPoster.unitTrim(g,box,cone,false,type,'battle')}catch(e){}
   batchStatic(g);
   /* shadow caster pasukan: hanya badan terbesar, anggota badan tidak */
   var bigMesh=null,bigR=-1;
@@ -4405,6 +4413,7 @@ p.m.position.y+=Math.sin(p.t*Math.PI)*p.arc;
       if(q.kind==='spark'){q.vel.y-=6*dt;q.m.material.opacity=1-q.life/q.max}
       else{q.m.scale.setScalar(1+q.life*1.2);q.m.material.opacity=0.55*(1-q.life/q.max)}
     }
+    try{if(window.DKPoster)DKPoster.tick('battle',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
 
@@ -4563,6 +4572,7 @@ scene.add(new THREE.AmbientLight(0xC4B5FD,0.42));
     var skyUni={top:{value:new THREE.Color(0x170B36)},mid:{value:new THREE.Color(0x4C1D95)},bot:{value:new THREE.Color(0xF97316)}};
     var sky=new THREE.Mesh(new THREE.SphereGeometry(70,24,12),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.12?mix(mid,top,smoothstep(0.12,0.65,h)):mix(bot,mid,smoothstep(-0.25,0.12,h));gl_FragColor=vec4(c,1.0);}'}));
     scene.add(sky); scene.fog=new THREE.Fog(0x3B1152,30,58);
+    try{if(window.DKPoster)DKPoster.attach('horde',scene,renderer,camera)}catch(e){}
     // bulan pucat di langit perang
     var moon=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),new THREE.MeshBasicMaterial({color:0xFEF9C3,fog:false}));
     moon.position.set(-20,17,-34); moon.lookAt(0,2,0); scene.add(moon);
@@ -4695,6 +4705,7 @@ function makeVillageBuilding(type,level){
   winM2.position.set(0.42,0.78,0.72);g.add(winM2);
 }
 for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH',function(){return new THREE.SphereGeometry(0.07,8,8)}),basicMatH(0xFFD700));pip.position.set(-0.5+li*0.25,0.3,0.88);g.add(pip)}
+    try{if(window.DKPoster)DKPoster.buildingTrim(g,box,cone,false,type,'horde')}catch(e){}
     var bar=makeHpBar(1); bar.position.y=(type==='townhall'?3.45:type==='tower'?3.0:2.3); g.add(bar);
     g.userData.bar=bar; g.userData.barFill=bar.userData.fill;
     return g;
@@ -4750,6 +4761,7 @@ for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH'
       var spear=new THREE.Group(); spear.position.set(0,-0.38,0.05); u.armR.add(spear); box(0.05,0.85,0.05,0x92400E,0,-0.15,0,spear); cone(0.07,0.24,0xD1D5DB,0,0.38,0,spear);
       g.scale.setScalar(0.88);
     }
+    try{if(window.DKPoster)DKPoster.unitTrim(g,box,cone,true,type,'horde')}catch(e){}
     batchStaticH(g);
   var bigMesh=null,bigR=-1;
   g.traverse(function(o){if(o.isMesh){var r=(o.geometry&&o.geometry.boundingSphere)?o.geometry.boundingSphere.radius:0;
@@ -4990,6 +5002,7 @@ if(rec.barFill){rec.barFill.scale.x=Math.max(0.001,frac);rec.barFill.material.co
       if(q.kind==='spark'){q.vel.y-=6*dt;q.m.material.opacity=1-q.life/q.max}
       else{q.m.scale.setScalar(1+q.life*1.2);q.m.material.opacity=0.55*(1-q.life/q.max)}
     }
+    try{if(window.DKPoster)DKPoster.tick('horde',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
   function syncUnits(list,recs,isFoe,dt,t){
@@ -5339,7 +5352,7 @@ var VFX = (function(){
       document.body.classList.toggle('vfx-normal', q==='normal');
       ['hemat','normal','ultra'].forEach(function(k){ var b=$('q'+k.charAt(0).toUpperCase()+k.slice(1)); if(b) b.classList.toggle('active', k===q); });
       // kualitas sekarang juga mengatur berat render 3D: resolusi layar & ukuran peta bayangan
-      var pr = q==='ultra'?2 : q==='normal'?1.5 : 1;
+      var pr = q==='ultra'?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.5:2) : q==='normal'?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.25:1.5) : 1;
       var sh = q==='ultra'?2048 : q==='normal'?1024 : 512;
       window.__perfPR=pr; window.__perfShadow=sh; // dipakai scene yang baru dibuat belakangan (arena)
       if(window.__villagePerfApply) window.__villagePerfApply(pr,sh);
@@ -5618,6 +5631,7 @@ function doLogout(){
   try{
     if(authCurrent) authSaveNow(false);
   }catch(e){}
+  if(window.PvpCasual&&PvpCasual.onLocalLogout)PvpCasual.onLocalLogout();
   authCurrent=null;
   try{ localStorage.removeItem(AUTH_SES); }catch(e){}
   document.querySelectorAll(".sheet.open").forEach(function(s){ s.classList.remove("open"); });
@@ -5745,6 +5759,7 @@ function initTactical3D(){
   var skyUni={top:{value:new THREE.Color(0x2b6fd2)},mid:{value:new THREE.Color(0x87CEEB)},bot:{value:new THREE.Color(0xd9f2c2)}};
   var skyDome=new THREE.Mesh(new THREE.SphereGeometry(70,24,12),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.1?mix(mid,top,smoothstep(0.1,0.65,h)):mix(bot,mid,smoothstep(-0.3,0.1,h));gl_FragColor=vec4(c,1.0);}'}));
   scene.add(skyDome);
+  try{if(window.DKPoster)DKPoster.attach('tactical',scene,renderer,camera)}catch(e){}
 
   function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r||0.85,metalness:0.04})}
   function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m}
@@ -5968,6 +5983,7 @@ function initTactical3D(){
       var pulse=1+Math.sin(t*4)*0.02; selFrame.scale.set(pulse,1,pulse);
     } else selFrame.visible=false;
     refreshGhost();
+    try{if(window.DKPoster)DKPoster.tick('tactical',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
   animate();
@@ -6079,6 +6095,8 @@ function onlineErrorMessage(data,status){
 }
 function onlineFriendlyError(e){
   var raw=String(e&&e.message?e.message:e||"");
+  if(e&&e.data&&e.data.code)raw+=" "+e.data.code;
+  if(/40P01|40001|deadlock detected|serialization failure|could not serialize/i.test(raw))return "Server sedang sibuk memproses data yang sama (deadlock). Tidak ada yang berubah/dobel — tunggu beberapa detik lalu coba lagi ya.";
   var status=e&&e.status?Number(e.status):0;
   var wait=raw.match(/Tunggu sekitar\s+(\d+)\s+detik/i);
   var waitText=wait?(" Tunggu sekitar "+wait[1]+" detik lalu coba lagi."):" Tunggu sebentar lalu coba lagi.";
@@ -6370,7 +6388,9 @@ function onlineLogout(){
   if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("logout");
   onlineRun(async function(){
     if(!onlineState.user){onlineMsg("Belum ada sesi online.","info");return}
+    var _pvpUid=onlineState.user?onlineState.user.id:null;
     try{await onlineFetch("/auth/v1/logout",{method:"POST",body:{}})}catch(e){}
+    if(window.PvpCasual&&PvpCasual.onOnlineLogout)PvpCasual.onOnlineLogout(_pvpUid);
     onlineStoreSession(null);
     onlineState.profile=null; onlineState.revision=null; onlineState.cloudUpdatedAt=null;
     if(typeof cloudAutoUnbind==="function")cloudAutoUnbind();
@@ -6510,9 +6530,9 @@ function onlineDeleteData(){
   if(typeof cloudAutoCancelPending==="function")cloudAutoCancelPending("delete");
   onlineRun(async function(){
     if(!onlineState.user)throw new Error("Masuk online dulu ya. Tombol Hapus Data Online hanya aktif setelah kamu masuk online.");
-    var first=window.confirm("Hapus data online akun ini?\n\nYang dihapus permanen dari cloud:\n• Profil online\n• Cloud save\n• Statistik leaderboard\n• Riwayat impor Kode Simpan\n\nYang TIDAK dihapus:\n• Progres lokal di HP/browser ini\n• Akun email/Auth dan password online\n\nLanjut ke konfirmasi terakhir?");
+    var first=window.confirm("Hapus data online akun ini?\n\nYang dihapus permanen dari cloud:\n• Profil online\n• Cloud save\n• Statistik leaderboard\n• Riwayat impor Kode Simpan\n• Data PvP: pertahanan, rating/trofi PvP, dan riwayat match PvP\n• Antrean hasil PvP akun ini yang tersimpan di perangkat ini\n\nYang TIDAK dihapus:\n• Progres lokal di HP/browser ini\n• Akun email/Auth dan password online\n• Counter anti-abuse PvP di server: batas serangan/loot/trofi harian, shield, penanda rating pernah di-seed, dan cooldown pasangan (disimpan sebagai hash) — dipertahankan tanpa profil/cloud save/riwayat match supaya hapus data + daftar ulang tidak bisa mereset batas, shield, atau cooldown PvP\n\nLanjut ke konfirmasi terakhir?");
     if(!first){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");if(typeof cloudAutoResume==="function")cloudAutoResume();return}
-    var typed=window.prompt("Konfirmasi terakhir: ketik persis HAPUS DATA ONLINE untuk menghapus data online akun ini. Progres lokal dan akun email/Auth tidak ikut terhapus.");
+    var typed=window.prompt("Konfirmasi terakhir: ketik persis HAPUS DATA ONLINE untuk menghapus data online akun ini, termasuk data PvP dan antrean hasil PvP di perangkat ini. Progres lokal dan akun email/Auth tidak ikut terhapus; counter anti-abuse/shield/cooldown PvP tetap disimpan server agar tidak bisa direset.");
     if(typed===null){onlineMsg("Hapus data online dibatalkan. Data online dan progres lokal tidak diubah.","info");if(typeof cloudAutoResume==="function")cloudAutoResume();return}
     if(typed!=="HAPUS DATA ONLINE"){
       onlineMsg("Konfirmasi belum tepat, jadi data online tidak dihapus. Ketik persis HAPUS DATA ONLINE bila memang ingin melanjutkan.","err");
@@ -6523,13 +6543,14 @@ function onlineDeleteData(){
       body:{p_confirmation:"HAPUS DATA ONLINE"}
     });
     var row=Array.isArray(rows)?(rows.length?rows[0]:null):rows;
+    if(window.PvpCasual&&PvpCasual.onOnlineDataDeleted)PvpCasual.onOnlineDataDeleted(onlineState.user?onlineState.user.id:null);
     onlineState.profile=null;
     onlineState.revision=null;
     onlineState.cloudUpdatedAt=null;
     if(typeof cloudAutoOnDataDeleted==="function")cloudAutoOnDataDeleted();
     try{if(onlineState.user)localStorage.removeItem("desakakang_cloud_revision_"+onlineState.user.id)}catch(e){}
     onlineSyncMsg("Data online sudah dihapus. Belum ada cloud save untuk akun ini; tekan Simpan ke Cloud bila ingin membuat data online baru.");
-    onlineMsg("Data online berhasil dihapus"+(row&&row.profiles_deleted!=null?" (profil, cloud save, statistik, dan riwayat impor sudah dibersihkan)":"")+". Progres lokal dan akun email/Auth tetap aman.","ok");
+    onlineMsg("Data online berhasil dihapus"+(row&&row.profiles_deleted!=null?" (profil, cloud save, statistik, dan riwayat impor sudah dibersihkan)":"")+". Progres lokal dan akun email/Auth tetap aman. Counter anti-abuse/shield/cooldown PvP tetap disimpan server (tanpa profil/save/riwayat) agar batas PvP tidak bisa direset.","ok");
     onlineRender();
     onlineLoadLeaderboard(false).catch(function(){});
   });
@@ -9575,6 +9596,7 @@ function buildHero(){
   heroGroup.add(targetRing);
   heroGroup.position.set(heroPos.x,0,heroPos.z);
   heroGroup.rotation.y=heroAngle;
+  try{if(window.DKPoster)DKPoster.heroTrim(heroParts,bx,mat)}catch(e){}
   scene.add(heroGroup);
   batchStatic(heroGroup);
   heroBuiltFor=heroId+"|"+labelText;lastHeroOpacity=1;
@@ -9601,14 +9623,14 @@ function buildWorld(){
   buildBuildings(night);
   buildNPCs();
   if(!dragonGroup||!dragonGroup.parent){
-    var dm=dragonModel();dragonParts=dm;dragonGroup=dm.group;scene.add(dragonGroup);
+    var dm=dragonModel();try{if(window.DKPoster)DKPoster.dragonTrim(dm,bx,cone,mat)}catch(e){}dragonParts=dm;dragonGroup=dm.group;scene.add(dragonGroup);
   }
 }
 function applyQuality(q){
   quality=clamp(q,0,2);
   if(!renderer)return;
   var dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(Math.min(dpr,quality===2?1.8:quality===1?1.35:1));
+  renderer.setPixelRatio(Math.min(dpr,quality===2?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.5:1.8):quality===1?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.25:1.35):1));
   renderer.shadowMap.enabled=quality>0;
   if(sunLight){
     sunLight.castShadow=quality>0;
@@ -9620,6 +9642,15 @@ function applyQuality(q){
   }
   resizeRenderer();
 }
+window.__jelajahInfo=function(){
+  if(!renderer)return null;
+  var main=0,shadow=0;
+  if(scene)scene.traverse(function(o){var vis=true,n=o;while(n){if(n.visible===false){vis=false;break}n=n.parent}
+    if(vis&&(o.isMesh||o.isPoints||o.isSprite||o.isLineSegments)){main++;if(o.castShadow)shadow++}});
+  return {main:main,shadow:shadow,total:main+shadow,quality:quality,
+    infoCalls:renderer.info?renderer.info.render.calls:null,
+    poster:(window.DKPoster&&DKPoster.info)?DKPoster.info():null};
+};
 function resizeRenderer(){
   if(!renderer)return;
   var w=window.innerWidth,h=window.innerHeight;
@@ -9659,6 +9690,7 @@ function initScene(){
     applyQuality(qualityPicked?quality:(coarse||window.innerWidth<760?1:2));
     buildWorld();
     buildHero();
+    try{if(window.DKPoster)DKPoster.attach("jelajah",scene,renderer,camera)}catch(e){}
     window.addEventListener("resize",resizeRenderer);
     return true;
   }catch(e){
@@ -10019,6 +10051,7 @@ function animate(now){
     var pScale=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
     for(var pm=0;pm<pointMats.length;pm++)pointMats[pm].uniforms.uScale.value=pScale;
   }
+  try{if(window.DKPoster)DKPoster.tick('jelajah',t,dt,quality)}catch(e){}
   renderer.render(scene,camera);
 }
 
@@ -12288,6 +12321,2194 @@ function portal(label,fn){
   return true;
 }
 return{allowed:allowed,retrigger:retrigger,burst:burst,burstFrom:burstFrom,watchResources:watchResources,entered:entered,sheetEnter:sheetEnter,warEnter:warEnter,deployPop:deployPop,lbEnter:lbEnter,result:result,portal:portal};
+})();
+</script>
+
+<!-- ================= PvP ASYNC ANTAR PEMAIN ASLI (PvP Casual) =================
+     Serang snapshot pertahanan pemain email lain secara async.
+     Batas jujur: hasil battle dihitung client; server memvalidasi token
+     sekali pakai, cap pasukan/durasi/loot/trofi harian, cooldown, shield.
+     Guest/local = latihan NPC saja. Mode Admin Uji = diblokir, tanpa fetch.
+     PvP hanya Desa Utama. -->
+<style id="pvpStyle">
+#pvpSheet{z-index:64}
+#pvpSheet .sheet-box{background:linear-gradient(180deg,#1B1035,#120A26);color:#F5EFE0;border:2px solid #B45309;box-shadow:0 0 0 2px #451A03,0 18px 50px rgba(0,0,0,.6)}
+#pvpSheet h2{color:#FCD34D}
+#pvpSheet .pvp-sub{color:#C9BFA8}
+.pvp-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 10px}
+.pvp-tab{border:2px solid #6D4C1F;background:#241547;color:#E7DCC3;border-radius:14px;padding:10px 4px;font-weight:900;font-size:13px;cursor:pointer;min-height:44px;min-width:44px}
+.pvp-tab.active{background:linear-gradient(180deg,#B45309,#92400E);color:#FFF7E0;border-color:#F59E0B;box-shadow:0 3px 0 #451A03}
+.pvp-card{background:rgba(255,251,235,.06);border:1.5px solid rgba(245,158,11,.45);border-radius:16px;padding:14px;margin-top:10px}
+.pvp-msg{border-radius:12px;padding:11px 12px;font-weight:800;font-size:13.5px;line-height:1.45;margin-top:10px;display:none;overflow-wrap:anywhere;word-break:break-word}
+#pvpMsg{position:sticky;top:8px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.pvp-msg.show{display:block}
+.pvp-msg.info{background:rgba(59,130,246,.16);border:1.5px solid #3B82F6;color:#DBEAFE}
+.pvp-msg.ok{background:rgba(34,197,94,.15);border:1.5px solid #22C55E;color:#DCFCE7}
+.pvp-msg.err{background:rgba(239,68,68,.15);border:1.5px solid #EF4444;color:#FEE2E2}
+.pvp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pvp-stat{background:rgba(0,0,0,.28);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:9px 6px;text-align:center}
+.pvp-stat b{display:block;font-size:16px;color:#FDE68A}
+.pvp-stat span{font-size:11px;font-weight:800;color:#C9BFA8}
+.pvp-btn{width:100%;border:none;border-radius:14px;padding:13px 10px;font-weight:900;font-size:15px;cursor:pointer;margin-top:10px;color:#fff;min-height:44px}
+.pvp-btn:disabled{opacity:.55;cursor:wait}
+.pvp-btn-red{background:#DC2626;box-shadow:0 4px 0 #7F1D1D}
+.pvp-btn-gold{background:#B45309;box-shadow:0 4px 0 #451A03}
+.pvp-btn-teal{background:#0F7668;box-shadow:0 4px 0 #134E4A}
+.pvp-btn-ghost{background:#2A1B4D;box-shadow:0 4px 0 #120A26;border:1.5px solid #6D4C1F}
+.pvp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pvp-opp-head{display:flex;gap:12px;align-items:center}
+.pvp-opp-head>div{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.pvp-card b,.pvp-log-item b{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.pvp-ava{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:#312E81;border:2px solid #F59E0B;flex-shrink:0}
+.pvp-minimap{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin-top:10px;background:rgba(0,0,0,.35);padding:6px;border-radius:12px}
+.pvp-cell{aspect-ratio:1;display:grid;place-items:center;font-size:15px;background:rgba(74,222,128,.10);border-radius:4px;min-height:26px}
+.pvp-cell small{font-size:8px;font-weight:900;color:#FDE68A;display:block;line-height:1}
+.pvp-log-item{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border:1px solid rgba(245,158,11,.3);border-radius:12px;padding:10px;margin-top:8px}
+.pvp-log-item .grow{flex:1;min-width:0}
+.pvp-revenge{border:none;border-radius:10px;background:#DC2626;color:#fff;font-weight:900;padding:9px 10px;cursor:pointer;flex-shrink:0;min-height:44px;min-width:44px}
+.pvp-small{font-size:12.5px;color:#C9BFA8;font-weight:700;line-height:1.5}
+body.vfx-hemat .pvp-tab,body.vfx-hemat .pvp-btn,body.vfx-hemat .pvp-revenge,body.ui-reduced .pvp-tab,body.ui-reduced .pvp-btn,body.ui-reduced .pvp-revenge{box-shadow:none}
+@media(max-width:420px){.pvp-cell{font-size:12px;min-height:21px}.pvp-stats{grid-template-columns:repeat(3,1fr)}}
+</style>
+<div class="sheet" id="pvpSheet" role="dialog" aria-label="PvP Online antar pemain">
+  <div class="sheet-box">
+    <button class="close-x" onclick="closeSheet('pvpSheet')" aria-label="Tutup PvP">✕</button>
+    <h2>⚔️ PvP Online — Antar Pemain Asli</h2>
+    <p class="pvp-sub">Serang snapshot pertahanan Desa Utama pemain lain (async, lawan tidak harus online). <b>PvP Casual:</b> hasil dihitung di HP-mu lalu divalidasi server dengan token &amp; batas harian.</p>
+    <div class="pvp-msg" id="pvpMsg" role="status" aria-live="polite"></div>
+    <div id="pvpGate"></div>
+    <div id="pvpMain" style="display:none">
+      <div class="pvp-tabs" role="tablist">
+        <button class="pvp-tab active" id="pvpTabBtnAttack" role="tab" aria-selected="true" onclick="PvpCasual.tab('attack')">🎯 Serang</button>
+        <button class="pvp-tab" id="pvpTabBtnDefense" role="tab" aria-selected="false" onclick="PvpCasual.tab('defense')">🛡️ Pertahanan</button>
+        <button class="pvp-tab" id="pvpTabBtnHistory" role="tab" aria-selected="false" onclick="PvpCasual.tab('history')">📜 Riwayat</button>
+      </div>
+      <div id="pvpStatusBox"></div>
+      <div id="pvpTabAttack" role="tabpanel">
+        <div id="pvpOpponentBox"></div>
+        <button class="pvp-btn pvp-btn-red" id="pvpFindBtn" onclick="PvpCasual.find()">🎯 Cari Lawan Pemain Asli</button>
+        <p class="pvp-small" style="margin-top:8px">Reservasi lawan berlaku 10 menit. Lewati = batalkan reservasi lalu cari lawan lain. Maks 20 serangan selesai/hari. Menyerang memotong shield-mu 3 jam.</p>
+      </div>
+      <div id="pvpTabDefense" role="tabpanel" style="display:none">
+        <div id="pvpDefenseBox"></div>
+        <button class="pvp-btn pvp-btn-gold" id="pvpPublishBtn" onclick="PvpCasual.publish(true)">🛡️ Terbitkan / Perbarui Pertahanan</button>
+        <button class="pvp-btn pvp-btn-ghost" id="pvpDeactivateBtn" onclick="PvpCasual.publish(false)">Nonaktifkan dari Pool PvP</button>
+        <p class="pvp-small" style="margin-top:8px">Snapshot diambil server dari <b>cloud save Desa Utama</b>-mu (game menyimpan ke cloud dulu). Menerbitkan ulang tidak mereset shield. Jebakan bom/pegas ikut tersimpan dan tidak ditampilkan di peta mini penyerang — tetapi karena battle disimulasikan di HP penyerang, data snapshot (termasuk jebakan) ada di perangkat penyerang, jadi jebakan tidak bisa dijamin rahasia dari penyerang yang memeriksa data itu.</p>
+      </div>
+      <div id="pvpTabHistory" role="tabpanel" style="display:none">
+        <div id="pvpHistoryBox"><p class="pvp-small">Memuat riwayat…</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= PvP Casual (async, pemain asli) ================= */
+(function(){
+"use strict";
+if(window.PvpCasual)return;
+var PENDING_KEY="desakakang_pvp_pending_v1";
+var QUEUE_KEY="desakakang_pvp_submit_queue_v1";
+var state={status:null,match:null,busy:false,historyLoaded:false,confirming:false,
+  userId:null,localKey:null,queueBusy:false,queuePromise:null,submitInFlight:{},lastEligibleKey:null};
+window.pendingPvpMatch=null;
+
+function $(id){return document.getElementById(id)}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtN(n){return (typeof fmt==="function")?fmt(n|0):String(n|0)}
+function isAdminTest(){try{return !!window.admActive}catch(e){return false}}
+function onlineUser(){try{return (typeof onlineState!=="undefined"&&onlineState)?onlineState.user:null}catch(e){return null}}
+function isGuest(){try{return typeof onlineIsAnonymous==="function"&&onlineIsAnonymous()}catch(e){return false}}
+function emailConfirmed(u){return !!(u&&u.email&&(u.email_confirmed_at||u.confirmed_at))}
+function avatarEmoji(id){
+  try{
+    if(typeof AVATARS!=="undefined"){
+      for(var i=0;i<AVATARS.length;i++)if(AVATARS[i].id===id)return AVATARS[i].emoji;
+    }
+  }catch(e){}
+  return "🛡️";
+}
+function msg(text,type){
+  var el=$("pvpMsg");if(!el)return;
+  el.textContent=text||"";
+  el.className="pvp-msg"+(text?(" show "+(type||"info")):"");
+}
+function friendly(e){
+  var raw=String(e&&e.message?e.message:e||"");
+  if(e&&e.data&&e.data.code)raw+=" "+e.data.code;
+  var st=e&&e.status;
+  if(/40P01|40001|deadlock detected|serialization failure|could not serialize/i.test(raw))return "Server PvP sedang sibuk memproses data yang sama (deadlock). Tidak ada hasil yang dobel — tunggu beberapa detik lalu coba lagi ya.";
+  if(/pvp_admin_excluded/.test(raw))return "Akun admin tidak ikut PvP. Uji PvP memakai akun email kedua biasa.";
+  if(/pvp_email_required/.test(raw))return "PvP antar pemain asli hanya untuk akun email terkonfirmasi. Tamu Online hanya bisa latihan lawan NPC — upgrade ke email dulu ya.";
+  if(/pvp_profile_required/.test(raw))return "Buat profil online (username) dulu di kartu Akun Online, lalu buka PvP lagi.";
+  if(/pvp_not_authenticated|not_authenticated/.test(raw))return "Sesi online habis. Masuk email lagi, lalu buka PvP.";
+  if(/pvp_no_cloud_save/.test(raw))return "Belum ada cloud save. Tekan Simpan ke Cloud di kartu Akun Online dulu.";
+  if(/pvp_invalid_defense/.test(raw))return raw.replace(/^pvp_invalid_defense:\s*/,"");
+  if(/pvp_defense_required/.test(raw))return "Terbitkan pertahanan PvP Desa Utama dulu di tab Pertahanan sebelum mencari lawan.";
+  if(/pvp_daily_attack_limit/.test(raw))return "Batas 20 serangan PvP selesai hari ini tercapai. Coba lagi besok, atau latihan lawan NPC.";
+  if(/rate_limited/.test(raw))return "Terlalu sering. Tunggu sebentar lalu coba lagi ya.";
+  if(/pvp_match_expired/.test(raw))return "Reservasi lawan sudah kedaluwarsa. Cari lawan lagi ya.";
+  if(/pvp_match_cancelled/.test(raw))return "Reservasi ini sudah dibatalkan. Cari lawan lagi ya.";
+  if(/pvp_result_conflict/.test(raw))return "Hasil serangan ini sudah tercatat di server dengan data berbeda, jadi tidak dikreditkan ulang.";
+  if(/pvp_invalid_token|pvp_match_not_found/.test(raw))return "Match PvP tidak valid untuk akun ini. Cari lawan lagi ya.";
+  if(/pvp_revenge_used/.test(raw))return "Balas dendam untuk serangan itu sudah dipakai.";
+  if(/pvp_revenge_target_reserved/.test(raw))return "Balas dendam belum bisa: desa lawan sedang diserang pemain lain. Coba lagi beberapa menit — balas dendammu tidak hangus.";
+  if(/pvp_identity_changed/.test(raw))return "Akun berganti di tengah proses PvP, jadi proses dihentikan supaya data akun lain tidak tercampur. Buka PvP lagi ya.";
+  if(/pvp_local_account_mismatch/.test(raw))return "Hasil PvP ini milik akun lokal lain di perangkat ini. Masuk akun lokal itu dulu untuk mengirimnya; hasil tetap tersimpan di antrean.";
+  if(/pvp_revenge/.test(raw))return raw.replace(/^pvp_revenge[a-z_]*:\s*/,"Balas dendam belum bisa: ");
+  if(/pvp_target_reserved/.test(raw))return "Desa lawan sedang diserang pemain lain. Coba lagi beberapa menit.";
+  if(/pvp_invalid_result/.test(raw))return raw.replace(/^pvp_invalid_result:\s*/,"Hasil ditolak server: ");
+  if(st===404||/PGRST202|function.*not found|schema cache|could not find the function/i.test(raw))
+    return "Fitur PvP belum terpasang di server (SQL PvP belum dijalankan pemilik project). Latihan lawan NPC tetap bisa dimainkan.";
+  if(/Failed to fetch|NetworkError|Tidak bisa terhubung|terlalu lama/i.test(raw))
+    return "Tidak bisa terhubung ke server PvP. Periksa internet; game lokal & latihan NPC tetap bisa dimainkan.";
+  return raw||"Ada kendala PvP. Coba lagi sebentar.";
+}
+function isTerminalSubmitError(e){
+  return /pvp_match_expired|pvp_match_cancelled|pvp_result_conflict|pvp_invalid_token|pvp_match_not_found|pvp_invalid_result/.test(String(e&&e.message||e||""));
+}
+async function rpc(name,body){
+  if(isAdminTest())throw new Error("pvp_admin_excluded: Mode Admin Uji aktif, PvP diblokir tanpa menghubungi server.");
+  if(typeof onlineFetch!=="function")throw new Error("Fitur online belum siap.");
+  var data=await onlineFetch("/rest/v1/rpc/"+name,{method:"POST",body:body||{}});
+  return Array.isArray(data)?(data.length?data[0]:null):data;
+}
+/* ---------- identitas: state PvP terikat akun online + akun lokal ---------- */
+function localKey(){
+  try{return (typeof authCurrent!=="undefined"&&authCurrent)?String(authCurrent.key):"__guest__"}catch(e){return "__guest__"}
+}
+function localEntered(){
+  var gate=$("authOverlay");
+  return !!(typeof authCurrent!=="undefined"&&authCurrent&&!(gate&&gate.classList.contains("open")));
+}
+function currentUserId(){var u=onlineUser();return u?String(u.id):null}
+function resetPvpDom(){
+  ["pvpStatusBox","pvpOpponentBox","pvpDefenseBox"].forEach(function(id){var el=$(id);if(el)el.innerHTML=""});
+  var h=$("pvpHistoryBox");if(h)h.innerHTML='<p class="pvp-small">Memuat riwayat…</p>';
+  var rb=$("pvpResultRetry");if(rb)rb.innerHTML="";
+  msg("");
+}
+function resetPvpState(clearPendingStorage){
+  state.status=null;state.match=null;state.historyLoaded=false;state.confirming=false;
+  if(window.pendingPvpMatch)window.pendingPvpMatch=null;
+  if(clearPendingStorage){try{localStorage.removeItem(PENDING_KEY)}catch(e){}}
+  resetPvpDom();
+}
+/* B3: ganti akun online ATAU akun lokal = reset match/status/riwayat/DOM.
+   Antrean submit TIDAK dihapus: tetap terikat user+akun lokal pemiliknya. */
+function syncIdentity(){
+  var uid=currentUserId(),lk=localKey();
+  if(state.userId===uid&&state.localKey===lk)return false;
+  var hadIdentity=state.userId!==null||state.localKey!==null;
+  state.userId=uid;state.localKey=lk;
+  if(hadIdentity)resetPvpState(true);
+  return true;
+}
+function identityIntact(uid,lk){return currentUserId()===uid&&localKey()===lk}
+function assertIdentity(uid,lk){
+  if(!identityIntact(uid,lk))throw new Error("pvp_identity_changed");
+}
+function setBusy(b){
+  state.busy=!!b;
+  ["pvpFindBtn","pvpPublishBtn","pvpDeactivateBtn"].forEach(function(id){
+    var el=$(id);if(el)el.disabled=!!b;
+  });
+  document.querySelectorAll("[data-pvp-btn]").forEach(function(el){el.disabled=!!b});
+}
+/* ---------- penyimpanan lokal: pending + antrean submit (terikat user) ---------- */
+function loadJson(key,fallback){
+  try{var v=JSON.parse(localStorage.getItem(key)||"null");return v==null?fallback:v}catch(e){return fallback}
+}
+function savePending(){
+  try{
+    if(state.match&&onlineUser()){
+      localStorage.setItem(PENDING_KEY,JSON.stringify({
+        user_id:String(onlineUser().id),local_key:localKey(),match:state.match,saved_at:Date.now()
+      }));
+    }else localStorage.removeItem(PENDING_KEY);
+  }catch(e){}
+}
+function restorePending(){
+  var p=loadJson(PENDING_KEY,null),u=onlineUser();
+  if(!p||!u||String(p.user_id)!==String(u.id)||String(p.local_key||"__guest__")!==localKey()||!p.match)return false;
+  if(p.match.expires_at&&Date.parse(p.match.expires_at)<Date.now()){
+    try{localStorage.removeItem(PENDING_KEY)}catch(e){}
+    return false;
+  }
+  state.match=p.match;return true;
+}
+function loadQueue(){var q=loadJson(QUEUE_KEY,[]);return Array.isArray(q)?q:[]}
+function saveQueue(q){try{localStorage.setItem(QUEUE_KEY,JSON.stringify(q))}catch(e){}}
+/* ---------- render ---------- */
+function timeLeft(iso){
+  var ms=Date.parse(iso||"")-Date.now();
+  if(!isFinite(ms))return "";
+  if(ms<=0)return "kedaluwarsa";
+  var s=Math.round(ms/1000);
+  return s>=60?Math.floor(s/60)+" mnt "+(s%60)+" dtk":s+" dtk";
+}
+function ageText(iso){
+  var ms=Date.now()-Date.parse(iso||"");
+  if(!isFinite(ms)||ms<0)return "baru saja";
+  var m=Math.floor(ms/60000);
+  if(m<1)return "baru saja";
+  if(m<60)return m+" menit lalu";
+  var h=Math.floor(m/60);
+  if(h<24)return h+" jam lalu";
+  return Math.floor(h/24)+" hari lalu";
+}
+function shieldText(def){
+  if(!def)return "—";
+  if(def.shield_active&&def.shield_until)return "🛡️ "+timeLeft(def.shield_until);
+  return "Tidak aktif";
+}
+function miniMap(snapshot,hideTraps){
+  var cells={},list=Array.isArray(snapshot)?snapshot:[];
+  list.forEach(function(b){
+    if(hideTraps&&(b.type==="bomb"||b.type==="spring"))return;
+    cells[b.x+","+b.y]=b;
+  });
+  var html='<div class="pvp-minimap" aria-label="Peta mini desa 9 kali 9">';
+  for(var y=0;y<9;y++)for(var x=0;x<9;x++){
+    var b=cells[x+","+y];
+    if(b){
+      var icon=(typeof BDEF!=="undefined"&&BDEF[b.type])?BDEF[b.type].icon:"🏠";
+      html+='<div class="pvp-cell" title="'+esc(b.type)+' Lv'+esc(b.level)+'"><div>'+icon+'<small>Lv'+esc(b.level)+'</small></div></div>';
+    }else html+='<div class="pvp-cell" style="opacity:.35">·</div>';
+  }
+  return html+"</div>";
+}
+function renderStatus(){
+  var box=$("pvpStatusBox"),st=state.status;
+  if(!box)return;
+  if(!st){box.innerHTML="";return}
+  var def=st.defense,rat=st.rating,today=st.today||{};
+  box.innerHTML='<div class="pvp-card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">'
+    +"<b>"+avatarEmoji(st.avatar_id)+" "+esc(st.username||"Pemain")+"</b>"
+    +'<span class="pvp-small">PvP Casual • Desa Utama</span></div>'
+    +'<div class="pvp-stats">'
+    +'<div class="pvp-stat"><b>'+(rat?fmtN(rat.trophies):"—")+' 🏆</b><span>Trofi PvP (server)</span></div>'
+    +'<div class="pvp-stat"><b>'+esc(shieldText(def))+'</b><span>Shield</span></div>'
+    +'<div class="pvp-stat"><b>'+(today.attacks_left!=null?today.attacks_left:"—")+'</b><span>Sisa serangan hari ini</span></div>'
+    +"</div>"
+    +(def?"":'<p class="pvp-small" style="margin-top:8px">⚠️ Kamu belum menerbitkan pertahanan. Buka tab <b>Pertahanan</b> dulu supaya bisa mencari lawan dan desamu bisa diserang pemain lain.</p>')
+    +(def&&!def.active?'<p class="pvp-small" style="margin-top:8px">⚠️ Pertahananmu sedang <b>nonaktif</b> di pool PvP. Aktifkan lagi di tab Pertahanan untuk mencari lawan.</p>':"")
+    +"</div>";
+  renderDefense();
+}
+function renderDefense(){
+  var box=$("pvpDefenseBox"),st=state.status;
+  if(!box)return;
+  var def=st&&st.defense;
+  if(!def){
+    box.innerHTML='<div class="pvp-card"><b>Belum ada pertahanan PvP</b>'
+      +'<p class="pvp-small">Terbitkan snapshot Desa Utama dari cloud save-mu. Syarat: tepat 1 Balai Desa dan minimal 4 bangunan utama. Setelah terbit, pemain email lain bisa menyerang snapshot desamu secara async.</p></div>';
+    return;
+  }
+  box.innerHTML='<div class="pvp-card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">'
+    +"<b>"+(def.active?"🟢 Aktif di pool PvP":"⚪ Nonaktif")+"</b>"
+    +'<span class="pvp-small">Terbit '+esc(ageText(def.published_at))+"</span></div>"
+    +'<div class="pvp-stats">'
+    +'<div class="pvp-stat"><b>'+fmtN(def.defense_power)+'</b><span>Kekuatan pertahanan</span></div>'
+    +'<div class="pvp-stat"><b>'+fmtN(def.building_count)+'</b><span>Bangunan</span></div>'
+    +'<div class="pvp-stat"><b>Lv '+fmtN(def.village_level)+'</b><span>Level desa</span></div>'
+    +'<div class="pvp-stat"><b>🪙 '+fmtN(def.loot_gold_pool)+'</b><span>Pool jarahan emas</span></div>'
+    +'<div class="pvp-stat"><b>🧪 '+fmtN(def.loot_elixir_pool)+'</b><span>Pool jarahan elixir</span></div>'
+    +'<div class="pvp-stat"><b>'+esc(shieldText(def))+'</b><span>Shield</span></div>'
+    +"</div>"+miniMap(def.snapshot,false)
+    +'<p class="pvp-small" style="margin-top:8px">Peta pertahananmu (jebakan terlihat olehmu). Jebakan tidak ditampilkan di peta mini penyerang, tetapi battle disimulasikan di HP penyerang sehingga data snapshot termasuk jebakan ada di perangkatnya — jebakan tidak bisa dijamin rahasia dari penyerang yang memeriksa data.</p></div>';
+}
+function renderOpponent(){
+  var box=$("pvpOpponentBox"),m=state.match;
+  if(!box)return;
+  if(!m){
+    var st=state.status;
+    if(st&&st.active_match){
+      box.innerHTML='<div class="pvp-card"><b>⏳ Kamu punya reservasi lawan tersimpan</b>'
+        +'<p class="pvp-small">Melawan <b>'+esc(st.active_match.defender_username||"pemain lain")+"</b>, sisa waktu "+esc(timeLeft(st.active_match.expires_at))+'. Lanjutkan untuk mengambil token baru.</p>'
+        +'<button class="pvp-btn pvp-btn-gold" data-pvp-btn onclick="PvpCasual.find()">Lanjutkan Reservasi</button></div>';
+    }else box.innerHTML="";
+    return;
+  }
+  var o=m.opponent||{},est=m.trophy_estimate||{};
+  var night=(typeof isNightVillage==="function"&&isNightVillage());
+  box.innerHTML='<div class="pvp-card">'
+    +'<div class="pvp-opp-head"><div class="pvp-ava">'+avatarEmoji(o.avatar_id)+'</div><div>'
+    +'<b style="font-size:18px">'+esc(o.display_name||o.username||"Pemain")+"</b>"
+    +'<div class="pvp-small">@'+esc(o.username||"")+" • Level "+fmtN(o.level)+" • 🏆 "+fmtN(o.trophies)+" trofi PvP"
+    +(m.is_revenge?" • ⚔️ BALAS DENDAM":"")+"</div>"
+    +'<div class="pvp-small">Snapshot '+esc(ageText(o.snapshot_published_at))+" • reservasi sisa "+esc(timeLeft(m.expires_at))+"</div>"
+    +"</div></div>"
+    +'<div class="pvp-stats">'
+    +'<div class="pvp-stat"><b>'+fmtN(o.defense_power)+'</b><span>Kekuatan</span></div>'
+    +'<div class="pvp-stat"><b>'+fmtN(o.building_count)+'</b><span>Bangunan</span></div>'
+    +'<div class="pvp-stat"><b>🪙 '+fmtN(o.loot_gold_pool)+' 🧪 '+fmtN(o.loot_elixir_pool)+'</b><span>Jarahan maks</span></div>'
+    +'<div class="pvp-stat"><b>+'+fmtN(est.win_1star)+' / +'+fmtN(est.win_2star)+' / +'+fmtN(est.win_3star)+'</b><span>Trofi menang 1/2/3⭐</span></div>'
+    +'<div class="pvp-stat"><b>'+fmtN(est.loss)+'</b><span>Trofi bila kalah</span></div>'
+    +'<div class="pvp-stat"><b>10 mnt</b><span>Batas reservasi</span></div>'
+    +"</div>"+miniMap(o.snapshot,true)
+    +'<p class="pvp-small" style="margin-top:8px">Jebakan lawan tidak ditampilkan di peta mini, tetapi karena battle berjalan di HP-mu data snapshot ada di perangkat ini — jadi jebakan tidak dijamin rahasia. Loot &amp; trofi final dihitung server dari persen kehancuranmu.</p>'
+    +(night?'<p class="pvp-small" style="margin-top:6px">🌙 Kamu sedang di Basis Malam. PvP hanya Desa Utama — pindah dulu ya.</p>'
+      +'<button class="pvp-btn pvp-btn-teal" data-pvp-btn onclick="PvpCasual.toMainVillage()">☀️ Pindah ke Desa Utama</button>':"")
+    +(state.confirming
+      ?'<div class="pvp-card" style="border-color:#EF4444"><b>Serang desa '+esc(o.username||"lawan")+" sekarang?</b>"
+        +'<p class="pvp-small">Pasukan Desa Utama yang dikerahkan tidak kembali. Shield-mu terpotong 3 jam setelah hasil tercatat.</p>'
+        +'<div class="pvp-row"><button class="pvp-btn pvp-btn-red" data-pvp-btn onclick="PvpCasual.attack()">⚔️ Serang Sekarang</button>'
+        +'<button class="pvp-btn pvp-btn-ghost" data-pvp-btn onclick="PvpCasual.confirm(false)">Batal</button></div></div>'
+      :'<button class="pvp-btn pvp-btn-red" data-pvp-btn onclick="PvpCasual.confirm(true)">⚔️ Serang Desa Ini</button>'
+        +'<div class="pvp-row"><button class="pvp-btn pvp-btn-ghost" data-pvp-btn onclick="PvpCasual.skip()">⏭️ Lewati (cari lain)</button>'
+        +'<button class="pvp-btn pvp-btn-ghost" data-pvp-btn onclick="PvpCasual.cancel()">✕ Batalkan</button></div>')
+    +"</div>";
+}
+function renderHistory(items){
+  var box=$("pvpHistoryBox");if(!box)return;
+  if(!items||!items.length){
+    box.innerHTML='<div class="pvp-card"><b>Belum ada riwayat PvP</b><p class="pvp-small">Serangan dan pertahanan pertamamu akan muncul di sini. Kalau desamu diserang, kamu bisa Balas Dendam sekali dalam 7 hari.</p></div>';
+    return;
+  }
+  box.innerHTML=items.map(function(it){
+    var attack=it.role==="attack";
+    var stars="★★★".slice(0,it.stars|0)+"☆☆☆".slice(0,3-(it.stars|0));
+    var delta=(it.trophy_delta>=0?"+":"")+(it.trophy_delta|0);
+    return '<div class="pvp-log-item"><div style="font-size:26px">'+avatarEmoji(it.opponent_avatar_id)+'</div>'
+      +'<div class="grow"><b>'+(attack?"🎯 Menyerang ":"🛡️ Diserang ")+esc(it.opponent_username||"Pemain")+"</b>"
+      +(it.is_revenge?' <span class="pvp-small">(balas dendam)</span>':"")
+      +'<div class="pvp-small">'+stars+" • "+fmtN(it.destruction)+"% hancur"
+      +(attack?" • 🪙 "+fmtN(it.loot_gold)+" 🧪 "+fmtN(it.loot_elixir):"")
+      +" • 🏆 "+delta+" • "+esc(ageText(it.completed_at))+"</div></div>"
+      +(it.can_revenge?'<button class="pvp-revenge" data-pvp-btn onclick="PvpCasual.revenge(\''+esc(it.match_id)+'\')">⚔️ Balas Dendam</button>':"")
+      +"</div>";
+  }).join("");
+}
+function renderGate(){
+  syncIdentity();
+  var gate=$("pvpGate"),main=$("pvpMain"),u=onlineUser();
+  if(!gate||!main)return false;
+  var html="";
+  if(isAdminTest()){
+    html='<div class="pvp-card"><b>🛠️ Mode Admin Uji aktif</b>'
+      +'<p class="pvp-small">PvP diblokir selama mode uji supaya progres uji tidak masuk pool pemain asli. Keluar Admin Uji lalu masuk akun email kedua biasa untuk menguji PvP. Tidak ada data yang dikirim ke server PvP dari mode ini.</p></div>';
+  }else if(!u){
+    html='<div class="pvp-card"><b>🔐 Masuk akun email dulu untuk PvP asli</b>'
+      +'<p class="pvp-small">PvP antar pemain asli hanya untuk akun <b>email terkonfirmasi</b>. Belum masuk online? Kamu tetap bisa latihan lawan NPC.</p>'
+      +'<button class="pvp-btn pvp-btn-gold" onclick="PvpCasual.goOnline()">🌐 Ke Akun Online (daftar / masuk email)</button>'
+      +'<button class="pvp-btn pvp-btn-teal" onclick="PvpCasual.practice()">🎯 Latihan Lawan NPC</button></div>';
+  }else if(isGuest()||!u.email){
+    html='<div class="pvp-card"><b>👤 Tamu Online hanya bisa latihan NPC</b>'
+      +'<p class="pvp-small">PvP antar pemain asli butuh akun <b>email terkonfirmasi</b> supaya snapshot &amp; trofi PvP-mu aman. Upgrade Tamu ke email di kartu Akun Online (progres tamu terbawa).</p>'
+      +'<button class="pvp-btn pvp-btn-gold" onclick="PvpCasual.goOnline()">✉️ Upgrade / Masuk Email</button>'
+      +'<button class="pvp-btn pvp-btn-teal" onclick="PvpCasual.practice()">🎯 Latihan Lawan NPC</button></div>';
+  }else if(!emailConfirmed(u)){
+    html='<div class="pvp-card"><b>✉️ Email belum terkonfirmasi</b>'
+      +'<p class="pvp-small">Konfirmasi email dari tautan yang dikirim Supabase, lalu masuk lagi. Sambil menunggu, latihan lawan NPC tetap bisa.</p>'
+      +'<button class="pvp-btn pvp-btn-teal" onclick="PvpCasual.practice()">🎯 Latihan Lawan NPC</button></div>';
+  }else if(!localEntered()){
+    html='<div class="pvp-card"><b>👤 Masuk akun lokal dulu untuk PvP asli</b>'
+      +'<p class="pvp-small">PvP terikat akun lokal + akun email supaya loot hasil serangan masuk ke desa yang benar. Keluar gerbang login dengan akun lokalmu, lalu buka PvP lagi. Latihan lawan NPC tetap bisa.</p>'
+      +'<button class="pvp-btn pvp-btn-teal" onclick="PvpCasual.practice()">🎯 Latihan Lawan NPC</button></div>';
+  }else if(typeof navigator!=="undefined"&&navigator.onLine===false){
+    html='<div class="pvp-card"><b>📴 Sedang offline</b>'
+      +'<p class="pvp-small">PvP butuh internet. Game lokal dan latihan lawan NPC tetap bisa dimainkan.</p>'
+      +'<button class="pvp-btn pvp-btn-teal" onclick="PvpCasual.practice()">🎯 Latihan Lawan NPC</button></div>';
+  }
+  gate.innerHTML=html;
+  main.style.display=html?"none":"";
+  return !html;
+}
+/* ---------- aksi ---------- */
+async function refreshStatus(){
+  var uid=currentUserId(),lk=localKey();
+  var data=await rpc("get_my_pvp_status",{});
+  assertIdentity(uid,lk);
+  state.status=data;
+  renderStatus();renderOpponent();
+  return state.status;
+}
+async function open(){
+  var sheet=$("pvpSheet");if(sheet)sheet.classList.add("open");
+  syncIdentity();
+  msg("");
+  if(!renderGate())return; /* admin/guest/offline/belum masuk lokal: tanpa fetch PvP */
+  restorePending();
+  setBusy(true);
+  try{
+    await refreshStatus();
+    renderOpponent();
+  }catch(e){msg(friendly(e),"err")}
+  finally{setBusy(false)}
+  processQueue({announce:true});
+}
+function tab(name){
+  ["attack","defense","history"].forEach(function(t){
+    var el=$("pvpTab"+t.charAt(0).toUpperCase()+t.slice(1));
+    if(el)el.style.display=t===name?"":"none";
+    var btn=$("pvpTabBtn"+t.charAt(0).toUpperCase()+t.slice(1));
+    if(btn){btn.classList.toggle("active",t===name);btn.setAttribute("aria-selected",t===name?"true":"false")}
+  });
+  if(name==="history"&&!state.historyLoaded)loadHistory();
+}
+async function loadHistory(){
+  if(!renderGate())return;
+  var uid=currentUserId(),lk=localKey();
+  setBusy(true);
+  try{
+    var data=await rpc("get_pvp_battle_log",{p_limit:30});
+    assertIdentity(uid,lk);
+    state.historyLoaded=true;
+    renderHistory(data&&data.items);
+  }catch(e){
+    $("pvpHistoryBox").innerHTML='<div class="pvp-card"><b>Riwayat belum bisa dimuat</b><p class="pvp-small">'+esc(friendly(e))+'</p>'
+      +'<button class="pvp-btn pvp-btn-ghost" data-pvp-btn onclick="PvpCasual.reloadHistory()">Coba Lagi</button></div>';
+  }finally{setBusy(false)}
+}
+async function publish(active){
+  if(state.busy||!renderGate())return;
+  var uid=currentUserId(),lk=localKey();
+  setBusy(true);msg(active?"Menyimpan ke cloud lalu menerbitkan pertahanan…":"Menonaktifkan pertahanan…","info");
+  try{
+    if(active){
+      if(typeof onlineEnsureProfile==="function")await onlineEnsureProfile(false);
+      assertIdentity(uid,lk);
+      if(typeof cloudAutoPerformSave==="function")await cloudAutoPerformSave({manual:true});
+      assertIdentity(uid,lk);
+    }
+    var data=await rpc("publish_pvp_defense",{p_active:!!active});
+    assertIdentity(uid,lk);
+    state.status=data;
+    renderStatus();renderOpponent();
+    msg(active?"🛡️ Pertahanan PvP terbit dari cloud save Desa Utama. Pemain lain sekarang bisa menyerang snapshot desamu."
+             :"Pertahanan dinonaktifkan dari pool PvP. Kamu juga tidak bisa mencari lawan sampai mengaktifkannya lagi.","ok");
+    if(window.AudioSys)AudioSys.play("coin");
+  }catch(e){msg(friendly(e),"err")}
+  finally{setBusy(false)}
+}
+/* findInternal TIDAK mengatur busy: pemanggil (find/skip) yang memegang
+   busy, supaya Lewati bisa cancel -> find dalam satu rangkaian busy. */
+async function findInternal(revengeId){
+  var uid=currentUserId(),lk=localKey();
+  msg(revengeId?"Menyiapkan balas dendam…":"Mencari lawan pemain asli…","info");
+  var data=await rpc("find_pvp_match",{p_revenge_match_id:revengeId||null});
+  assertIdentity(uid,lk);
+  if(data&&data.status==="no_opponent"){
+    state.match=null;savePending();renderOpponent();
+    msg(data.message||"Belum ada lawan PvP yang tersedia sekarang.","info");
+    return data;
+  }
+  state.match=data;state.confirming=false;savePending();
+  tab("attack");renderOpponent();
+  msg("🎯 Lawan ditemukan! Reservasi berlaku sampai "+timeLeft(data.expires_at)+" lagi.","ok");
+  return data;
+}
+async function find(revengeId){
+  if(state.busy||!renderGate())return;
+  setBusy(true);
+  try{await findInternal(revengeId)}catch(e){msg(friendly(e),"err")}
+  finally{setBusy(false)}
+}
+function isTerminalCancelError(e){
+  return /pvp_match_not_found|pvp_match_completed|pvp_match_cancelled|pvp_match_expired/.test(String(e&&e.message||e||""));
+}
+/* B1: cancel DULU dan ditunggu. Match lokal hanya dibersihkan setelah
+   server mengonfirmasi batal/kedaluwarsa, atau error terminal.
+   Gagal jaringan/rate-limit: match tetap ada, TIDAK lanjut find. */
+async function cancelOnly(){
+  if(!state.match)return true;
+  var id=state.match.match_id,uid=currentUserId(),lk=localKey();
+  try{
+    var res=await rpc("cancel_pvp_match",{p_match_id:id});
+    assertIdentity(uid,lk);
+    if(res&&(res.status==="cancelled"||res.status==="expired")){
+      state.match=null;state.confirming=false;savePending();
+      if(state.status)state.status.active_match=null;
+      renderOpponent();
+      return true;
+    }
+    msg("Server belum mengonfirmasi pembatalan reservasi, jadi lawan belum diganti. Coba Lewati lagi ya.","err");
+    return false;
+  }catch(e){
+    if(isTerminalCancelError(e)){
+      state.match=null;state.confirming=false;savePending();
+      if(state.status)state.status.active_match=null;
+      renderOpponent();
+      return true;
+    }
+    msg(friendly(e)+" Reservasi lawan ini masih aktif; belum mencari lawan lain.","err");
+    return false;
+  }
+}
+async function skip(){
+  if(state.busy||!renderGate())return;
+  setBusy(true);
+  try{
+    var cancelled=await cancelOnly();
+    if(cancelled)await findInternal(null);
+  }catch(e){msg(friendly(e),"err")}
+  finally{setBusy(false)}
+}
+async function cancel(){
+  if(state.busy||!renderGate())return;
+  setBusy(true);
+  try{
+    var cancelled=await cancelOnly();
+    if(cancelled){msg("Reservasi dibatalkan.","info");try{await refreshStatus()}catch(e){}}
+  }finally{setBusy(false)}
+}
+function snapshotToEnemy(match){
+  var o=match.opponent||{},list=Array.isArray(o.snapshot)?o.snapshot:[];
+  var buildings=list.map(function(b,i){
+    var level=Math.max(1,Math.min(10,b.level|0||1));
+    if(b.type==="bomb"||b.type==="spring"){
+      return {uid:7000+i,type:b.type==="bomb"?"trapbomb":"trapspring",trap:b.type,
+        x:b.x|0,y:b.y|0,level:level,hp:1,maxHp:1,triggered:false};
+    }
+    var base=(typeof BDEF!=="undefined"&&BDEF[b.type])?BDEF[b.type].hp:300;
+    var hp=Math.round(base*(0.85+0.15*level));
+    return {uid:7000+i,type:b.type,x:b.x|0,y:b.y|0,level:level,hp:hp,maxHp:hp};
+  });
+  return {
+    name:o.username||"Pemain",level:o.level|0||1,buildings:buildings,
+    lootG:o.loot_gold_pool|0,lootE:o.loot_elixir_pool|0,
+    trophies:(match.trophy_estimate&&match.trophy_estimate.win_3star)|0
+  };
+}
+async function attack(){
+  if(state.busy||!state.match)return;
+  /* M1: gerbang serangan dicek ulang tepat sebelum battle:
+     admin uji / tamu online / email belum konfirmasi / offline /
+     belum masuk akun lokal semuanya diblokir di sini. */
+  if(!renderGate()){msg("PvP asli belum bisa dimulai: periksa gerbang PvP di atas (akun lokal + email terkonfirmasi + online).","err");return}
+  if(typeof isNightVillage==="function"&&isNightVillage()){
+    msg("PvP hanya Desa Utama. Pindah ke Desa Utama dulu ya.","err");renderOpponent();return;
+  }
+  var mainKeys=(typeof MAIN_TROOP_KEYS!=="undefined")?MAIN_TROOP_KEYS:["barb","archer","giant","justin","wizard","dragon"];
+  var total=0;mainKeys.forEach(function(k){total+=(S.troops[k]|0)});
+  var lightning=(S.spells&&S.spells.lightning)|0;
+  if(total<=0&&lightning<=0){msg("Pasukan Desa Utama kosong dan tidak ada Spell Petir. Latih pasukan di Barak dulu ya.","err");return}
+  var uid=currentUserId(),lk=localKey(),matchId=state.match.match_id;
+  setBusy(true);
+  try{
+    /* Reservasi hampir habis: rotasi token supaya battle 90 detik aman.
+       M1: HANYA lanjut bila token fresh untuk match yang SAMA; selain
+       itu match lokal dibersihkan dan pemain mencari lawan lagi. */
+    if(state.match.expires_at&&Date.parse(state.match.expires_at)-Date.now()<150000){
+      var fresh=null;
+      try{fresh=await rpc("find_pvp_match",{p_revenge_match_id:null})}catch(e){fresh=null}
+      if(fresh&&fresh.status==="reserved"&&fresh.match_id===matchId&&identityIntact(uid,lk)){
+        state.match=fresh;savePending();
+      }else{
+        state.match=null;state.confirming=false;savePending();renderOpponent();
+        msg("Reservasi lawan tidak bisa diperpanjang untuk match yang sama, jadi serangan dibatalkan sebelum mulai. Cari lawan lagi ya.","err");
+        return;
+      }
+    }
+    assertIdentity(uid,lk);
+    if(state.match.expires_at&&Date.parse(state.match.expires_at)<=Date.now()){
+      state.match=null;savePending();renderOpponent();
+      msg("Reservasi lawan sudah kedaluwarsa. Cari lawan lagi ya.","err");return;
+    }
+    window.enemy=snapshotToEnemy(state.match);
+    window.pendingPvpMatch={
+      match_id:state.match.match_id,token:state.match.token,
+      opponent:(state.match.opponent&&state.match.opponent.username)||"Pemain",
+      expires_at:state.match.expires_at,
+      user_id:uid,local_key:lk
+    };
+    state.match=null;state.confirming=false;savePending();
+    closeSheet("pvpSheet");
+    startBattle();
+  }catch(e){msg(friendly(e),"err")}
+  finally{setBusy(false)}
+}
+/* ---------- hasil battle + antrean submit ---------- */
+function finishBattle(b,pct,stars){
+  var pvp=b.pvp||{};
+  var mainKeys=(typeof MAIN_TROOP_KEYS!=="undefined")?MAIN_TROOP_KEYS:["barb","archer","giant","justin","wizard","dragon"];
+  /* Cap server: per jenis 100, hero justin maks 1, total 200.
+     Kapasitas kamp = 10 + 10*level tiap kamp, jadi >80 itu normal. */
+  var troops={},total=0;
+  mainKeys.forEach(function(k){
+    var cap=(k==="justin")?1:100;
+    var n=Math.max(0,Math.min(cap,(b.used&&b.used[k])|0));
+    if(n>0){troops[k]=n;total+=n}
+  });
+  if(total>200){ /* payload tidak boleh melewati cap server */
+    var excess=total-200;
+    mainKeys.slice().reverse().forEach(function(k){
+      if(excess<=0||!troops[k])return;
+      var cut=Math.min(excess,troops[k]);troops[k]-=cut;excess-=cut;
+      if(!troops[k])delete troops[k];
+    });
+  }
+  var spells={};
+  if(b.spells){
+    var sl=Math.max(0,Math.min(4,b.spells.usedL|0));
+    var sh=Math.max(0,Math.min(4,b.spells.usedH|0));
+    var si=Math.max(0,Math.min(4,b.spells.usedI|0));
+    if(sl>0)spells.lightning=sl;
+    if(sh>0)spells.heal=sh;
+    if(si>0)spells.invis=si;
+  }
+  var th=null;
+  try{th=enemy.buildings.find(function(x){return x.type==="townhall"})}catch(e){}
+  var duration=Math.round((Date.now()-(b.pvpStartedAt||Date.now()))/1000);
+  duration=Math.max(0,Math.min(240,duration));
+  if(pct>0&&duration<5)duration=5;
+  /* M5: Pass/XP/misi TIDAK diberikan di sini; baru setelah ack server
+     di submitItem, sekali saja bersama kredit loot. Trofi PvP murni
+     server: S.trophies lokal tidak diubah oleh PvP. */
+  if(window.AudioSys)AudioSys.play(stars>0?"win":"lose");
+  var item={
+    user_id:pvp.user_id||currentUserId(),
+    local_key:pvp.local_key||localKey(),
+    match_id:pvp.match_id,token:pvp.token,opponent:pvp.opponent||"Pemain",
+    destruction:pct|0,townhall_destroyed:!!(th&&th.hp<=0),
+    troops_used:troops,spells_used:spells,stars:stars|0,
+    duration_sec:duration,applied:false,created_at:Date.now()
+  };
+  var q=loadQueue();
+  q=q.filter(function(x){return x.match_id!==item.match_id});
+  q.push(item);saveQueue(q);
+  try{localStorage.removeItem(PENDING_KEY)}catch(e){}
+  $("battleOverlay").classList.remove("open");
+  $("resultEmoji").textContent=stars>=3?"👑":stars>0?"🏆":"💀";
+  $("resultTitle").textContent=stars>=3?"KEMENANGAN SEMPURNA!":stars>0?"Kemenangan PvP!":"Serangan PvP Gagal…";
+  $("resultStars").innerHTML=("★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars)).split("").map(function(ch,idx){
+    return '<span class="ui-result-star" style="--ui-delay:'+(idx*110)+'ms">'+ch+"</span>";
+  }).join("");
+  $("resultText").innerHTML="Kamu menghancurkan <b>"+pct+"%</b> dari desa <b>"+esc(item.opponent)+"</b>. Pasukan yang dikerahkan tidak kembali. <b>Mengirim hasil ke server PvP Casual…</b> Loot &amp; trofi PvP final dari server (trofi lokal tidak berubah).";
+  $("resultStats").innerHTML='<div class="stat"><b>⏳</b><span>Menunggu server</span></div>'
+    +'<div class="stat"><b>'+pct+'%</b><span>Kehancuran</span></div>'
+    +'<div class="stat"><b>'+stars+'⭐</b><span>Bintang</span></div>';
+  ensureRetryBox();
+  $("resultSheet").classList.add("open");
+  if(window.UIAnim)UIAnim.result(stars>0);
+  if(typeof log==="function")log("PvP vs "+item.opponent+": "+pct+"% hancur, "+stars+" bintang (menunggu server).");
+  window.battle=null;
+  if(typeof render==="function")render();
+  submitItem(item,true);
+}
+function ensureRetryBox(){
+  var sheet=$("resultSheet");if(!sheet)return;
+  var box=$("pvpResultRetry");
+  if(!box){
+    box=document.createElement("div");box.id="pvpResultRetry";
+    var stats=$("resultStats");
+    if(stats&&stats.parentNode)stats.parentNode.insertBefore(box,stats.nextSibling);
+    else sheet.querySelector(".sheet-box").appendChild(box);
+  }
+  box.innerHTML="";
+}
+function showRetry(item,text){
+  ensureRetryBox();
+  var box=$("pvpResultRetry");if(!box)return;
+  var inFlight=!!(item&&state.submitInFlight[item.match_id])||state.queueBusy;
+  box.innerHTML='<div class="pvp-msg err show" style="text-align:left">'+esc(text)+"</div>"
+    +'<button class="btn btn-blue" id="pvpRetryBtn" style="width:100%;margin-top:10px;min-height:44px"'
+    +(inFlight?" disabled":"")+' onclick="PvpCasual.retryQueue()">🔁 Kirim Ulang Hasil PvP</button>';
+}
+function setRetryBusy(b){
+  var btn=$("pvpRetryBtn");if(btn)btn.disabled=!!b;
+}
+/* B4: antrean hanya diproses bila gerbang login tertutup, akun lokal
+   sudah masuk, akun online email terkonfirmasi, dan item terikat
+   user online + akun lokal yang sama. Selain itu item tetap antre. */
+function queueEligibility(item){
+  if(isAdminTest())return "admin";
+  if(!localEntered())return "gate";
+  var u=onlineUser();
+  if(!u||isGuest()||!emailConfirmed(u))return "online";
+  if(typeof navigator!=="undefined"&&navigator.onLine===false)return "offline";
+  if(String(u.id)!==String(item.user_id))return "user";
+  if(String(item.local_key||"__guest__")!==localKey())return "local";
+  return "ok";
+}
+function queueWaitMessage(why){
+  if(why==="admin")return "Mode Admin Uji aktif: hasil PvP disimpan di antrean dan dikirim setelah keluar mode uji.";
+  if(why==="gate")return "Hasil PvP tersimpan di antrean perangkat ini dan akan dikirim setelah kamu masuk akun lokal pemiliknya (gerbang login tertutup).";
+  if(why==="local")return "Hasil PvP ini milik akun lokal lain di perangkat ini. Masuk akun lokal itu dulu untuk mengirimnya; hasil tetap tersimpan aman di antrean.";
+  if(why==="user")return "Hasil PvP tersimpan di antrean perangkat ini dan akan dikirim saat akun email yang sama masuk lagi.";
+  if(why==="offline")return "Sedang offline: hasil PvP tersimpan di antrean dan dikirim saat internet kembali.";
+  return "Hasil PvP tersimpan di antrean dan dikirim setelah masuk akun email terkonfirmasi yang sama.";
+}
+function withSubmitLock(matchId,fn){
+  try{
+    if(typeof navigator!=="undefined"&&navigator.locks&&navigator.locks.request)
+      return navigator.locks.request("desakakang-pvp-submit-"+matchId,fn);
+  }catch(e){}
+  return fn();
+}
+/* B2: single-flight per match di tab ini (submitInFlight) + Web Lock
+   antar-tab bila tersedia. Di dalam lock, antrean dibaca ulang dan
+   flag applied dicek lagi tepat sebelum kredit: anti kredit dobel. */
+function submitItem(item,fromBattle){
+  if(!item||!item.match_id)return Promise.resolve(false);
+  if(state.submitInFlight[item.match_id])return state.submitInFlight[item.match_id];
+  var promise=withSubmitLock(item.match_id,function(){return submitItemLocked(item,fromBattle)});
+  state.submitInFlight[item.match_id]=promise;
+  setRetryBusy(true);
+  var done=function(){
+    if(state.submitInFlight[item.match_id]===promise)delete state.submitInFlight[item.match_id];
+    if(!state.queueBusy)setRetryBusy(false);
+  };
+  promise.then(done,done);
+  return promise;
+}
+async function submitItemLocked(item,fromBattle){
+  syncIdentity();
+  var why=queueEligibility(item);
+  if(why!=="ok"){showRetry(item,queueWaitMessage(why));return false}
+  /* Baca ulang antrean di dalam lock: pakai salinan tersimpan. */
+  var stored=loadQueue().filter(function(x){return x.match_id===item.match_id})[0];
+  if(!stored)return true; /* sudah ditangani tab/proses lain */
+  if(stored.applied){
+    saveQueue(loadQueue().filter(function(x){return x.match_id!==item.match_id}));
+    return true;
+  }
+  item=stored;
+  try{
+    var res=await rpc("submit_pvp_result",{
+      p_match_id:item.match_id,p_token:item.token,
+      p_destruction:item.destruction,
+      p_townhall_destroyed:!!item.townhall_destroyed,
+      p_troops_used:item.troops_used||{},
+      p_spells_used:item.spells_used||{},
+      p_duration_sec:item.duration_sec
+    });
+    /* Identitas bisa berganti selama RPC: jangan kredit ke desa lain.
+       Hasil sudah tercatat server; antrean tetap untuk akun pemilik. */
+    if(queueEligibility(item)!=="ok"){
+      showRetry(item,"Hasil PvP sudah tercatat di server, tetapi kondisi akun berubah sebelum loot dikreditkan. Masuk lagi akun pemilik hasil ini lalu tekan Kirim Ulang — server tidak akan mengkreditkan dobel.");
+      return false;
+    }
+    /* Re-read queue/applied di dalam lock tepat sebelum kredit. */
+    var q=loadQueue();
+    var fresh=q.filter(function(x){return x.match_id===item.match_id})[0];
+    if(!fresh)return true;
+    if(fresh.applied){
+      saveQueue(q.filter(function(x){return x.match_id!==item.match_id}));
+      return true;
+    }
+    var stars=(res.stars!=null?res.stars:item.stars)|0;
+    S.gold+=(res.loot_gold|0);S.elixir+=(res.loot_elixir|0);
+    /* M5: trofi PvP server-only, S.trophies tidak disentuh.
+       Pass/XP/misi diberikan sekali di sini, setelah ack server. */
+    if(typeof passInc==="function"){
+      passInc("attack",1);
+      if(stars>0){passInc("win",1);passInc("stars",stars)}
+    }
+    if(stars>0){S.missions.win=true;if(typeof addXP==="function")addXP(10+stars*10)}
+    fresh.applied=true;
+    saveQueue(q);
+    if(typeof authSaveNow==="function")authSaveNow(false);
+    saveQueue(loadQueue().filter(function(x){return x.match_id!==item.match_id}));
+    state.historyLoaded=false;
+    var delta=(res.attacker_trophy_delta>=0?"+":"")+(res.attacker_trophy_delta|0);
+    if($("resultSheet")&&$("resultSheet").classList.contains("open")){
+      $("resultText").innerHTML="Kamu menghancurkan <b>"+fmtN(res.destruction)+"%</b> dari desa <b>"+esc(item.opponent)+"</b>. Hasil <b>tercatat di server PvP Casual</b>"
+        +(res.already_submitted?" (sudah tercatat sebelumnya, tidak dikreditkan dobel)":"")+".";
+      $("resultStats").innerHTML='<div class="stat"><b>+'+fmtN(res.loot_gold)+'</b><span>Emas Dijarah</span></div>'
+        +'<div class="stat"><b>+'+fmtN(res.loot_elixir)+'</b><span>Elixir Dijarah</span></div>'
+        +'<div class="stat"><b>'+delta+' 🏆</b><span>Trofi PvP server (total '+fmtN(res.attacker_trophies_after)+')</span></div>';
+      ensureRetryBox();
+    }
+    if(typeof toast==="function")toast("⚔️ PvP tercatat: +"+fmtN(res.loot_gold)+" emas, "+delta+" trofi PvP");
+    if(typeof render==="function")render();
+    if(state.status)refreshStatus().catch(function(){});
+    return true;
+  }catch(e){
+    if(isTerminalSubmitError(e)){
+      saveQueue(loadQueue().filter(function(x){return x.match_id!==item.match_id}));
+      showRetry(item,friendly(e)+" Hasil ini tidak dikreditkan.");
+      var rb=$("pvpResultRetry");
+      if(rb){var btn=rb.querySelector("button");if(btn)btn.remove()}
+    }else{
+      showRetry(item,"Hasil PvP belum terkirim: "+friendly(e)+" Hasil tersimpan aman di antrean perangkat ini.");
+    }
+    return false;
+  }
+}
+function processQueue(opts){
+  opts=opts||{};
+  if(state.queueBusy&&state.queuePromise)return state.queuePromise;
+  syncIdentity();
+  var q=loadQueue();
+  var mine=q.filter(function(x){return !x.applied&&queueEligibility(x)==="ok"});
+  if(!mine.length){
+    if(opts.announce){
+      var waiting=q.filter(function(x){return !x.applied});
+      if(waiting.length){
+        var why=queueEligibility(waiting[0]);
+        msg(queueWaitMessage(why),"info");
+        showRetry(waiting[0],queueWaitMessage(why));
+      }
+    }
+    return Promise.resolve(false);
+  }
+  state.queueBusy=true;setRetryBusy(true);
+  state.queuePromise=(async function(){
+    try{
+      for(var i=0;i<mine.length;i++)await submitItem(mine[i],false);
+      return true;
+    }finally{
+      state.queueBusy=false;state.queuePromise=null;setRetryBusy(false);
+    }
+  })();
+  return state.queuePromise;
+}
+/* Timer/online: hanya proses saat identitas+gerbang BARU menjadi
+   eligible (transisi), bukan polling RPC berulang. */
+function maybeProcessQueueOnTransition(){
+  syncIdentity();
+  var u=onlineUser();
+  var key=(localEntered()&&u&&!isGuest()&&emailConfirmed(u)&&!isAdminTest())
+    ?String(u.id)+"|"+localKey():"";
+  if(key&&key!==state.lastEligibleKey){
+    state.lastEligibleKey=key;
+    processQueue();
+  }else if(!key){
+    state.lastEligibleKey=null;
+  }
+}
+/* ---------- cleanup logout / hapus data ---------- */
+function onLocalLogout(){
+  /* Pending token dibersihkan; antrean submit dipertahankan karena
+     terikat user online + akun lokal dan hanya diproses pemiliknya. */
+  resetPvpState(true);
+  state.userId=currentUserId();state.localKey=localKey();
+}
+function onOnlineLogout(uid){
+  resetPvpState(true);
+  state.userId=null;state.localKey=localKey();
+}
+function onOnlineDataDeleted(uid){
+  var target=uid?String(uid):currentUserId();
+  if(target)saveQueue(loadQueue().filter(function(x){return String(x.user_id)!==target}));
+  resetPvpState(true);
+  state.userId=currentUserId();state.localKey=localKey();
+}
+/* ---------- entry points ---------- */
+function addEntries(){
+  var quick=document.querySelector(".quick");
+  if(quick&&!$("qPvp")){
+    var b=document.createElement("button");
+    b.id="qPvp";b.type="button";
+    b.style.cssText="background:#7C2D12;box-shadow:0 4px 0 #431407;border:2px solid #F59E0B";
+    b.innerHTML="<span>⚔️🌐</span> PVP ONLINE";
+    b.onclick=function(){open()};
+    quick.appendChild(b);
+  }
+  var jel=document.querySelector("#jelMenu .jel-grid");
+  if(jel&&!$("jelPvpBtn")){
+    var jb=document.createElement("button");
+    jb.className="jel-menubtn";jb.id="jelPvpBtn";jb.type="button";
+    jb.textContent="⚔️🌐 PvP Online";
+    jb.onclick=function(){
+      var m=$("jelMenu");if(m)m.classList.remove("open");
+      open();
+    };
+    jel.appendChild(jb);
+  }
+}
+window.PvpCasual={
+  open:open,tab:tab,publish:publish,
+  find:function(){return find(null)},
+  revenge:function(id){tab("attack");return find(id)},
+  reloadHistory:function(){state.historyLoaded=false;return loadHistory()},
+  skip:skip,cancel:cancel,attack:attack,
+  confirm:function(v){state.confirming=!!v;renderOpponent()},
+  toMainVillage:function(){
+    if(typeof switchVillage==="function")switchVillage("utama");
+    setTimeout(renderOpponent,350);
+  },
+  goOnline:function(){
+    closeSheet("pvpSheet");
+    if(typeof openOnlineAccount==="function")openOnlineAccount();
+    else{var c=$("onlineCard");if(c)c.scrollIntoView({behavior:"smooth",block:"center"})}
+  },
+  practice:function(){
+    closeSheet("pvpSheet");
+    if(typeof isNightVillage==="function"&&isNightVillage()&&typeof switchVillage==="function")switchVillage("utama");
+    setTimeout(function(){if(typeof openAttack==="function")openAttack()},80);
+  },
+  retryQueue:function(){return processQueue({announce:true})},
+  finishBattle:finishBattle,
+  onLocalLogout:onLocalLogout,
+  onOnlineLogout:onOnlineLogout,
+  onOnlineDataDeleted:onOnlineDataDeleted,
+  _state:state,_processQueue:processQueue,_submitItem:submitItem,_syncIdentity:syncIdentity
+};
+window.openPvp=function(){open()};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addEntries);
+else addEntries();
+window.addEventListener("online",function(){maybeProcessQueueOnTransition();processQueue()});
+setTimeout(function(){addEntries();maybeProcessQueueOnTransition()},1500);
+/* Deteksi ganti akun (lokal/online) + gerbang login tertutup:
+   reset state PvP dan proses antrean hanya saat baru eligible. */
+setInterval(maybeProcessQueueOnTransition,1000);
+})();
+</script>
+
+<style id="dkPosterStyle">
+/* ===== DESA KAKANG — arah visual poster PvP (ungu/emas, bulan, kristal) =====
+   Orisinal prosedural: bingkai emas berukir, panel ungu gelap, glow kristal.
+   Hanya aksen; ukuran target sentuh & tata letak tidak diubah. */
+:root{--dk-gold:#ffb800;--dk-gold2:#f59e0b;--dk-purple:#4c1d95;--dk-deep:#160b2e;--dk-cream:#fff7e0}
+body{background:radial-gradient(120% 60% at 50% -8%,rgba(124,58,237,.38),transparent 62%),radial-gradient(110% 55% at 50% 108%,rgba(245,158,11,.20),transparent 60%),linear-gradient(180deg,#1b1035 0%,#241547 46%,#120a26 100%)}
+.hud{border-color:var(--dk-gold);box-shadow:inset 0 0 0 2px rgba(22,11,46,.85),inset 0 0 0 4px rgba(255,184,0,.30),0 10px 26px rgba(10,4,32,.55),0 0 18px rgba(124,58,237,.35)}
+.pill{border-color:rgba(255,184,0,.55);box-shadow:inset 0 1px 0 rgba(255,247,224,.22)}
+.card{border-color:rgba(245,158,11,.55);box-shadow:inset 0 0 0 2px rgba(255,251,235,.65),inset 0 0 0 4px rgba(124,58,237,.14),0 8px 20px rgba(18,10,38,.28)}
+.sheet-box{border-top:3px solid var(--dk-gold);box-shadow:inset 0 0 0 2px rgba(124,58,237,.18),0 -14px 44px rgba(10,4,32,.55)}
+.auth-overlay{background:radial-gradient(90% 42% at 50% -4%,rgba(168,85,247,.42),transparent 62%),radial-gradient(80% 40% at 88% 22%,rgba(255,184,0,.16),transparent 60%),radial-gradient(110% 55% at 50% 108%,rgba(76,29,149,.55),transparent 62%),linear-gradient(180deg,#120a26 0%,#241547 52%,#0d0620 100%)}
+.auth-card{border-color:var(--dk-gold);box-shadow:inset 0 0 0 2px #241547,inset 0 0 0 4px rgba(255,184,0,.38),0 20px 48px rgba(5,2,18,.68),0 0 34px rgba(147,51,234,.38)}
+.auth-card h2{color:var(--dk-cream);text-shadow:0 2px 0 #7c2d12,0 0 18px rgba(168,85,247,.65)}
+.jel-card,.war-card{border-color:rgba(255,184,0,.85);box-shadow:inset 0 0 0 2px rgba(22,11,46,.8),inset 0 0 0 3px rgba(168,85,247,.35),0 8px 22px rgba(5,2,18,.5),0 0 16px rgba(124,58,237,.32)}
+.jel-iconbtn,.jel-skill,.battle .scene-controls button,.war-follow{border-color:rgba(255,184,0,.85);box-shadow:inset 0 0 0 2px rgba(22,11,46,.75),inset 0 0 0 3px rgba(168,85,247,.30),0 6px 16px rgba(5,2,18,.45)}
+#deployBar,#hordeDeployBar{border-color:rgba(255,184,0,.85);box-shadow:inset 0 0 0 2px rgba(22,11,46,.85),inset 0 0 0 3px rgba(168,85,247,.32),0 12px 30px rgba(5,2,18,.55),0 0 22px rgba(124,58,237,.30)}
+#pvpSheet .sheet-box{border-color:var(--dk-gold);box-shadow:inset 0 0 0 2px #241547,inset 0 0 0 4px rgba(255,184,0,.34),0 20px 52px rgba(5,2,18,.66),0 0 30px rgba(147,51,234,.34)}
+.btn-gold{box-shadow:0 4px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.55),0 0 16px rgba(255,184,0,.42)}
+.btn-red{box-shadow:0 4px 0 #7f1d1d,inset 0 1px 0 rgba(255,255,255,.35),0 0 14px rgba(220,38,38,.35)}
+/* HEMAT / reduced-motion: glow CSS dimatikan, bingkai tetap terbaca */
+body.vfx-hemat .hud,body.vfx-hemat .card,body.vfx-hemat .auth-card,body.vfx-hemat .jel-card,body.vfx-hemat .war-card,body.vfx-hemat #deployBar,body.vfx-hemat #hordeDeployBar,body.vfx-hemat #pvpSheet .sheet-box,body.ui-reduced .hud,body.ui-reduced .auth-card{box-shadow:none}
+</style>
+<script>
+/* =====================================================================
+   DESA KAKANG — POSTER VISUAL LAYER (ungu/emas dark-fantasy)
+   Arah visual poster PvP, 100% prosedural orisinal (poster TIDAK
+   ditempel/disalin): desa bermandikan cahaya bulan, atap bertingkat,
+   banner bulan sabit, dinding/gerbang batu, obor ungu, portal kristal
+   raksasa, naga melintas, hero zirah ungu/emas, tebing/jembatan,
+   bara api & kabut, bingkai emas berukir di UI.
+   Aditif & terjaga: hanya menambah dekor + memperkaya material yang
+   sudah ada. Gameplay/balance/save/login/PvP/autosave tidak disentuh.
+   Budget Fajar: tanpa renderer/postprocessing baru; dekor net
+   HEMAT +0 draw (grup disembunyikan), NORMAL <=+30, ULTRA <=+36;
+   partikel baru <=~460 NORMAL / <=~1120 ULTRA; PointLight baru
+   0/<=2/<=3; tekstur canvas <=256; batching/instancing/material
+   bersama; nol alokasi per-frame di kode baru (buffer dipakai ulang).
+   ===================================================================== */
+window.DKPoster=(function(){
+"use strict";
+var records={}, quality=1, userQuality=null, lastBodyQ=null;
+var trimCounts={unit:0,building:0,hero:0,dragon:0,meshes:0}, heroBannerMat=null;
+var GEO={}, CANV=null, dummy=null, tmpColor=null, tmpHSL=null;
+function hasTHREE(){return typeof THREE!=="undefined"&&THREE&&THREE.Scene}
+function clamp(v,a,b){return v<a?a:v>b?b:v}
+function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function bodyQuality(){
+  if(!document.body)return 1;
+  if(document.body.classList.contains("vfx-hemat"))return 0;
+  if(document.body.classList.contains("vfx-ultra"))return 2;
+  return 1;
+}
+/* ---------- tekstur prosedural (canvas bersama, <=256) ---------- */
+function makeCanvas(size,painter){
+  var cv=document.createElement("canvas");cv.width=cv.height=size;
+  painter(cv.getContext("2d"),size);return cv;
+}
+function speckle(c,s,r,n,cols,aMax,sz){
+  for(var i=0;i<n;i++){c.fillStyle=cols[(r()*cols.length)|0];
+    c.globalAlpha=aMax*(0.3+r()*0.7);
+    var w=1+r()*(sz||3);c.fillRect(r()*s,r()*s,w,w);}
+  c.globalAlpha=1;
+}
+function buildCanvases(){
+  if(CANV)return CANV;
+  var r=rng(1208);CANV={};
+  /* tekstur terang (near-white) supaya warna material tetap jadi tint */
+  CANV.stone=makeCanvas(256,function(c,s){
+    c.fillStyle="#e8e4dc";c.fillRect(0,0,s,s);
+    var bh=36;
+    for(var y=0;y<s/bh;y++)for(var x=-1;x<4;x++){
+      var ox=x*72+(y%2?36:0),oy=y*bh;
+      c.fillStyle=["#f2eee6","#ddd8cc","#e6e0d2"][(x+y+8)%3];
+      c.fillRect(ox+2,oy+2,68,bh-4);
+      c.fillStyle="rgba(255,255,255,.5)";c.fillRect(ox+2,oy+2,68,3);
+      c.fillStyle="rgba(60,50,40,.35)";c.fillRect(ox+2,oy+bh-5,68,3);
+    }
+    speckle(c,s,r,900,["#8a8074","#ffffff","#6f675a"],0.16,2.5);
+  });
+  CANV.wood=makeCanvas(256,function(c,s){
+    c.fillStyle="#f3e7d3";c.fillRect(0,0,s,s);
+    for(var x=0;x<s;x+=36){
+      c.fillStyle=(x/36)%2?"#ead9bd":"#f7ecd8";c.fillRect(x,0,34,s);
+      c.strokeStyle="rgba(122,82,40,.4)";c.lineWidth=1.2;
+      for(var i=0;i<7;i++){c.beginPath();var gx=x+4+r()*28;
+        c.moveTo(gx,0);c.bezierCurveTo(gx+3,s*.33,gx-3,s*.66,gx,s);c.stroke();}
+      c.fillStyle="rgba(60,35,15,.4)";c.fillRect(x+34,0,2,s);
+      c.fillStyle="rgba(90,60,30,.55)";
+      c.beginPath();c.arc(x+17,20+r()*(s-40),2.4,0,6.29);c.fill();
+    }
+    speckle(c,s,r,300,["#c9a876","#ffffff"],0.12,2);
+  });
+  CANV.roof=makeCanvas(256,function(c,s){
+    c.fillStyle="#f6ecec";c.fillRect(0,0,s,s);
+    var rh=32,rw=32;
+    for(var y=0;y<s/rh;y++)for(var x=-1;x<s/rw+1;x++){
+      var ox=x*rw+(y%2?rw/2:0),oy=y*rh;
+      c.fillStyle=(x+y)%2?"#e9dcdc":"#fbf2f2";
+      c.beginPath();c.arc(ox+rw/2,oy+rh,rw/2,Math.PI,0);c.fill();
+      c.strokeStyle="rgba(70,30,30,.35)";c.lineWidth=2;c.stroke();
+      c.fillStyle="rgba(255,255,255,.55)";
+      c.beginPath();c.arc(ox+rw/2-5,oy+rh-8,6,Math.PI,0);c.fill();
+    }
+    speckle(c,s,r,260,["#b99a9a","#ffffff"],0.12,2);
+  });
+  CANV.grass=makeCanvas(256,function(c,s){
+    c.fillStyle="#eef6e4";c.fillRect(0,0,s,s);
+    c.fillStyle="rgba(90,140,60,.14)";c.fillRect(0,0,s/2,s/2);c.fillRect(s/2,s/2,s/2,s/2);
+    for(var i=0;i<2400;i++){
+      c.strokeStyle=r()>0.45?"rgba(60,120,40,.28)":"rgba(170,220,120,.30)";
+      c.lineWidth=1;var x=r()*s,y=r()*s;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+(r()*4-2),y-3-r()*5);c.stroke();
+    }
+    speckle(c,s,r,240,["#7fae56","#ffffff"],0.12,2);
+  });
+  CANV.dirt=makeCanvas(256,function(c,s){
+    c.fillStyle="#f6ecd9";c.fillRect(0,0,s,s);
+    speckle(c,s,r,1500,["#c9a876","#a9825a","#e2c28c"],0.20,3.4);
+    speckle(c,s,r,320,["#8a6a44","#ffffff"],0.16,2);
+    c.strokeStyle="rgba(120,90,55,.25)";c.lineWidth=2;
+    for(var i=0;i<9;i++){c.beginPath();c.arc(r()*s,r()*s,14+r()*30,r()*3,r()*3+2);c.stroke();}
+  });
+  CANV.plaza=makeCanvas(256,function(c,s){
+    c.clearRect(0,0,s,s);
+    var cx=s/2,cy=s/2;
+    var g=c.createRadialGradient(cx,cy,10,cx,cy,126);
+    g.addColorStop(0,"rgba(233,213,255,.92)");g.addColorStop(0.55,"rgba(167,139,250,.55)");
+    g.addColorStop(0.85,"rgba(76,29,149,.38)");g.addColorStop(1,"rgba(76,29,149,0)");
+    c.fillStyle=g;c.beginPath();c.arc(cx,cy,126,0,6.29);c.fill();
+    c.strokeStyle="rgba(255,184,0,.95)";c.lineWidth=5;
+    c.beginPath();c.arc(cx,cy,112,0,6.29);c.stroke();
+    c.lineWidth=2.5;c.beginPath();c.arc(cx,cy,84,0,6.29);c.stroke();
+    c.strokeStyle="rgba(255,247,224,.9)";c.lineWidth=3;
+    for(var i=0;i<16;i++){var a=i/16*6.283;
+      c.beginPath();
+      c.moveTo(cx+Math.cos(a)*92,cy+Math.sin(a)*92);
+      c.lineTo(cx+Math.cos(a+0.16)*104,cy+Math.sin(a+0.16)*104);
+      c.lineTo(cx+Math.cos(a-0.16)*104,cy+Math.sin(a-0.16)*104);
+      c.closePath();c.stroke();}
+    /* bulan sabit emas di tengah */
+    c.fillStyle="rgba(255,184,0,.95)";
+    c.beginPath();c.arc(cx,cy,34,0,6.29);c.fill();
+    c.globalCompositeOperation="destination-out";
+    c.beginPath();c.arc(cx+15,cy-7,29,0,6.29);c.fill();
+    c.globalCompositeOperation="source-over";
+    c.fillStyle="rgba(255,247,224,.98)";
+    c.beginPath();
+    for(var k=0;k<10;k++){var aa=k/10*6.283-1.57,rr=k%2?6:14;
+      var px=cx+34+Math.cos(aa)*rr,py=cy-26+Math.sin(aa)*rr;
+      if(k===0)c.moveTo(px,py);else c.lineTo(px,py);}
+    c.closePath();c.fill();
+  });
+  function bannerCanvas(enemy){
+    var cv=document.createElement("canvas");cv.width=128;cv.height=256;
+    var c=cv.getContext("2d"),s=128;
+    (function(){
+      var h=256;
+      var g=c.createLinearGradient(0,0,0,h);
+      if(enemy){g.addColorStop(0,"#450a0a");g.addColorStop(0.6,"#1c0a12");g.addColorStop(1,"#0d0510");}
+      else{g.addColorStop(0,"#5b21b6");g.addColorStop(0.6,"#3b1478");g.addColorStop(1,"#22094d");}
+      c.fillStyle=g;c.fillRect(0,0,s,h);
+      c.strokeStyle="#ffb800";c.lineWidth=5;c.strokeRect(5,5,s-10,h-26);
+      c.lineWidth=2;c.strokeRect(13,13,s-26,h-42);
+      if(enemy){
+        /* tengkorak emas sederhana (orisinal) */
+        c.fillStyle="#f5c542";
+        c.beginPath();c.arc(64,92,34,0,6.29);c.fill();
+        c.fillRect(44,112,40,26);
+        c.fillStyle="#1c0a12";
+        c.beginPath();c.arc(50,92,9,0,6.29);c.arc(78,92,9,0,6.29);c.fill();
+        c.beginPath();c.moveTo(64,104);c.lineTo(57,118);c.lineTo(71,118);c.closePath();c.fill();
+        c.fillRect(50,126,5,12);c.fillRect(61,126,5,12);c.fillRect(72,126,5,12);
+      }else{
+        c.fillStyle="#ffd34d";
+        c.beginPath();c.arc(58,96,38,0,6.29);c.fill();
+        c.globalCompositeOperation="destination-out";
+        c.beginPath();c.arc(76,84,33,0,6.29);c.fill();
+        c.globalCompositeOperation="source-over";
+        c.fillStyle="#fff7e0";c.beginPath();
+        for(var k=0;k<10;k++){var aa=k/10*6.283-1.57,rr=k%2?7:16;
+          var px=88+Math.cos(aa)*rr,py=66+Math.sin(aa)*rr;
+          if(k===0)c.moveTo(px,py);else c.lineTo(px,py);}
+        c.closePath();c.fill();
+      }
+      /* rune emas bawah */
+      c.strokeStyle="rgba(255,211,77,.9)";c.lineWidth=3;
+      for(var i=0;i<3;i++){var x=34+i*30,y=176;
+        c.beginPath();c.moveTo(x,y);c.lineTo(x+10,y+16);c.lineTo(x,y+32);
+        c.moveTo(x+10,y+16);c.lineTo(x+20,y+6);c.stroke();}
+      /* rumbai segitiga */
+      c.fillStyle=enemy?"#7f1d1d":"#4c1d95";
+      for(var j=0;j<4;j++){c.beginPath();
+        c.moveTo(j*32,h-24);c.lineTo(j*32+32,h-24);c.lineTo(j*32+16,h);c.closePath();c.fill();
+        c.strokeStyle="#ffb800";c.lineWidth=2;c.stroke();}
+    })();
+    return cv;
+  }
+  CANV.banner=bannerCanvas(false);
+  CANV.bannerEnemy=bannerCanvas(true);
+  CANV.moon=makeCanvas(128,function(c,s){
+    c.clearRect(0,0,s,s);
+    var g=c.createRadialGradient(54,54,6,64,64,62);
+    g.addColorStop(0,"rgba(255,252,230,1)");g.addColorStop(0.75,"rgba(233,213,255,.95)");
+    g.addColorStop(1,"rgba(196,181,253,0)");
+    c.fillStyle=g;c.beginPath();c.arc(64,64,62,0,6.29);c.fill();
+    c.fillStyle="rgba(167,139,250,.35)";
+    [[44,48,10],[78,74,13],[58,88,7],[86,42,6]].forEach(function(m){
+      c.beginPath();c.arc(m[0],m[1],m[2],0,6.29);c.fill();});
+  });
+  CANV.fog=makeCanvas(256,function(c,s){
+    c.clearRect(0,0,s,s);
+    for(var i=0;i<26;i++){
+      var x=r()*s,y=s*0.3+r()*s*0.45,rad=26+r()*58;
+      var g=c.createRadialGradient(x,y,2,x,y,rad);
+      g.addColorStop(0,"rgba(221,214,254,.30)");g.addColorStop(1,"rgba(221,214,254,0)");
+      c.fillStyle=g;c.beginPath();c.arc(x,y,rad,0,6.29);c.fill();
+    }
+  });
+  CANV.glow=makeCanvas(128,function(c,s){
+    var g=c.createRadialGradient(64,64,2,64,64,62);
+    g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(0.4,"rgba(255,255,255,.45)");
+    g.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=g;c.fillRect(0,0,s,s);
+  });
+  CANV.portal=makeCanvas(256,function(c,s){
+    c.clearRect(0,0,s,s);
+    var g=c.createRadialGradient(128,128,4,128,128,126);
+    g.addColorStop(0,"rgba(255,240,255,.98)");g.addColorStop(0.35,"rgba(216,130,255,.88)");
+    g.addColorStop(0.72,"rgba(147,51,234,.55)");g.addColorStop(1,"rgba(88,28,135,0)");
+    c.fillStyle=g;c.beginPath();c.arc(128,128,126,0,6.29);c.fill();
+    c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=3;
+    for(var i=0;i<6;i++){c.beginPath();c.arc(128,128,20+i*19,i*0.9,i*0.9+3.9);c.stroke();}
+    c.strokeStyle="rgba(255,211,77,.8)";c.lineWidth=2;
+    for(var j=0;j<12;j++){var a=j/12*6.283;
+      c.beginPath();c.moveTo(128+Math.cos(a)*104,128+Math.sin(a)*104);
+      c.lineTo(128+Math.cos(a+0.2)*118,128+Math.sin(a+0.2)*118);c.stroke();}
+  });
+  return CANV;
+}
+function texFor(rec,name,rep){
+  if(rec.tex[name])return rec.tex[name];
+  var cv=buildCanvases()[name];
+  var tx=new THREE.CanvasTexture(cv);
+  tx.wrapS=tx.wrapT=THREE.RepeatWrapping;
+  if(rep)tx.repeat.set(rep,rep);
+  if(THREE.sRGBEncoding)tx.encoding=THREE.sRGBEncoding;
+  tx.anisotropy=quality===2?8:quality===1?4:2;
+  rec.tex[name]=tx;return tx;
+}
+/* ---------- geometri bersama + merge/instancing ---------- */
+function geo(key,maker){if(!GEO[key])GEO[key]=maker();return GEO[key]}
+function boxGeo(w,h,d){return geo("b"+w+","+h+","+d,function(){return new THREE.BoxGeometry(w,h,d)})}
+function part(list,g,x,y,z,rx,ry,rz,sx,sy,sz){
+  list.push({g:g,x:x||0,y:y||0,z:z||0,rx:rx||0,ry:ry||0,rz:rz||0,
+    sx:sx==null?1:sx,sy:sy==null?1:sy,sz:sz==null?1:sz});
+}
+function pBox(list,w,h,d,x,y,z,ry,rz,rx){part(list,boxGeo(w,h,d),x,y,z,rx||0,ry||0,rz||0)}
+function pCone(list,r,h,x,y,z,seg,ry,rz,sx,sz){
+  seg=seg||8;
+  part(list,geo("k"+r+","+h+","+seg,function(){return new THREE.ConeGeometry(r,h,seg)}),
+    x,y,z,0,ry||0,rz||0,sx||1,1,sz||1);
+}
+function pCyl(list,rt,rb,h,x,y,z,seg,rz,rx){
+  seg=seg||10;
+  part(list,geo("c"+rt+","+rb+","+h+","+seg,function(){return new THREE.CylinderGeometry(rt,rb,h,seg)}),
+    x,y,z,rx||0,0,rz||0);
+}
+function pSph(list,r,x,y,z,sx,sy,sz){
+  part(list,geo("s"+r,function(){return new THREE.SphereGeometry(r,10,8)}),
+    x,y,z,0,0,0,sx||1,sy||1,sz||1);
+}
+function mergedMesh(list,material,cast,recv){
+  if(!list.length)return null;
+  var pos=[],nor=[],uv=[];
+  var m=new THREE.Matrix4(),nm=new THREE.Matrix3();
+  var q=new THREE.Quaternion(),e=new THREE.Euler();
+  var v=new THREE.Vector3(),nv=new THREE.Vector3(),sc=new THREE.Vector3(),tp=new THREE.Vector3();
+  for(var i=0;i<list.length;i++){
+    var p=list[i],g=p.g;
+    e.set(p.rx,p.ry,p.rz);q.setFromEuler(e);
+    tp.set(p.x,p.y,p.z);sc.set(p.sx,p.sy,p.sz);
+    m.compose(tp,q,sc);nm.getNormalMatrix(m);
+    var pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
+    var idx=g.index?g.index.array:null,count=idx?idx.length:pa.count;
+    for(var j=0;j<count;j++){
+      var vi=idx?idx[j]:j;
+      v.fromBufferAttribute(pa,vi).applyMatrix4(m);pos.push(v.x,v.y,v.z);
+      if(na){nv.fromBufferAttribute(na,vi).applyMatrix3(nm).normalize();nor.push(nv.x,nv.y,nv.z);}
+      else nor.push(0,1,0);
+      if(ua)uv.push(ua.getX(vi),ua.getY(vi));else uv.push(0,0);
+    }
+  }
+  var out=new THREE.BufferGeometry();
+  out.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  out.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
+  out.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  out.computeBoundingSphere();
+  var mesh=new THREE.Mesh(out,material);
+  mesh.castShadow=!!cast;mesh.receiveShadow=recv!==false;
+  return mesh;
+}
+function instancedMesh(g,material,items,cast){
+  if(!items.length||!THREE.InstancedMesh)return null;
+  var im=new THREE.InstancedMesh(g,material,items.length);
+  var d=new THREE.Object3D();
+  for(var i=0;i<items.length;i++){
+    var p=items[i];
+    d.position.set(p.x,p.y,p.z);d.rotation.set(p.rx||0,p.ry||0,p.rz||0);
+    d.scale.set(p.sx==null?1:p.sx,p.sy==null?1:p.sy,p.sz==null?1:p.sz);
+    d.updateMatrix();im.setMatrixAt(i,d.matrix);
+  }
+  if(im.instanceMatrix)im.instanceMatrix.needsUpdate=true;
+  im.castShadow=!!cast;im.receiveShadow=true;
+  return im;
+}
+function stdMat(rec,color,texName,opts){
+  opts=opts||{};
+  var m=new THREE.MeshStandardMaterial({
+    color:color,roughness:opts.rough==null?0.88:opts.rough,
+    metalness:opts.metal||0,
+    map:texName?texFor(rec,texName,opts.rep||1):null,
+    emissive:opts.emissive||0x000000,emissiveIntensity:opts.emissiveI||0,
+    transparent:!!opts.transparent,opacity:opts.opacity==null?1:opts.opacity,
+    side:opts.double?THREE.DoubleSide:THREE.FrontSide,
+    depthWrite:opts.depthWrite!==false,fog:opts.fog!==false
+  });
+  if(texName){m.bumpMap=m.map;m.bumpScale=0.02;}
+  return m;
+}
+/* ---------- konfigurasi per mode ---------- */
+var CFG={
+  village:{half:8.7,far:30,scale:1,portal:[11.5,-11.5],portalDisc:true,enemy:false,
+    moon:[-17,15,-32],dragonR:24,dragonH:13,cloudY:11},
+  tactical:{half:8.7,far:30,scale:1,portal:[11.5,-11.5],portalDisc:true,enemy:false,
+    moon:[-17,15,-32],dragonR:24,dragonH:13,cloudY:11},
+  battle:{half:8.7,far:38,scale:1.08,portal:[13.5,-7],portalDisc:true,enemy:true,
+    moon:[-20,17,-36],dragonR:28,dragonH:15,cloudY:12.5},
+  horde:{half:8.7,far:38,scale:1.08,portal:[-13.5,-7],portalDisc:true,enemy:false,
+    moon:[-20,17,-36],dragonR:28,dragonH:15,cloudY:12.5},
+  jelajah:{half:19,far:62,scale:1.7,portal:[0,16.2],portalDisc:false,enemy:false,
+    moon:[-36,31,-62],dragonR:34,dragonH:19,cloudY:24}
+};
+function buildDecor(rec){
+  var cfg=rec.cfg,kind=rec.kind,enemy=cfg.enemy;
+  var r=rng(kind==="jelajah"?777:kind==="battle"?31337:kind==="horde"?4242:1208);
+  var root=new THREE.Group();root.name="dkPosterDecor";
+  var ultraG=new THREE.Group();root.add(ultraG);
+  rec.root=root;rec.ultraG=ultraG;
+  var S=cfg.scale,H=cfg.half;
+  var M={
+    stone:stdMat(rec,enemy?0x8d8578:0xa79c8c,"stone",{rough:0.92}),
+    stoneDark:stdMat(rec,enemy?0x4a4238:0x5d5470,"stone",{rough:0.95}),
+    wood:stdMat(rec,0x8a5a33,"wood",{rough:0.9}),
+    gold:stdMat(rec,0xffb800,null,{rough:0.3,metal:0.68,emissive:0x92600a,emissiveI:0.32}),
+    purple:stdMat(rec,enemy?0x450a0a:0x4c1d95,"roof",{rough:0.82,emissive:enemy?0x450a0a:0x2e1065,emissiveI:0.35}),
+    roof:stdMat(rec,enemy?0x7f1d1d:0x5b21b6,"roof",{rough:0.88}),
+    cliff:stdMat(rec,enemy?0x57504a:0x665e7d,"stone",{rough:0.97,rep:2}),
+    silhouette:stdMat(rec,enemy?0x2a1430:0x33235e,null,{rough:1,fog:true}),
+    treeDark:stdMat(rec,enemy?0x1e2b1a:0x24402e,"grass",{rough:1}),
+    crystal:stdMat(rec,0xa855f7,null,{rough:0.18,metal:0.15,emissive:0x9333ea,emissiveI:1.35}),
+    flame:stdMat(rec,0xd8b4fe,null,{rough:0.3,emissive:0xa855f7,emissiveI:1.9}),
+    flameGold:stdMat(rec,0xfde68a,null,{rough:0.3,emissive:0xf59e0b,emissiveI:1.7})
+  };
+  rec.mats=M;
+  var stoneP=[],darkP=[],woodP=[],goldP=[],roofP=[],purpleP=[],bannerP=[],bannerEP=[];
+  var torchPos=[],crystalItems=[],slabItems=[];
+  /* ===== dinding batu + crenellation + menara sudut (belakang & sisi) ===== */
+  var wallZ=-H-1.15*S,wallH=1.55*S;
+  function wallRun(x0,z0,x1,z1,gapHalf){
+    var len=Math.hypot(x1-x0,z1-z0),steps=Math.max(2,Math.round(len/(1.35*S)));
+    var ang=Math.atan2(x1-x0,z1-z0);
+    for(var i=0;i<=steps;i++){
+      var t=i/steps,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+      if(gapHalf&&Math.abs(x)<gapHalf&&Math.abs(z-wallZ)<0.01)continue;
+      pBox(stoneP,1.42*S,wallH,0.55*S,x,wallH/2,z,ang+Math.PI/2);
+      if(i%2===0)pBox(darkP,0.5*S,0.42*S,0.62*S,x,wallH+0.2*S,z,ang+Math.PI/2);
+      if(i%4===0){
+        pBox(stoneP,0.85*S,wallH+0.85*S,0.85*S,x,(wallH+0.85*S)/2,z,ang);
+        pCone(roofP,0.78*S,0.85*S,x,wallH+1.28*S,z,4,Math.PI/4);
+        pCone(goldP,0.13*S,0.4*S,x,wallH+1.9*S,z,4,Math.PI/4);
+      }
+    }
+  }
+  wallRun(-H-0.6,wallZ,H+0.6,wallZ,2.1*S);
+  wallRun(-H-1.15*S,wallZ,-H-1.15*S,-H*0.1,0);
+  wallRun(H+1.15*S,wallZ,H+1.15*S,-H*0.1,0);
+  /* ===== gerbang batu berukir emas + atap bertingkat + banner ===== */
+  (function gate(){
+    var gz=wallZ,gx=0;
+    [-1,1].forEach(function(side){
+      var px=gx+side*2.05*S;
+      pBox(darkP,1.05*S,0.6*S,1.15*S,px,0.3*S,gz);
+      pBox(stoneP,0.82*S,2.9*S,0.92*S,px,1.95*S,gz);
+      pBox(goldP,0.16*S,2.2*S,0.1*S,px,1.95*S,gz+0.5*S);
+      pBox(darkP,1.1*S,0.42*S,1.18*S,px,3.6*S,gz);
+      pCone(roofP,0.95*S,0.8*S,px,4.2*S,gz,4,Math.PI/4);
+      pCone(roofP,0.62*S,0.62*S,px,4.82*S,gz,4,Math.PI/4);
+      pCone(goldP,0.16*S,0.5*S,px,5.36*S,gz,4,Math.PI/4);
+      crystalItems.push({x:px,y:3.62*S,z:gz+0.62*S,rx:0,ry:0,rz:0,sx:0.32*S,sy:0.55*S,sz:0.32*S});
+      torchPos.push([px-side*0.75*S,gz+0.85*S]);
+      /* banner bulan sabit / musuh di pilar */
+      part(enemy?bannerEP:bannerP,
+        geo("bannerPlane",function(){return new THREE.PlaneGeometry(0.95,1.9)}),
+        px,2.35*S,gz+0.56*S,0,0,0,S,S,1);
+    });
+    pBox(stoneP,5.1*S,0.62*S,0.95*S,gx,3.72*S,gz);
+    pBox(goldP,5.25*S,0.16*S,1.02*S,gx,3.36*S,gz);
+    pCone(roofP,2.5*S,1.05*S,gx,4.55*S,gz,4,Math.PI/4,0,1.35,0.62);
+    pCone(roofP,1.55*S,0.8*S,gx,5.32*S,gz,4,Math.PI/4,0,1.35,0.62);
+    pCone(goldP,0.3*S,0.85*S,gx,6.05*S,gz,4,Math.PI/4);
+    crystalItems.push({x:gx,y:4.15*S,z:gz+0.58*S,rx:0,ry:0,rz:0,sx:0.5*S,sy:0.85*S,sz:0.5*S});
+    /* banner tengah sengaja tidak ada: bukaan gerbang harus bebas pandang */
+  })();
+  /* banner tambahan di dinding belakang */
+  [-0.62,-0.3,0.3,0.62].forEach(function(f){
+    part(enemy?bannerEP:bannerP,
+      geo("bannerPlane",function(){return new THREE.PlaneGeometry(0.95,1.9)}),
+      f*(H+0.6),wallH-0.55*S,wallZ+0.34*S,0,0,0,0.85*S,0.85*S,1);
+  });
+  /* ===== obor ungu + lampu emas di plaza/jalan/portal ===== */
+  var torchSpots=[];
+  if(kind==="jelajah"){
+    torchSpots=[[-2.8,-8],[2.8,-8],[-2.8,7],[2.8,7],[-8,2.6],[8,2.6],[-3.4,14.6],[3.4,14.6],[-12,-12],[12,-12]];
+  }else{
+    torchSpots=[[-3.2,-3.2],[3.2,-3.2],[-3.2,3.2],[3.2,3.2],[-7.6,0],[7.6,0],[0,-7.6]];
+  }
+  torchSpots.forEach(function(p){torchPos.push(p)});
+  var flameItems=[],glowPos=[];
+  torchPos.forEach(function(p,i){
+    var x=p[0],z=p[1],th=1.65*S;
+    pCyl(woodP,0.07*S,0.1*S,th,x,th/2,z,8);
+    pCyl(goldP,0.24*S,0.14*S,0.3*S,x,th+0.14*S,z,8);
+    pBox(darkP,0.42*S,0.18*S,0.42*S,x,0.09*S,z);
+    flameItems.push({x:x,y:th+0.62*S,z:z,ph:i*1.37,s:0.95*S});
+    glowPos.push([x,th+0.62*S,z]);
+  });
+  /* ===== plaza rune bulan sabit + lempeng jalan batu ===== */
+  var plaza=new THREE.Mesh(
+    geo("plazaPlane",function(){return new THREE.PlaneGeometry(1,1)}),
+    new THREE.MeshBasicMaterial({map:texFor(rec,"plaza"),transparent:true,
+      opacity:0.35,depthWrite:false,side:THREE.DoubleSide}));
+  var plazaR=kind==="jelajah"?6.2:3.9;
+  plaza.scale.set(plazaR,plazaR,1);
+  plaza.rotation.x=-Math.PI/2;plaza.position.set(0,0.095,0);
+  plaza.renderOrder=2;root.add(plaza);
+  var slabN=kind==="jelajah"?26:16;
+  for(var si=0;si<slabN;si++){
+    var tt=(si/(slabN-1)-0.5)*2*(H-0.6);
+    slabItems.push({x:(si%2?1.05:-1.05)*S,y:0.028,z:tt,rx:0,ry:(r()-0.5)*0.2,rz:0,sx:S,sy:1,sz:S});
+    slabItems.push({x:tt,y:0.028,z:(si%2?-1.05:1.05)*S,rx:0,ry:(r()-0.5)*0.2,rz:0,sx:S,sy:1,sz:S});
+  }
+  /* ===== tebing berlapis + skirt pulau + jembatan kayu ===== */
+  (function cliffs(){
+    var edge=H+(kind==="jelajah"?3.4:6.4);
+    for(var layer=0;layer<3;layer++){
+      var w=(edge-layer*0.55)*2,y=-0.75-layer*0.85*S,hh=0.85*S;
+      pBox(darkP,w,hh,0.9*S,0,y,-edge+layer*0.55);
+      pBox(darkP,w,hh,0.9*S,0,y,edge-layer*0.55);
+      pBox(darkP,0.9*S,hh,w,-edge+layer*0.55,y,0);
+      pBox(darkP,0.9*S,hh,w,edge-layer*0.55,y,0);
+    }
+    /* jembatan papan ke selatan (depan), rendah agar tak menutup pandangan */
+    var bz=edge+1.6*S;
+    for(var i=0;i<7;i++){
+      pBox(woodP,2.3*S,0.14*S,0.62*S,(r()-0.5)*0.14*S,-0.25-i*0.09*S,bz+i*0.68*S,(r()-0.5)*0.06);
+    }
+    [-1,1].forEach(function(side){
+      for(var j=0;j<4;j++){
+        pCyl(woodP,0.09*S,0.11*S,1.15*S,side*1.18*S,0.15-j*0.14*S,bz+j*1.35*S,7);
+      }
+      pCyl(woodP,0.045*S,0.045*S,4.6*S,side*1.18*S,0.62*S,bz+2.0*S,6,0,Math.PI/2.12);
+    });
+    torchPos.push([-1.5*S,bz-0.4]);torchPos.push([1.5*S,bz-0.4]);
+  })();
+  /* obor jembatan ditambah setelah flameItems dibuat: buat flame-nya di sini */
+  for(var bi=torchPos.length-2;bi<torchPos.length;bi++){
+    var bp=torchPos[bi],bth=1.65*S;
+    pCyl(woodP,0.07*S,0.1*S,bth,bp[0],bth/2-0.3,bp[1],8);
+    pCyl(goldP,0.24*S,0.14*S,0.3*S,bp[0],bth-0.16,bp[1],8);
+    flameItems.push({x:bp[0],y:bth+0.32*S,z:bp[1],ph:bi*1.37,s:0.95*S});
+    glowPos.push([bp[0],bth+0.32*S,bp[1]]);
+  }
+  /* ===== portal kristal raksasa (enhancement / backdrop) ===== */
+  var portalGroup=new THREE.Group();
+  portalGroup.position.set(cfg.portal[0],0,cfg.portal[1]);
+  portalGroup.rotation.y=Math.atan2(-cfg.portal[0],-cfg.portal[1]);
+  root.add(portalGroup);rec.portalGroup=portalGroup;
+  (function portal(){
+    var ps=S*(kind==="jelajah"?0.95:1.35);
+    if(cfg.portalDisc){
+      /* alas bertingkat + pilar batu + lengkung */
+      var baseP=[],baseD=[],baseG=[];
+      [2.6,2.15,1.72].forEach(function(rad,i){
+        pCyl(i%2?baseP:baseD,rad*ps,rad*1.05*ps,0.3*ps,0,(0.16+i*0.27)*ps,0,24);
+      });
+      [-1,1].forEach(function(side){
+        pBox(baseD,0.85*ps,0.6*ps,0.95*ps,side*1.72*ps,1.0*ps,0);
+        pBox(baseP,0.68*ps,2.5*ps,0.8*ps,side*1.72*ps,2.45*ps,0);
+        pBox(baseG,0.14*ps,2.1*ps,0.09*ps,side*1.72*ps,2.45*ps,0.45*ps);
+        pBox(baseD,0.95*ps,0.4*ps,1.0*ps,side*1.72*ps,3.9*ps,0);
+        pCone(baseG,0.4*ps,0.7*ps,side*1.72*ps,4.45*ps,0,4,Math.PI/4);
+      });
+      for(var ai=0;ai<9;ai++){
+        var a=Math.PI*(1-ai/8);
+        pBox(ai%2?baseD:baseP,0.6*ps,0.42*ps,0.82*ps,
+          Math.cos(a)*1.72*ps,(3.85+Math.sin(a)*1.35)*ps,0,0,a-Math.PI/2);
+      }
+      [mergedMesh(baseP.concat(baseD),M.stoneDark,false),
+       mergedMesh(baseG,M.gold,false)].forEach(function(m){if(m)portalGroup.add(m)});
+      var disc=new THREE.Mesh(
+        geo("portalDisc",function(){return new THREE.CircleGeometry(1.52,36)}),
+        new THREE.MeshBasicMaterial({map:texFor(rec,"portal"),transparent:true,
+          opacity:0.96,side:THREE.DoubleSide,depthWrite:false,
+          blending:THREE.AdditiveBlending}));
+      disc.scale.setScalar(ps);disc.position.set(0,2.35*ps,0);
+      disc.renderOrder=4;portalGroup.add(disc);rec.portalDisc=disc;
+    }
+    /* cincin rune berputar + kristal melayang (semua mode) */
+    var ringG=new THREE.Group();
+    ringG.position.set(0,(cfg.portalDisc?2.35:2.15)*ps,cfg.portalDisc?0.12*ps:0.55);
+    portalGroup.add(ringG);rec.portalRing=ringG;
+    var runeP=[];
+    part(runeP,geo("portalRing",function(){return new THREE.TorusGeometry(1.78,0.07,8,44)}),
+      0,0,0,0,0,0,ps,ps,ps);
+    for(var ri=0;ri<14;ri++){
+      var ra=ri/14*Math.PI*2;
+      pBox(runeP,0.15*ps,0.34*ps,0.08*ps,Math.cos(ra)*1.78*ps,Math.sin(ra)*1.78*ps,0.05,0,ra-Math.PI/2);
+    }
+    var runes=mergedMesh(runeP,M.crystal,false);if(runes)ringG.add(runes);
+    var bigCrystal=new THREE.Mesh(
+      geo("bigCrystal",function(){return new THREE.OctahedronGeometry(0.62)}),M.crystal);
+    bigCrystal.scale.set(ps,ps*1.9,ps);
+    bigCrystal.position.set(0,(cfg.portalDisc?6.1:5.4)*ps,0);
+    portalGroup.add(bigCrystal);rec.bigCrystal=bigCrystal;
+    rec.bigCrystalY=bigCrystal.position.y;
+    /* kristal tanah di kaki portal + gerbang (instanced, 1 draw) */
+    for(var ci=0;ci<10;ci++){
+      var ca=r()*Math.PI*2,cr=(2.1+r()*1.1)*ps;
+      var lx=Math.cos(ca)*cr,lz=Math.sin(ca)*cr*0.7;
+      var wx=cfg.portal[0]+lx*Math.cos(portalGroup.rotation.y)+lz*Math.sin(portalGroup.rotation.y);
+      var wz=cfg.portal[1]-lx*Math.sin(portalGroup.rotation.y)+lz*Math.cos(portalGroup.rotation.y);
+      var cs=(0.35+r()*0.75)*ps;
+      crystalItems.push({x:wx,y:cs*0.55,z:wz,rx:(r()-0.5)*0.5,ry:r()*3,rz:(r()-0.5)*0.5,
+        sx:cs*0.55,sy:cs,sz:cs*0.55});
+    }
+    if(kind!=="jelajah"){ /* Jelajah: portal lama sudah punya glow+light sendiri */
+      var pGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:texFor(rec,"glow"),
+        color:0xa855f7,transparent:true,opacity:0.34,depthWrite:false,
+        blending:THREE.AdditiveBlending}));
+      pGlow.scale.set(4.6*ps,4.6*ps,1);
+      pGlow.position.set(0,2.5*ps,0.3);portalGroup.add(pGlow);rec.portalGlow=pGlow;
+      var pLight=new THREE.PointLight(0xa855f7,1.25,17*S,1.7);
+      pLight.position.set(0,2.8*ps,1.2*ps);portalGroup.add(pLight);
+      rec.portalLight=pLight;
+    }
+    /* busur petir palsu (ULTRA): LineSegments buffer tetap */
+    var arcN=5,arcSeg=7;
+    var arcPos=new Float32Array(arcN*arcSeg*2*3);
+    var arcGeo=new THREE.BufferGeometry();
+    arcGeo.setAttribute("position",new THREE.BufferAttribute(arcPos,3));
+    var arcs=new THREE.LineSegments(arcGeo,new THREE.LineBasicMaterial({
+      color:0xe9d5ff,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,
+      depthWrite:false}));
+    arcs.frustumCulled=false;arcs.position.copy(ringG.position);
+    ultraG.add(arcs);rec.arcs=arcs;rec.arcPos=arcPos;rec.arcPs=ps;rec.arcT=0;
+    /* arcs mengikuti portal: pindahkan ke portalGroup tapi tetap grup ultra */
+    ultraG.remove(arcs);portalGroup.add(arcs);rec.arcsInUltra=true;
+  })();
+  /* ===== gunung/pohon/batu siluet jauh (instanced) ===== */
+  (function backdrop(){
+    var mountItems=[],treeItems=[],rockItems=[];
+    var nM=kind==="jelajah"?16:12;
+    for(var i=0;i<nM;i++){
+      var a=(i/nM)*Math.PI*2+r()*0.22;
+      if(Math.sin(a)>0.72)continue; /* sisakan depan (selatan) lebih terbuka */
+      var dist=cfg.far*(0.86+r()*0.3);
+      var mh=(7+r()*8)*S;
+      mountItems.push({x:Math.cos(a)*dist,y:mh*0.32,z:Math.sin(a)*dist,
+        rx:0,ry:r()*3,rz:0,sx:(5.5+r()*5)*S,sy:mh,sz:(5.5+r()*5)*S});
+    }
+    var nT=kind==="jelajah"?44:30;
+    for(var j=0;j<nT;j++){
+      var ta=r()*Math.PI*2;
+      if(Math.sin(ta)>0.78&&r()<0.7)continue;
+      var td=(H+4.5+r()*9)* (kind==="jelajah"?1.15:1.5);
+      var ts=(1.5+r()*1.7)*S;
+      treeItems.push({x:Math.cos(ta)*td,y:ts*0.85,z:Math.sin(ta)*td,
+        rx:0,ry:r()*3,rz:0,sx:ts*0.62,sy:ts*1.7,sz:ts*0.62});
+    }
+    var edge=H+(kind==="jelajah"?3.4:6.4);
+    for(var k2=0;k2<34;k2++){
+      var ka=r()*Math.PI*2,kr=edge+0.8+r()*2.6;
+      var ks=(0.5+r()*1.25)*S;
+      rockItems.push({x:Math.cos(ka)*kr,y:ks*0.28-0.35,z:Math.sin(ka)*kr,
+        rx:r()*3,ry:r()*3,rz:r()*3,sx:ks,sy:ks*0.78,sz:ks});
+    }
+    var mounts=instancedMesh(
+      geo("mountCone",function(){return new THREE.ConeGeometry(1,1,7)}),
+      M.silhouette,mountItems,false);
+    if(mounts)root.add(mounts);
+    var trees=instancedMesh(
+      geo("treeCone",function(){return new THREE.ConeGeometry(1,1,8)}),
+      M.treeDark,treeItems,false);
+    if(trees)root.add(trees);
+    var rocks=instancedMesh(
+      geo("rockGeo",function(){return new THREE.DodecahedronGeometry(0.55)}),
+      M.cliff,rockItems,false);
+    if(rocks)root.add(rocks);
+  })();
+  /* ===== langit: bulan sabit, bintang, awan ungu, god rays, kabut ===== */
+  (function sky(){
+    var moon=new THREE.Mesh(
+      geo("moonPlane",function(){return new THREE.PlaneGeometry(1,1)}),
+      new THREE.MeshBasicMaterial({map:texFor(rec,"moon"),transparent:true,
+        opacity:0.92,depthWrite:false,fog:false}));
+    var ms=kind==="jelajah"?10:7.5;
+    moon.scale.set(ms,ms,1);
+    moon.position.set(cfg.moon[0],cfg.moon[1],cfg.moon[2]);
+    moon.lookAt(0,2,0);root.add(moon);rec.moon=moon;
+    /* bintang */
+    var starN=420,sp=new Float32Array(starN*3);
+    for(var i=0;i<starN;i++){
+      var a=r()*Math.PI*2,el=0.22+r()*1.15,rad=cfg.far*2.05;
+      sp[i*3]=Math.cos(a)*Math.cos(el)*rad;
+      sp[i*3+1]=Math.sin(el)*rad*0.72+4;
+      sp[i*3+2]=Math.sin(a)*Math.cos(el)*rad;
+    }
+    var sg=new THREE.BufferGeometry();
+    sg.setAttribute("position",new THREE.BufferAttribute(sp,3));
+    var stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xe9d5ff,
+      size:kind==="jelajah"?0.55:0.4,map:texFor(rec,"glow"),transparent:true,
+      opacity:0.65,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
+    stars.frustumCulled=false;root.add(stars);rec.stars=stars;rec.starN=starN;
+    /* awan ungu gelap (merged, melayang sebagai satu grup) */
+    var cloudP=[];
+    for(var ci=0;ci<6;ci++){
+      var cx=(r()-0.5)*cfg.far*1.5,cz=-cfg.far*(0.35+r()*0.75),cy=cfg.cloudY+r()*4*S;
+      for(var cj=0;cj<4;cj++){
+        pSph(cloudP,(2.2+r()*2.2)*S,cx+cj*2.6*S-3.6*S,cy+(r()-0.5)*0.8*S,cz+(r()-0.5)*2*S,1,0.42,0.8);
+      }
+    }
+    var clouds=mergedMesh(cloudP,stdMat(rec,enemy?0x3b2340:0x4a3a75,null,
+      {rough:1,transparent:true,opacity:0.72,fog:false}),false,false);
+    if(clouds){root.add(clouds);rec.clouds=clouds;}
+    /* god rays palsu dari arah bulan (merged plane aditif) */
+    var rayP=[];
+    for(var ri2=0;ri2<4;ri2++){
+      part(rayP,geo("rayPlane",function(){return new THREE.PlaneGeometry(1,1)}),
+        cfg.moon[0]*0.42+ri2*3.2*S,cfg.moon[1]*0.52,cfg.moon[2]*0.42,
+        0.5,0.35,0.62,(2.4+ri2*0.9)*S,cfg.far*0.95,1);
+    }
+    var rays=mergedMesh(rayP,new THREE.MeshBasicMaterial({color:0xc4b5fd,
+      transparent:true,opacity:0.07,depthWrite:false,side:THREE.DoubleSide,
+      blending:THREE.AdditiveBlending,fog:false}),false,false);
+    if(rays){rays.renderOrder=3;root.add(rays);rec.rays=rays;}
+    /* kabut tanah berlapis */
+    var fogP=[];
+    for(var fi=0;fi<5;fi++){
+      var fa=fi/5*Math.PI*2+0.4,fr=H+2.2+r()*2.5;
+      part(fogP,geo("fogPlane",function(){return new THREE.PlaneGeometry(1,1)}),
+        Math.cos(fa)*fr,0.5*S,Math.sin(fa)*fr,-Math.PI/2,0,fa,13*S,7*S,1);
+    }
+    var fogMesh=mergedMesh(fogP,new THREE.MeshBasicMaterial({map:texFor(rec,"fog"),
+      transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}),false,false);
+    if(fogMesh){fogMesh.renderOrder=3;root.add(fogMesh);rec.fogMesh=fogMesh;}
+  })();
+  /* ===== naga siluet melintas (flyby) ===== */
+  (function dragon(){
+    var g=new THREE.Group();root.add(g);rec.dragon=g;
+    var bodyP=[],goldP2=[];
+    var ds=S*1.15;
+    pSph(bodyP,0.85*ds,0,0,0,0.92,0.82,1.65);
+    pCyl(bodyP,0.34*ds,0.52*ds,1.25*ds,0,0.55*ds,1.25*ds,10,0,0.62);
+    pSph(bodyP,0.5*ds,0,1.05*ds,1.85*ds,0.92,0.85,1.2);
+    pBox(bodyP,0.58*ds,0.34*ds,0.78*ds,0,0.88*ds,2.35*ds);
+    pCone(bodyP,0.4*ds,2.3*ds,0,0.08*ds,-2.0*ds,9,0,0);
+    /* ekor diarahkan ke belakang lewat rotasi di merged: cone tegak diubah manual */
+    bodyP[bodyP.length-1].rx=-Math.PI/2.15;
+    for(var i=0;i<6;i++){
+      pCone(goldP2,0.15*ds,0.5*ds,0,(0.85-i*0.11)*ds,(0.95-i*0.52)*ds,6,0,-0.3);
+    }
+    [-1,1].forEach(function(side){
+      var horn=pCone(goldP2,0.11*ds,0.62*ds,side*0.3*ds,1.5*ds,1.62*ds,7,0,side*0.35);
+      pSph(bodyP,0.34*ds,side*0.55*ds,-0.72*ds,0.75*ds,0.8,1.15,0.8);
+      pSph(bodyP,0.36*ds,side*0.58*ds,-0.72*ds,-0.8*ds,0.8,1.15,0.8);
+    });
+    pCone(goldP2,0.34*ds,0.75*ds,0,0.42*ds,-3.15*ds,4,Math.PI/4,-0.4);
+    var body=mergedMesh(bodyP,stdMat(rec,enemy?0x3b0a1e:0x3b1478,"roof",
+      {rough:0.6,emissive:enemy?0x7f1d1d:0x4c1d95,emissiveI:0.4}),false,false);
+    if(body)g.add(body);
+    var goldParts=mergedMesh(goldP2,M.gold,false,false);
+    if(goldParts)g.add(goldParts);
+    var wingMat=stdMat(rec,enemy?0x7f1d1d:0x6d28d9,null,
+      {rough:0.7,double:true,transparent:true,opacity:0.9,
+       emissive:enemy?0x450a0a:0x4c1d95,emissiveI:0.45});
+    rec.wings=[];
+    [-1,1].forEach(function(side){
+      var pivot=new THREE.Group();
+      pivot.position.set(side*0.62*ds,0.62*ds,0.3*ds);g.add(pivot);
+      var wing=new THREE.Mesh(
+        geo("dragonWing",function(){
+          var sh=new THREE.Shape();
+          sh.moveTo(0,0.38);sh.lineTo(0.95,0.66);sh.lineTo(1.95,0.92);
+          sh.lineTo(1.62,0.28);sh.lineTo(1.3,0.46);sh.lineTo(1.0,-0.08);
+          sh.lineTo(0.68,0.2);sh.lineTo(0.36,-0.3);sh.lineTo(0,-0.16);
+          sh.closePath();return new THREE.ShapeGeometry(sh);
+        }),wingMat);
+      wing.scale.set(side*ds*1.55,ds*1.55,ds);
+      wing.position.set(side*0.08*ds,0.12*ds,0.25*ds);
+      wing.rotation.x=-Math.PI/2.25;wing.rotation.z=side*0.1;
+      pivot.add(wing);rec.wings.push(pivot);
+    });
+    rec.dragonAngle=r()*Math.PI*2;
+  })();
+  /* ===== bara api / kunang ungu + asap ULTRA (Points, buffer tetap) ===== */
+  (function particles(){
+    var N=520,pos=new Float32Array(N*3),col=new Float32Array(N*3),seed=new Float32Array(N);
+    var cols=[[1,0.62,0.15],[0.85,0.45,1],[1,0.85,0.3],[0.75,0.55,1]];
+    for(var i=0;i<N;i++){
+      pos[i*3]=(r()-0.5)*(H*2+6);pos[i*3+1]=r()*5.5*S;pos[i*3+2]=(r()-0.5)*(H*2+6);
+      var c=cols[(r()*cols.length)|0];
+      col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];
+      seed[i]=0.25+r()*0.85;
+    }
+    var g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    g.setAttribute("color",new THREE.BufferAttribute(col,3));
+    var pts=new THREE.Points(g,new THREE.PointsMaterial({size:0.17*S,
+      map:texFor(rec,"glow"),transparent:true,opacity:0.9,depthWrite:false,
+      vertexColors:true,blending:THREE.AdditiveBlending}));
+    pts.frustumCulled=false;pts.renderOrder=5;root.add(pts);
+    rec.embers=pts;rec.emberPos=pos;rec.emberSeed=seed;rec.emberN=N;
+    var SN=180,spos=new Float32Array(SN*3),sseed=new Float32Array(SN);
+    for(var j=0;j<SN;j++){
+      var tp=torchPos[(r()*torchPos.length)|0]||[0,0];
+      spos[j*3]=tp[0]+(r()-0.5)*0.5;spos[j*3+1]=r()*3.4*S;spos[j*3+2]=tp[1]+(r()-0.5)*0.5;
+      sseed[j]=0.3+r()*0.6;
+    }
+    var sg2=new THREE.BufferGeometry();
+    sg2.setAttribute("position",new THREE.BufferAttribute(spos,3));
+    var smoke=new THREE.Points(sg2,new THREE.PointsMaterial({color:0xcfc4e8,
+      size:0.85*S,map:texFor(rec,"fog"),transparent:true,opacity:0.20,
+      depthWrite:false}));
+    smoke.frustumCulled=false;smoke.renderOrder=5;ultraG.add(smoke);
+    rec.smoke=smoke;rec.smokePos=spos;rec.smokeSeed=sseed;rec.smokeN=SN;
+  })();
+  /* ===== gabungkan semua part statis (draw call minim) ===== */
+  var bannerMat=new THREE.MeshStandardMaterial({map:texFor(rec,"banner"),
+    roughness:0.9,side:THREE.DoubleSide,emissive:0x2e1065,emissiveIntensity:0.35});
+  var bannerEMat=new THREE.MeshStandardMaterial({map:texFor(rec,"bannerEnemy"),
+    roughness:0.9,side:THREE.DoubleSide,emissive:0x450a0a,emissiveIntensity:0.35});
+  [[stoneP,M.stone,false],[darkP,M.stoneDark,false],[woodP,M.wood,false],
+   [goldP,M.gold,false],[roofP,M.roof,false],[purpleP,M.purple,false],
+   [bannerP,bannerMat,false],[bannerEP,bannerEMat,false]].forEach(function(pair){
+    var m=mergedMesh(pair[0],pair[1],pair[2]);if(m)root.add(m);
+  });
+  var slabs=instancedMesh(boxGeo(0.85,0.09,0.62),M.stoneDark,slabItems,false);
+  if(slabs)root.add(slabs);
+  var crystals=instancedMesh(
+    geo("crystalGeo",function(){return new THREE.OctahedronGeometry(0.62)}),
+    M.crystal,crystalItems,false);
+  if(crystals)root.add(crystals);
+  /* api obor ungu instanced (flicker per-instance, tanpa alokasi) */
+  var flames=new THREE.InstancedMesh(
+    geo("flameGeo",function(){return new THREE.ConeGeometry(0.21,0.72,8)}),
+    M.flame,flameItems.length);
+  flames.castShadow=false;flames.receiveShadow=false;
+  flames.frustumCulled=false;root.add(flames);
+  rec.flames=flames;rec.flameItems=flameItems;
+  /* glow obor: satu Points */
+  var gp=new Float32Array(glowPos.length*3);
+  glowPos.forEach(function(p,i){gp[i*3]=p[0];gp[i*3+1]=p[1];gp[i*3+2]=p[2];});
+  var gg=new THREE.BufferGeometry();
+  gg.setAttribute("position",new THREE.BufferAttribute(gp,3));
+  var glowPts=new THREE.Points(gg,new THREE.PointsMaterial({color:0xc084fc,
+    size:2.1*S,map:texFor(rec,"glow"),transparent:true,opacity:0.42,
+    depthWrite:false,blending:THREE.AdditiveBlending}));
+  glowPts.frustumCulled=false;glowPts.renderOrder=4;root.add(glowPts);
+  /* cahaya gerbang/plaza (PointLight ke-2 NORMAL) + rim bulan ULTRA */
+  var gateLight=new THREE.PointLight(enemy?0xff8c2e:0xffb800,0.85,15*S,1.8);
+  gateLight.position.set(0,3.4*S,wallZ+2.2*S);root.add(gateLight);
+  rec.gateLight=gateLight;
+  var rim=new THREE.PointLight(0x8b7fd4,0.7,cfg.far*1.6,1.4);
+  rim.position.set(cfg.moon[0]*0.55,cfg.moon[1]*0.7,cfg.moon[2]*0.55);
+  ultraG.add(rim);rec.rimLight=rim;
+  return root;
+}
+
+/* ---------- grading langit senja ungu poster (tahan setTime/buildWorld) ----------
+   Kubah langit lama (shader top/mid/bot) + fog + background diarahkan ke
+   senja ungu poster tiap tick dari cache (murah), jadi pilihan Siang di
+   setTime atau kubah baru dari buildWorld tidak mengembalikan biru siang
+   yang bertabrakan dengan bulan/bintang poster. Basis Malam memakai target
+   malam yang nyaris sama dengan aslinya (tetap utuh). Di HEMAT grading
+   dilepas dan warna asli sebelum poster dipulihkan. */
+function skyTargets(rec){
+  var night=(rec.kind==="jelajah"||rec.kind==="village"||rec.kind==="tactical")&&
+    typeof isNightVillage==="function"&&isNightVillage();
+  return night?{top:0x120a33,mid:0x33235e,bot:0x5b3a7a,fog:0x2a1e4e,bg:0x1b1038}
+              :{top:0x2a1a5e,mid:0x7455b8,bot:0xe8a06a,fog:0x4a3a75,bg:0x35235e};
+}
+function inRoot(rec,o){var n=o;while(n){if(n===rec.root)return true;n=n.parent}return false}
+function scanSky(rec){
+  rec.skyMats=[];var hidden=[];
+  if(!rec.scene||!rec.scene.traverse)return;
+  rec.scene.traverse(function(o){
+    if(rec.root&&inRoot(rec,o))return;
+    var m=o.material;
+    if(m&&m.uniforms&&m.uniforms.top&&m.uniforms.mid&&m.uniforms.bot&&
+       m.uniforms.top.value&&m.uniforms.top.value.isColor){
+      if(!rec.skyGraded||!m.userData.dkSkyOrig)m.userData.dkSkyOrig={
+        top:m.uniforms.top.value.getHex(),mid:m.uniforms.mid.value.getHex(),
+        bot:m.uniforms.bot.value.getHex()};
+      if(rec.skyMats.indexOf(m)<0)rec.skyMats.push(m);
+      return;
+    }
+    /* duplikat bulan/halo lama: sembunyikan selama poster aktif */
+    if(rec.kind==="horde"||rec.kind==="battle"){
+      if(o.isMesh&&m&&m.isMeshBasicMaterial&&m.fog===false&&o.position&&o.position.y>10&&
+         o.geometry&&o.geometry.type==="CircleGeometry")hidden.push(o);
+    }else if(rec.kind==="jelajah"){
+      if(o.isSprite&&m&&m.fog===false&&o.scale&&o.scale.x>=20)hidden.push(o);
+      else if(o.isMesh&&m&&m.isMeshBasicMaterial&&m.fog===false&&o.geometry&&
+        o.geometry.parameters&&o.geometry.parameters.radius>=2&&o.position&&
+        o.position.length()>30)hidden.push(o);
+    }
+  });
+  /* pulihkan yang tidak lagi terdeteksi (mis. dunia dibangun ulang) */
+  (rec.dedupHidden||[]).forEach(function(o){
+    if(hidden.indexOf(o)<0&&o.parent)o.visible=true;
+  });
+  rec.dedupHidden=hidden;
+}
+function gradeSky(rec){
+  if(!rec.scene)return;
+  if(rec.effectiveQ===0){restoreSky(rec);return}
+  var tg=skyTargets(rec);
+  (rec.skyMats||[]).forEach(function(m){
+    if(m.uniforms.top.value.getHex()!==tg.top)m.uniforms.top.value.setHex(tg.top);
+    if(m.uniforms.mid.value.getHex()!==tg.mid)m.uniforms.mid.value.setHex(tg.mid);
+    if(m.uniforms.bot.value.getHex()!==tg.bot)m.uniforms.bot.value.setHex(tg.bot);
+  });
+  if(rec.scene.fog&&rec.scene.fog.color){
+    if(rec.fogOrig==null)rec.fogOrig=rec.scene.fog.color.getHex();
+    if(rec.scene.fog.color.getHex()!==tg.fog)rec.scene.fog.color.setHex(tg.fog);
+  }
+  if(rec.scene.background&&rec.scene.background.isColor){
+    if(rec.bgOrig==null)rec.bgOrig=rec.scene.background.getHex();
+    if(rec.scene.background.getHex()!==tg.bg)rec.scene.background.setHex(tg.bg);
+  }
+  (rec.dedupHidden||[]).forEach(function(o){o.visible=false});
+  rec.skyGraded=true;
+}
+function restoreSky(rec){
+  if(!rec.skyGraded)return;
+  (rec.skyMats||[]).forEach(function(m){
+    var o=m.userData&&m.userData.dkSkyOrig;if(!o)return;
+    m.uniforms.top.value.setHex(o.top);m.uniforms.mid.value.setHex(o.mid);
+    m.uniforms.bot.value.setHex(o.bot);
+  });
+  if(rec.scene&&rec.scene.fog&&rec.scene.fog.color&&rec.fogOrig!=null)
+    rec.scene.fog.color.setHex(rec.fogOrig);
+  if(rec.scene&&rec.scene.background&&rec.scene.background.isColor&&rec.bgOrig!=null)
+    rec.scene.background.setHex(rec.bgOrig);
+  (rec.dedupHidden||[]).forEach(function(o){if(o.parent)o.visible=true});
+  rec.skyGraded=false;rec.fogOrig=null;rec.bgOrig=null;
+}
+/* ---------- perkaya material yang sudah ada (tekstur/bump/glow) ---------- */
+function enhanceMaterial(rec,m){
+  if(!m||!m.isMeshStandardMaterial||m.userData.dkPoster)return;
+  m.userData.dkPoster=true;
+  if(!tmpColor)tmpColor=new THREE.Color();
+  if(!tmpHSL)tmpHSL={h:0,s:0,l:0};
+  var c=m.color;if(!c)return;
+  c.getHSL(tmpHSL);
+  var h=tmpHSL.h,s=tmpHSL.s,l=tmpHSL.l,texName=null;
+  if(l>0.82&&s<0.25){texName=null;}                       /* krem/putih: biarkan */
+  else if(s<0.16){texName="stone";}                       /* abu/batu */
+  else if(h>0.09&&h<0.17&&s>0.55&&l>0.32){               /* emas */
+    m.metalness=Math.max(m.metalness||0,0.62);
+    m.roughness=Math.min(m.roughness==null?0.8:m.roughness,0.34);
+    if(m.emissive&&m.emissiveIntensity<0.16){m.emissive.setHex(0x92600a);m.emissiveIntensity=0.16;}
+  }
+  else if(h>0.68&&h<0.92){texName="roof";                 /* ungu/violet */
+    if(m.emissive&&m.emissiveIntensity<0.10){m.emissive.setHex(0x3b1478);m.emissiveIntensity=0.10;}}
+  else if(h>=0.92||h<0.045){texName="roof";               /* merah musuh/atap */
+    if(l<0.3&&m.emissive&&m.emissiveIntensity<0.08){m.emissive.setHex(0x450a0a);m.emissiveIntensity=0.08;}}
+  else if(h>0.2&&h<0.46){texName="grass";}                /* hijau */
+  else if(h>=0.045&&h<=0.2){texName=l>0.55?"dirt":"wood";}/* cokelat/tan */
+  else if(h>=0.46&&h<=0.68){texName="roof";}              /* biru */
+  if(texName&&!m.map&&rec){
+    m.map=texFor(rec,texName,1);
+    m.bumpMap=m.map;m.bumpScale=quality===2?0.03:0.018;
+    m.needsUpdate=true;
+  }else if(m.map&&!m.bumpMap){
+    m.bumpMap=m.map;m.bumpScale=quality===2?0.025:0.015;m.needsUpdate=true;
+  }
+  if(m.emissive&&m.emissiveIntensity>0.3){
+    m.emissiveIntensity=Math.min(1.9,m.emissiveIntensity*1.14); /* jendela/kristal lebih menyala */
+  }
+  if(rec){rec.enhanced.push(m);if(rec.enhanced.length>256)rec.enhanced.splice(0,rec.enhanced.length-256);}
+}
+function enhance(rec,root){
+  if(!root||!root.traverse||rec.effectiveQ===0)return; /* HEMAT: tanpa enhance */
+  root.traverse(function(o){
+    if(o.isMesh&&o.material){
+      if(Array.isArray(o.material))o.material.forEach(function(m){enhanceMaterial(rec,m)});
+      else enhanceMaterial(rec,o.material);
+    }
+  });
+}
+/* ---------- kualitas: HEMAT +0, NORMAL <=+30, ULTRA tambahan kecil ---------- */
+function baseQuality(rec){
+  return rec.kind==="jelajah"&&rec.jelajahQ!=null?rec.jelajahQ:quality;
+}
+function refreshEffective(rec){
+  rec.effectiveQ=Math.max(0,baseQuality(rec)-rec.tierDrop);
+  return rec.effectiveQ;
+}
+function ensureBuilt(rec){
+  if(rec.built||rec.effectiveQ===0)return;
+  var decor=buildDecor(rec);
+  rec.scene.add(decor);
+  var fill=new THREE.HemisphereLight(0x8b7fd4,0x3a2a14,0.20);
+  decor.add(fill); /* ikut tersembunyi di HEMAT */
+  rec.built=true;
+  enhance(rec,rec.scene);
+  scanSky(rec);
+}
+function applyToRecord(rec){
+  refreshEffective(rec);
+  var q=rec.effectiveQ;
+  if(q>0){try{ensureBuilt(rec)}catch(e){}}
+  if(rec.root)rec.root.visible=q>0;
+  if(rec.ultraG)rec.ultraG.visible=q===2;
+  if(rec.arcs)rec.arcs.visible=q===2;
+  if(rec.stars)rec.stars.geometry.setDrawRange(0,q===2?rec.starN:Math.floor(rec.starN*0.5));
+  if(rec.embers)rec.embers.geometry.setDrawRange(0,q===2?rec.emberN:Math.floor(rec.emberN*0.5));
+  if(rec.rays)rec.rays.material.opacity=q===2?0.09:0.045;
+  if(rec.fogMesh)rec.fogMesh.material.opacity=q===2?0.5:0.34;
+  /* PointLight decor: NORMAL tepat 1, ULTRA maks 3 (Jelajah: portal lama
+     sudah punya light sendiri, jadi decor cukup gate di NORMAL) */
+  if(rec.portalLight)rec.portalLight.visible=q>0;
+  if(rec.gateLight)rec.gateLight.visible=rec.kind==="jelajah"?q>0:q===2;
+  if(rec.rimLight)rec.rimLight.visible=q===2;
+  for(var name in rec.tex)rec.tex[name].anisotropy=q===2?8:q===1?4:2;
+  if(q===0){restoreSky(rec);rec.enhanced.length=0;}
+  else gradeSky(rec);
+  /* HEMAT: matikan shadow map scene non-Jelajah (Jelajah sudah sendiri) */
+  if(rec.renderer&&rec.kind!=="jelajah"){
+    var want=q>0;
+    if(rec.renderer.shadowMap.enabled!==want){
+      rec.renderer.shadowMap.enabled=want;
+      if(rec.scene)rec.scene.traverse(function(o){
+        if(o.material){if(Array.isArray(o.material))o.material.forEach(function(m){m.needsUpdate=true});
+          else o.material.needsUpdate=true;}
+      });
+    }
+  }
+}
+function setQuality(q,fromUser){
+  q=clamp(q|0,0,2);
+  quality=q;if(fromUser)userQuality=q;lastBodyQ=bodyQuality();
+  for(var kind in records){
+    var rec=records[kind];
+    if(fromUser)rec.tierDrop=0;
+    applyToRecord(rec); /* effectiveQ = max(0, base - tierDrop) */
+  }
+}
+/* ---------- attach / tick ---------- */
+function attach(kind,scene,renderer,camera){
+  if(!hasTHREE()||!scene||!CFG[kind])return null;
+  if(records[kind]&&records[kind].scene===scene){
+    records[kind].renderer=renderer||records[kind].renderer;
+    records[kind].camera=camera||records[kind].camera;
+    applyToRecord(records[kind]);
+    return records[kind];
+  }
+  var rec={kind:kind,cfg:CFG[kind],scene:scene,renderer:renderer||null,
+    camera:camera||null,tex:{},enhanced:[],tierDrop:0,effectiveQ:quality,
+    jelajahQ:null,ema:16,slowFrames:0,lastEnhance:0,arcT:0,built:false,
+    skyMats:[],dedupHidden:[],skyGraded:false,fogOrig:null,bgOrig:null,lastSkyScan:-9};
+  records[kind]=rec;
+  try{
+    /* color grading ungu/emas tanpa postprocessing/filter fullscreen */
+    if(renderer){
+      if(THREE.ACESFilmicToneMapping){renderer.toneMapping=THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure=1.16;}
+      if(THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;
+    }
+    refreshEffective(rec);
+    /* HEMAT saat attach: buildDecor/enhance ditunda (lazy) sampai kualitas naik */
+    if(rec.effectiveQ>0)ensureBuilt(rec);
+    applyToRecord(rec);
+  }catch(e){/* visual gagal tidak boleh mengganggu game */}
+  return rec;
+}
+function updateArcs(rec,t){
+  var pos=rec.arcPos,ps=rec.arcPs;
+  var idx=0;
+  for(var a=0;a<5;a++){
+    var ang=a/5*Math.PI*2+t*0.7;
+    var x0=Math.cos(ang)*1.78*ps,y0=Math.sin(ang)*1.78*ps;
+    var px=x0,py=y0;
+    for(var s2=1;s2<=7;s2++){
+      var f=s2/7;
+      var nx=x0*(1-f)+Math.sin(t*13+a*7+s2*2.4)*0.22*ps*(1-f);
+      var ny=y0*(1-f)+Math.cos(t*11+a*5+s2*1.9)*0.22*ps*(1-f);
+      pos[idx++]=px;pos[idx++]=py;pos[idx++]=0.1*ps;
+      pos[idx++]=nx;pos[idx++]=ny;pos[idx++]=0.1*ps;
+      px=nx;py=ny;
+    }
+  }
+  rec.arcs.geometry.attributes.position.needsUpdate=true;
+}
+function tick(kind,t,dt,jelajahQ){
+  var rec=records[kind];if(!rec)return;
+  dt=dt||0.016;t=t||0;
+  if(kind==="jelajah"&&jelajahQ!=null&&jelajahQ!==rec.jelajahQ){
+    rec.jelajahQ=jelajahQ;rec.tierDrop=0;
+    applyToRecord(rec); /* lazy-build di sini bila naik dari HEMAT */
+  }else if(kind!=="jelajah"){
+    var bq=bodyQuality();
+    if(lastBodyQ===null)lastBodyQ=bq;
+    else if(bq!==lastBodyQ){lastBodyQ=bq;setQuality(bq,false);}
+  }
+  /* auto-drop khusus lapisan poster bila frame berat berkelanjutan */
+  if(dt>0&&dt<0.25){
+    rec.ema=rec.ema*0.92+(dt*1000)*0.08;
+    if(rec.ema>30&&rec.effectiveQ>0){
+      if(++rec.slowFrames>90){ /* ~1,5 dtk frame berat: turun satu tingkat */
+        rec.slowFrames=0;rec.tierDrop=Math.min(2,rec.tierDrop+1);
+        applyToRecord(rec); /* effectiveQ=max(0,base-tierDrop): NORMAL->HEMAT */
+        rec.ema=22;
+      }
+    }else rec.slowFrames=0;
+  }
+  if(rec.effectiveQ===0)return; /* HEMAT: nol kerja per-frame */
+  /* langit senja poster: grade dari cache tiap tick (tahan setTime),
+     pindai ulang berkala untuk kubah/orb baru dari buildWorld */
+  if(t-rec.lastSkyScan>1.5){rec.lastSkyScan=t;try{scanSky(rec)}catch(e){}}
+  gradeSky(rec);
+  var S=rec.cfg.scale;
+  if(!dummy)dummy=new THREE.Object3D();
+  /* api obor ungu berkedip */
+  if(rec.flames){
+    var items=rec.flameItems;
+    for(var i=0;i<items.length;i++){
+      var f=items[i];
+      var fl=1+Math.sin(t*13+f.ph)*0.16;
+      dummy.position.set(f.x,f.y+Math.sin(t*17+f.ph)*0.035*S,f.z);
+      dummy.rotation.set(Math.sin(t*9+f.ph)*0.09,t*2+f.ph,Math.cos(t*11+f.ph)*0.09);
+      dummy.scale.set(f.s*fl,f.s*(1+Math.sin(t*15+f.ph*2)*0.24),f.s*fl);
+      dummy.updateMatrix();rec.flames.setMatrixAt(i,dummy.matrix);
+    }
+    rec.flames.instanceMatrix.needsUpdate=true;
+  }
+  if(rec.portalDisc)rec.portalDisc.rotation.z=t*0.55;
+  if(rec.portalRing)rec.portalRing.rotation.z=-t*0.38;
+  if(rec.bigCrystal){
+    rec.bigCrystal.position.y=rec.bigCrystalY+Math.sin(t*1.6)*0.22*S;
+    rec.bigCrystal.rotation.y=t*0.9;
+  }
+  if(rec.portalGlow)rec.portalGlow.material.opacity=0.30+Math.sin(t*3.2)*0.08;
+  if(rec.portalLight)rec.portalLight.intensity=1.18+Math.sin(t*3.2)*0.28;
+  if(rec.gateLight)rec.gateLight.intensity=0.8+Math.sin(t*12.5)*0.16+Math.sin(t*29)*0.06;
+  if(rec.clouds)rec.clouds.position.x=Math.sin(t*0.045)*2.4*S;
+  if(rec.fogMesh){rec.fogMesh.position.x=Math.sin(t*0.11)*0.9*S;
+    rec.fogMesh.position.z=Math.cos(t*0.09)*0.7*S;}
+  if(rec.moonGlow)rec.moonGlow.material.opacity=0.44+Math.sin(t*0.8)*0.07;
+  /* naga melintas melingkar jauh + kepak sayap */
+  if(rec.dragon){
+    rec.dragonAngle+=dt*0.055;
+    var da=rec.dragonAngle,dr=rec.cfg.dragonR;
+    rec.dragon.position.set(Math.cos(da)*dr,
+      rec.cfg.dragonH+Math.sin(t*0.7)*1.1*S,Math.sin(da)*dr-4*S);
+    rec.dragon.rotation.y=-da;
+    rec.dragon.rotation.z=0.16;
+    var flap=Math.sin(t*5.2)*0.5;
+    if(rec.wings[0])rec.wings[0].rotation.z=0.28+flap;
+    if(rec.wings[1])rec.wings[1].rotation.z=-0.28-flap;
+  }
+  /* bara api naik & melayang (buffer tetap) */
+  if(rec.embers){
+    var pos=rec.emberPos,seed=rec.emberSeed;
+    var lim=rec.effectiveQ===2?rec.emberN:Math.floor(rec.emberN*0.5);
+    var top=5.8*S;
+    for(var ei=0;ei<lim;ei++){
+      var ey=pos[ei*3+1]+dt*seed[ei]*0.55*S;
+      if(ey>top)ey=0.15;
+      pos[ei*3+1]=ey;
+      pos[ei*3]+=Math.sin(t*1.7+ei)*dt*0.22*S;
+    }
+    rec.embers.geometry.attributes.position.needsUpdate=true;
+  }
+  if(rec.effectiveQ===2&&rec.smoke){
+    var spos=rec.smokePos,sseed=rec.smokeSeed;
+    for(var si2=0;si2<rec.smokeN;si2++){
+      var sy=spos[si2*3+1]+dt*sseed[si2]*0.8*S;
+      if(sy>4.2*S)sy=1.9*S;
+      spos[si2*3+1]=sy;
+      spos[si2*3]+=dt*0.16*S;
+    }
+    rec.smoke.geometry.attributes.position.needsUpdate=true;
+    rec.arcT+=dt;
+    if(rec.arcs&&rec.arcT>0.12){rec.arcT=0;updateArcs(rec,t);}
+  }
+  /* perkaya material baru (bangunan/pasukan yang baru spawn) berkala */
+  if(t-rec.lastEnhance>6){
+    rec.lastEnhance=t;
+    try{enhance(rec,rec.scene);}catch(e){}
+  }
+}
+/* ---------- trim zirah/perisai/cape (memakai helper+material closure
+   pemanggil supaya ter-batch bersama mesh yang sudah ada) ---------- */
+function trimAllowed(kind){
+  if(quality===0)return false; /* HEMAT: tanpa trim baru */
+  var rec=kind&&records[kind];
+  return !(rec&&rec.effectiveQ===0);
+}
+function unitTrim(g,box,cone,enemy,type,kind){
+  try{
+    if(!g||type==="dragon"||!trimAllowed(kind))return;
+    trimCounts.unit++;trimCounts.meshes+=7;
+    var main=enemy?0x1f2937:0x4c1d95,trim=enemy?0xdc2626:0xffb800,
+        capeC=enemy?0x7f1d1d:0x581c87;
+    /* perisai bulan sabit di sisi kiri */
+    box(0.36,0.48,0.07,main,-0.4,0.8,0.2,g);
+    box(0.4,0.09,0.08,trim,-0.4,1.05,0.2,g);
+    box(0.2,0.24,0.08,trim,-0.4,0.8,0.21,g);
+    /* pelindung bahu berukir */
+    box(0.26,0.16,0.3,trim,-0.34,1.06,0,g);
+    box(0.26,0.16,0.3,trim,0.34,1.06,0,g);
+    /* cape ungu/merah gelap */
+    var cape=box(0.52,0.82,0.045,capeC,0,0.74,-0.25,g);
+    if(cape)cape.rotation.x=0.18;
+    /* jambul/crest helm */
+    cone(0.11,0.34,trim,0,1.62,-0.04,g);
+  }catch(e){}
+}
+function buildingTrim(g,box,cone,enemy,type,kind){
+  try{
+    if(!trimAllowed(kind))return;
+    if(!g||type==="trapbomb"||type==="trapspring"||type==="wall"||
+       type==="nightwall"||type==="bomb"||type==="spring"||type==="camp")return;
+    trimCounts.building++;trimCounts.meshes+=7;
+    var trim=enemy?0xdc2626:0xffb800,flag=enemy?0x450a0a:0x4c1d95;
+    /* tiang + banner kecil di sudut depan */
+    box(0.055,1.15,0.055,0x5b3a1e,0.74,1.05,0.74,g);
+    box(0.44,0.32,0.04,flag,0.5,1.46,0.74,g);
+    box(0.46,0.07,0.05,trim,0.5,1.64,0.74,g);
+    /* jendela menyala tambahan + kristal sudut */
+    box(0.2,0.28,0.06,0xfde68a,-0.42,0.84,0.8,g);
+    box(0.2,0.28,0.06,0xfde68a,0.42,0.84,0.8,g);
+    cone(0.14,0.44,enemy?0xdc2626:0xa855f7,-0.74,0.5,0.74,g);
+    /* lis emas fondasi */
+    box(1.66,0.1,1.66,trim,0,0.14,0,g);
+  }catch(e){}
+}
+function heroTrim(parts,bx,mat){
+  try{
+    if(!parts||!parts.spine||!trimAllowed("jelajah"))return;
+    trimCounts.hero++;
+    var gold=mat(0xffb800,{metal:0.68,rough:0.3,emissive:0x92600a,emissiveI:0.35});
+    var purple=mat(0x4c1d95,{rough:0.5,metal:0.25,emissive:0x2e1065,emissiveI:0.3});
+    bx(parts.spine,0.3,0.18,0.42,gold,-0.42,0.62,0,false);
+    bx(parts.spine,0.3,0.18,0.42,gold,0.42,0.62,0,false);
+    bx(parts.spine,0.44,0.5,0.07,purple,0,0.34,0.24,false);
+    bx(parts.spine,0.2,0.2,0.08,gold,0,0.38,0.28,false);
+    bx(parts.spine,0.72,0.1,0.46,gold,0,-0.1,0,false);
+    trimCounts.meshes+=5;
+    /* tekstur banner bulan sabit bersama (satu material, tanpa canvas baru) */
+    if(!heroBannerMat){
+      var tx=new THREE.CanvasTexture(buildCanvases().banner);
+      if(THREE.sRGBEncoding)tx.encoding=THREE.sRGBEncoding;
+      heroBannerMat=new THREE.MeshStandardMaterial({map:tx,roughness:0.85,
+        side:THREE.DoubleSide,emissive:0x2e1065,emissiveIntensity:0.35});
+    }
+    /* cape: lapisan banner di belakang cape lama (mengikuti pivot cape) */
+    if(parts.cape){
+      bx(parts.cape,0.62,0.58,0.02,heroBannerMat,0,-0.32,-0.02,false);
+      trimCounts.meshes+=1;
+    }
+    if(parts.cape2){
+      bx(parts.cape2,0.54,0.44,0.02,heroBannerMat,0,-0.25,-0.02,false);
+      trimCounts.meshes+=1;
+    }
+    /* perisai bulan sabit + aksen pedang menyala (hero pedang) */
+    if(parts.weaponKind==="sword"&&parts.foreL){
+      bx(parts.foreL,0.02,0.52,0.42,heroBannerMat,-0.24,-0.12,0,false);
+      trimCounts.meshes+=1;
+    }
+    if(parts.weapon&&(parts.weaponKind==="sword"||parts.weaponKind==="spear"||
+       parts.weaponKind==="staff")){
+      var glow=mat(0xfde68a,{metal:0.4,rough:0.25,emissive:0xffb800,emissiveI:1.15});
+      if(parts.weaponKind==="sword")
+        bx(parts.weapon,0.045,0.92,0.045,glow,0,0.62,0.04,false);
+      else if(parts.weaponKind==="spear")
+        bx(parts.weapon,0.05,0.4,0.05,glow,0,1.5,0.04,false);
+      else
+        bx(parts.weapon,0.07,0.34,0.07,glow,0,1.16,0.04,false);
+      trimCounts.meshes+=1;
+    }
+  }catch(e){}
+}
+function dragonTrim(dm,bx,cone,mat){
+  try{
+    if(!dm||!dm.group||!trimAllowed("jelajah"))return;
+    trimCounts.dragon++;trimCounts.meshes+=7;
+    var gold=mat(0xffb800,{metal:0.65,rough:0.32,emissive:0x92600a,emissiveI:0.3});
+    var crystal=mat(0xa855f7,{emissive:0x9333ea,emissiveI:1.2,rough:0.2});
+    for(var i=0;i<5;i++){
+      cone(dm.group,0.13,0.46,crystal,0,1.78-i*0.1,0.8-i*0.5,6,false).rotation.x=-0.35;
+    }
+    bx(dm.group,0.86,0.1,1.0,gold,0,1.68,-0.08,false);
+    bx(dm.group,0.5,0.42,0.08,gold,0,1.05,1.02,false);
+  }catch(e){}
+}
+/* ---------- info budget / draw call ---------- */
+function info(){
+  var out={quality:quality,trimApproxCumulative:trimCounts,scenes:{}};
+  for(var kind in records){
+    var rec=records[kind],draws=0,lights=0,casters=0;
+    if(rec.root)rec.root.traverse(function(o){
+      var vis=true,n=o;
+      while(n){if(n.visible===false){vis=false;break;}n=n.parent;}
+      if(!vis)return;
+      if(o.isMesh||o.isPoints||o.isSprite||o.isLineSegments)draws++;
+      if(o.isMesh&&o.castShadow)casters++;
+      if(o.isPointLight)lights++;
+    });
+    out.scenes[kind]={
+      built:!!rec.built,effectiveQ:rec.effectiveQ,tierDrop:rec.tierDrop,
+      decorDraws:draws,decorShadowCasters:casters,decorPointLights:lights,
+      emberDraw:rec.effectiveQ===0?0:(rec.effectiveQ===2?rec.emberN:Math.floor(rec.emberN/2)),
+      starDraw:rec.effectiveQ===0?0:(rec.effectiveQ===2?rec.starN:Math.floor(rec.starN/2)),
+      smokeDraw:rec.effectiveQ===2?rec.smokeN:0,
+      enhancedMaterials:rec.enhanced.length, /* dibatasi 256, dibersihkan di HEMAT */
+      skyGraded:!!rec.skyGraded,dedupHidden:(rec.dedupHidden||[]).length
+    };
+  }
+  return out;
+}
+/* ---------- sinkron kualitas dengan VFX yang sudah ada ---------- */
+function init(){
+  quality=bodyQuality();lastBodyQ=quality;
+  if(window.VFX&&typeof VFX.setQuality==="function"&&!VFX.__dkPosterHooked){
+    var prev=VFX.setQuality;
+    VFX.setQuality=function(q,auto){
+      var out=prev.call(VFX,q,auto);
+      try{setQuality(q==="ultra"?2:q==="hemat"?0:1,!auto);}catch(e){}
+      return out;
+    };
+    VFX.__dkPosterHooked=true;
+  }
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+return{attach:attach,tick:tick,setQuality:setQuality,info:info,
+  unitTrim:unitTrim,buildingTrim:buildingTrim,heroTrim:heroTrim,
+  dragonTrim:dragonTrim,
+  enhance:function(kind,root){if(records[kind])enhance(records[kind],root);}};
 })();
 </script>
 
