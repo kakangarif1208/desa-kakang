@@ -8007,6 +8007,12 @@ function toggleTacticalOrbit(btn){
 #jelMinimap{display:block;border-radius:9px}
 #jelMinimapWrap small{font-size:9.5px;font-weight:900;color:#fde68a;letter-spacing:.06em}
 #jelMinimapWrap{pointer-events:auto;cursor:pointer}
+#jelCamDock{position:absolute;left:50%;transform:translateX(-50%);top:calc(152px + env(safe-area-inset-top,0px));z-index:4;display:flex;gap:4px;pointer-events:auto}
+.jel-cambtn{width:42px;height:44px;border-radius:13px;border:2px solid rgba(255,184,0,.72);background:rgba(24,16,48,.82);color:#fff;font-size:19px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1px;box-shadow:0 5px 14px rgba(0,0,0,.32)}
+.jel-cambtn small{font-size:6.5px;letter-spacing:.04em;color:#fde68a;line-height:1}
+.jel-cambtn:active{transform:scale(.94)}
+#jelCamHint{position:absolute;left:50%;transform:translateX(-50%);top:calc(202px + env(safe-area-inset-top,0px));z-index:3;pointer-events:none;white-space:nowrap;font-size:10.5px;opacity:.94}
+@media (max-height:680px){#jelCamDock{top:calc(144px + env(safe-area-inset-top,0px))}#jelCamHint{display:none}}
 #jelZoneChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top,0px));z-index:3;pointer-events:none;white-space:nowrap}
 #jelWorldMap{z-index:8}
 #jelWorldCanvas{display:block;width:100%;height:auto;border-radius:14px;border:2px solid rgba(255,184,0,.65);background:#24402e}
@@ -8080,6 +8086,13 @@ function toggleTacticalOrbit(btn){
       </div>
     </div>
     <div id="jelMinimapWrap" class="jel-card" role="button" tabindex="0" title="Buka Peta Dunia" aria-label="Buka Peta Dunia"><canvas id="jelMinimap" width="92" height="92"></canvas><small>🗺️ PETA DUNIA</small></div>
+    <div id="jelCamDock" aria-label="Kontrol kamera jelajah">
+      <button class="jel-cambtn" id="jelCamLeft" type="button" aria-label="Putar kamera ke kiri">⟲<small>KIRI</small></button>
+      <button class="jel-cambtn" id="jelCamFront" type="button" aria-label="Lihat hero dari depan">👁️<small>DEPAN</small></button>
+      <button class="jel-cambtn" id="jelCamRight" type="button" aria-label="Putar kamera ke kanan">⟳<small>KANAN</small></button>
+      <button class="jel-cambtn" id="jelCamReset" type="button" aria-label="Reset kamera">⌂<small>RESET</small></button>
+    </div>
+    <div id="jelCamHint" class="jel-pill">🎥 Geser: putar • Cubit: zoom • 2×: reset</div>
     <div id="jelZoneChip" class="jel-pill" role="status" aria-live="polite">🏡 Desa Kakang</div>
     <div class="jel-side">
       <button class="jel-iconbtn" id="jelBtnMenu">☰<small>MENU</small></button>
@@ -8418,6 +8431,18 @@ var swayList=[],effectList=[],targetRing=null,builtSig="",heroBuiltFor="";
 var quality=1,qualityPicked=false,animId=null,lastT=0,fpsEMA=60,lowFpsSince=0,checkTimer=0,hudTimer=0;
 var frameMsEMA=16,perfStep=0,perfSlowSince=0,ambientTick=0,ambientDt=0,overlayCache=false,overlayTimer=9,frameCounter=0;
 var joyVec={x:0,y:0,mag:0},keys={},attackAnim={t:0,kind:""},invisUntil=0;
+/* Kamera orbit Jelajah: yaw 0 = kamera di selatan melihat utara.
+   Target/current dipisah supaya drag/tombol bergerak halus. */
+var CAM_DEF={yaw:0,pitch:0.52,dist:11};
+var camOrbit={yaw:0,pitch:CAM_DEF.pitch,dist:CAM_DEF.dist,
+  tYaw:0,tPitch:CAM_DEF.pitch,tDist:CAM_DEF.dist,hintShown:false};
+function camNormAngle(a){return ((a+Math.PI*3)%(Math.PI*2))-Math.PI}
+function camReset(){camOrbit.tYaw=CAM_DEF.yaw;camOrbit.tPitch=CAM_DEF.pitch;camOrbit.tDist=CAM_DEF.dist}
+function camFront(){camOrbit.tYaw=camNormAngle(heroAngle);camOrbit.tPitch=0.42;camOrbit.tDist=8.6}
+function camInputToWorld(ix,iz){
+  var cy=Math.cos(camOrbit.yaw),sy=Math.sin(camOrbit.yaw);
+  return {x:ix*cy+iz*sy,z:-ix*sy+iz*cy};
+}
 var sunLight=null,hemiLight=null;
 
 function canvasTex(w,h,draw,repeat){
@@ -10899,7 +10924,8 @@ function triggerHeroMove(kind){
     if(keys.w||keys.arrowup)iz-=1; if(keys.s||keys.arrowdown)iz+=1;
     if(keys.a||keys.arrowleft)ix-=1; if(keys.d||keys.arrowright)ix+=1;
     var m=Math.hypot(ix,iz);
-    var dx=m>0.15?ix/m:Math.sin(heroAngle),dz=m>0.15?iz/m:Math.cos(heroAngle);
+    var cw=m>0.15?camInputToWorld(ix/m,iz/m):{x:Math.sin(heroAngle),z:Math.cos(heroAngle)};
+    var dx=cw.x,dz=cw.z;
     heroMove.vx=dx*13.5;heroMove.vz=dz*13.5;
     heroAngle=Math.atan2(dx,dz);
   }
@@ -10921,6 +10947,7 @@ function triggerHeroCombo(){
   if(btn){var sm=btn.querySelector("small");if(sm)sm.textContent="COMBO "+heroCombo.stage}
   return true;
 }
+window.__jelajahCamera=function(){return {yaw:camOrbit.yaw,pitch:camOrbit.pitch,dist:camOrbit.dist,tYaw:camOrbit.tYaw,tPitch:camOrbit.tPitch,tDist:camOrbit.tDist,reset:camReset,front:camFront,inputToWorld:camInputToWorld}};
 window.__jelajahHeroMove=function(){return {kind:heroMove.kind,y:heroMove.y,combo:heroCombo.stage,
   cool:{jump:heroMove.cool.jump,spin:heroMove.cool.spin,dash:heroMove.cool.dash},
   fov:camera?camera.fov:null,trigger:triggerHeroMove}};
@@ -10968,7 +10995,8 @@ function animate(now){
   var mag=Math.hypot(ix,iz);
   var speed=0;
   if(mag>0.12){
-    var nx=ix/Math.max(mag,1),nz=iz/Math.max(mag,1);
+    var cw2=camInputToWorld(ix/Math.max(mag,1),iz/Math.max(mag,1));
+    var nx=cw2.x,nz=cw2.z;
     var run=mag>0.86;
     speed=(run?6.1:3.7)*(riding?1.55:1)*Math.min(mag,1);
     heroPos.x+=nx*speed*dt;heroPos.z+=nz*speed*dt;
@@ -11232,13 +11260,27 @@ function animate(now){
   /* kamera sinematik: smoothing frame-rate independent, lead mengikuti
      arah gerak, FOV kick halus saat dash/putar/lari (mati di reduced-motion,
      separuh di HEMAT) — framing portrait & jarak dasar tidak berubah. */
-  var camDist=riding?11.5:8.7,camH=riding?9.2:6.9;
+  /* Orbit halus: drag mengubah target, current mengejar dengan damping.
+     Jarak dasar lama dipertahankan; naga sedikit lebih jauh. */
+  var yawDiff=camNormAngle(camOrbit.tYaw-camOrbit.yaw);
+  var camK=1-Math.exp(-(quality===0?7:10)*dt);
+  camOrbit.yaw=camNormAngle(camOrbit.yaw+yawDiff*camK);
+  camOrbit.pitch+=(camOrbit.tPitch-camOrbit.pitch)*camK;
+  camOrbit.dist+=(camOrbit.tDist-camOrbit.dist)*camK;
+  var orbitDist=camOrbit.dist*(riding?1.16:1);
+  var horiz=Math.cos(camOrbit.pitch)*orbitDist;
   var leadX=clamp(heroMove.vx*0.09,-1.1,1.1),leadZ=clamp(heroMove.vz*0.09,-1.1,1.1);
-  var desired=new THREE.Vector3(heroPos.x+leadX*0.45,camH+heroMove.y*0.35,heroPos.z+camDist+leadZ*0.3);
+  var desired=new THREE.Vector3(
+    heroPos.x+Math.sin(camOrbit.yaw)*horiz+leadX*0.3,
+    1.35+Math.sin(camOrbit.pitch)*orbitDist+heroMove.y*0.35,
+    heroPos.z+Math.cos(camOrbit.yaw)*horiz+leadZ*0.3);
   if(!camPos)camPos=desired.clone();
-  camPos.lerp(desired,1-Math.exp(-4.2*dt));
+  camPos.lerp(desired,1-Math.exp(-7.5*dt));
   camera.position.copy(camPos);
-  var lookTarget=new THREE.Vector3(heroPos.x+leadX,1.35+heroY*0.42,heroPos.z-2.1+leadZ);
+  var lookTarget=new THREE.Vector3(
+    heroPos.x-Math.sin(camOrbit.yaw)*1.15+leadX,
+    1.35+heroY*0.42,
+    heroPos.z-Math.cos(camOrbit.yaw)*1.15+leadZ);
   if(!camLook)camLook=lookTarget.clone();
   camLook.lerp(lookTarget,1-Math.exp(-6.5*dt));
   camera.lookAt(camLook);
@@ -11355,6 +11397,68 @@ function updateModeButton(){
 
 /* ---------- input ---------- */
 function bindInput(){
+  /* Drag area kosong/canvas = orbit. HUD tombol, joystick, minimap, panel,
+     dan panel mancing punya pointer-events sendiri sehingga tidak ikut drag. */
+  var camWrap=$("jelCanvasWrap"),camPointers={},camDrag=null,camPinch=null,lastTap=0;
+  function camPointerList(){return Object.keys(camPointers).map(function(k){return camPointers[k]})}
+  function hideCamHint(){var h=$("jelCamHint");if(h)h.style.display="none"}
+  function camBlocked(){return overlayOpen()||!!document.querySelector("#jelajahRoot .jel-panel.open")}
+  camWrap.addEventListener("pointerdown",function(e){
+    if(!active||camBlocked())return;
+    camPointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    try{camWrap.setPointerCapture(e.pointerId)}catch(err){}
+    var pts=camPointerList();
+    if(pts.length===1)camDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0,t:performance.now()};
+    else if(pts.length===2){
+      camDrag=null;
+      camPinch={d:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),dist:camOrbit.tDist};
+    }
+    e.preventDefault();
+  });
+  camWrap.addEventListener("pointermove",function(e){
+    if(!camPointers[e.pointerId])return;
+    camPointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var pts=camPointerList();
+    if(pts.length>=2&&camPinch){
+      var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+      if(d>10&&camPinch.d>10)camOrbit.tDist=clamp(camPinch.dist*camPinch.d/d,6.5,16.5);
+      hideCamHint();e.preventDefault();return;
+    }
+    if(camDrag&&e.pointerId===camDrag.id){
+      var dx=e.clientX-camDrag.x,dy=e.clientY-camDrag.y;
+      camDrag.moved+=Math.abs(dx)+Math.abs(dy);
+      camDrag.x=e.clientX;camDrag.y=e.clientY;
+      if(camDrag.moved>3){
+        camOrbit.tYaw=camNormAngle(camOrbit.tYaw-dx*0.0085);
+        camOrbit.tPitch=clamp(camOrbit.tPitch+dy*0.005,0.28,1.05);
+        hideCamHint();
+      }
+      e.preventDefault();
+    }
+  });
+  function camEnd(e){
+    var wasDrag=camDrag&&e.pointerId===camDrag.id;
+    var quick=wasDrag&&camDrag.moved<8&&performance.now()-camDrag.t<350;
+    delete camPointers[e.pointerId];
+    if(wasDrag)camDrag=null;
+    if(camPointerList().length<2)camPinch=null;
+    if(quick&&active&&!camBlocked()){
+      var now=performance.now();
+      if(now-lastTap<340){camReset();lastTap=0;hideCamHint()}
+      else lastTap=now;
+    }
+  }
+  camWrap.addEventListener("pointerup",camEnd);
+  camWrap.addEventListener("pointercancel",camEnd);
+  camWrap.addEventListener("wheel",function(e){
+    if(!active||camBlocked())return;
+    camOrbit.tDist=clamp(camOrbit.tDist+(e.deltaY>0?0.9:-0.9),6.5,16.5);
+    hideCamHint();e.preventDefault();
+  },{passive:false});
+  $("jelCamLeft").onclick=function(){camOrbit.tYaw=camNormAngle(camOrbit.tYaw-Math.PI/4);hideCamHint()};
+  $("jelCamRight").onclick=function(){camOrbit.tYaw=camNormAngle(camOrbit.tYaw+Math.PI/4);hideCamHint()};
+  $("jelCamFront").onclick=function(){camFront();hideCamHint()};
+  $("jelCamReset").onclick=function(){camReset();hideCamHint()};
   var joy=$("jelJoy"),knob=$("jelJoyKnob"),joyId=null;
   function joyMove(e){
     var r=joy.getBoundingClientRect();
@@ -11384,7 +11488,10 @@ function bindInput(){
       keys[k]=true;e.preventDefault();
     }
     if(k==="e"&&nearTarget)openContext();
-    if(k==="m"){drawWorldMap();togglePanel("jelWorldMap")} 
+    if(k==="m"){drawWorldMap();togglePanel("jelWorldMap")}
+    if(k===",")camOrbit.tYaw=camNormAngle(camOrbit.tYaw-Math.PI/12);
+    if(k===".")camOrbit.tYaw=camNormAngle(camOrbit.tYaw+Math.PI/12);
+    if(k==="0")camReset();
     if(k==="escape")closePanels(null);
     if(!e.repeat){
       if(k===" "||k==="spacebar"){triggerHeroMove("jump");e.preventDefault()}
