@@ -16496,5 +16496,55 @@ window.__dkLightRender=function(){
 window.__dkPerfV2={overlayOpen:overlayOpen};
 })();
 </script>
+<!-- HUD Jelajah Rapi: safe-area portrait 360-430px, tanpa mengubah gameplay -->
+<style id="dkHudJelajahRapi">
+#jelajahRoot .jel-hud,#jelajahRoot .jel-hud *{box-sizing:border-box}
+#jelajahRoot .jel-hud{padding:0}
+#jelPlayer{top:calc(8px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));gap:6px;padding:6px 8px 6px 6px;width:min(196px,54vw);max-width:calc(100vw - 132px)}
+#jelAvatar{width:38px;height:38px;border-radius:10px;font-size:21px}
+#jelPlayerName{font-size:13px;max-width:112px}
+#jelPlayerSub{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:112px}
+.jel-bar{width:104px;height:8px;margin-top:2px}
+.jel-bar span{font-size:7.5px}
+#jelRes{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:3px;max-width:112px}
+.jel-pill{min-height:22px;padding:2px 7px;font-size:11px;white-space:nowrap}
+#jelQuest{top:calc(78px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));width:min(178px,50vw);padding:5px 8px}
+#jelQuest.expanded{width:min(216px,58vw)}
+#jelQuestHead{min-height:26px;font-size:11px}
+#jelMinimapWrap{top:calc(104px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));width:82px;padding:4px}
+#jelMinimap{width:72px;height:72px;margin:0 auto}
+#jelMinimapWrap small{display:block;font-size:8px;line-height:1.2}
+.jel-side{top:calc(198px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:6px;width:48px}
+.jel-iconbtn{width:48px;min-height:48px;height:48px;border-radius:13px;font-size:18px;padding:2px}
+.jel-iconbtn small{font-size:7px;line-height:1.05;text-align:center}
+#jelJoy{left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:104px;height:104px}
+#jelJoyKnob{width:46px;height:46px;font-size:18px}
+#jelMoveBtns{right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(2,50px);gap:6px;width:106px}
+.jel-move{width:50px;height:50px;font-size:18px}
+.jel-move small{font-size:7px}
+#jelHotbar{left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:6px;width:226px;justify-content:center}
+.jel-skill{width:52px;height:52px;border-radius:14px;font-size:21px}
+.jel-skill small{font-size:7.5px}
+.jel-skill .cnt{top:-6px;right:-6px;min-width:20px;height:20px;font-size:10px}
+#jelActionBtn{left:50%;right:auto;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));width:112px;min-width:112px;min-height:44px;height:44px;border-radius:99px;border-width:2px;font-size:12px;padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jelActionBtn:active{transform:translateX(-50%) scale(.96)}
+body:has(#jelajahRoot.open) #dkNpcBtn{right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(198px + env(safe-area-inset-bottom,0px));width:48px;height:48px;min-height:48px;padding:0;border-radius:14px;font-size:0;color:transparent;overflow:hidden;white-space:nowrap}
+body:has(#jelajahRoot.open) #dkNpcBtn::after{content:"💬";display:grid;place-items:center;width:100%;height:100%;font-size:20px;color:#fff}
+.jel-panel{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));max-height:56dvh}
+#jelChat{width:min(292px,calc(100vw - 72px));bottom:calc(198px + env(safe-area-inset-bottom,0px))}
+@media (max-width:380px){
+ #jelPlayer{width:184px;max-width:calc(100vw - 126px)}
+ #jelQuest{width:166px}
+ #jelHotbar{width:218px;gap:5px}.jel-skill{width:50px;height:50px}
+ #jelActionBtn{width:104px;min-width:104px}
+}
+@media (max-height:680px){
+ #jelQuest{top:calc(74px + env(safe-area-inset-top,0px))}
+ #jelMinimapWrap{top:calc(98px + env(safe-area-inset-top,0px));width:76px}
+ #jelMinimap{width:66px;height:66px}
+ .jel-side{top:calc(186px + env(safe-area-inset-top,0px))}
+ body:has(#jelajahRoot.open) #dkNpcBtn{bottom:calc(192px + env(safe-area-inset-bottom,0px))}
+}
+</style>
 </body>
 </html>
