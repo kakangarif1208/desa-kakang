@@ -3046,7 +3046,7 @@ function initVillage3D(){
   var container=document.getElementById('threeContainer');
   if(!container)return;
   if(typeof THREE==='undefined'){container.innerHTML='<div style="padding:30px;text-align:center;font-weight:900">Mode 3D gagal dimuat di perangkat ini — peta 2D di bawah tetap bisa dimainkan.</div>';return}
-  function calcH(w){return Math.round(Math.max(280,Math.min(540,w*0.52,window.innerHeight*0.85)))}
+  function calcH(w){return Math.round(Math.max(300,Math.min(500,w*0.82,window.innerHeight*0.52)))}
   var W=container.clientWidth||800,H=calcH(W);
   var scene=new THREE.Scene(); scene.background=new THREE.Color(0x87CEEB); scene.fog=new THREE.Fog(0x87CEEB,28,55);
   var camera=new THREE.PerspectiveCamera(42,W/H,0.1,100);
@@ -5984,7 +5984,7 @@ function initTactical3D(){
     if(cx.roundRect)cx.roundRect(18,6,cv.width-36,44,16); else cx.rect(18,6,cv.width-36,44);
     cx.fill(); cx.fillStyle='#FDE68A'; cx.textAlign='center'; cx.fillText(text,cv.width/2,38);
     var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
-    sp.scale.set(2.2*(cv.width/256),0.48,1); sp.position.y=y; sp.renderOrder=5; return sp;
+    sp.scale.set(1.62*(cv.width/256),0.37,1); sp.position.y=y; sp.renderOrder=5; return sp;
   }
 
   /* ---------- model bangunan taktis ---------- */
@@ -6015,7 +6015,7 @@ function initTactical3D(){
     else{box(1.1,0.82,1.1,0xE7E5E4,0,0.5,0,g)}
     for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(new THREE.SphereGeometry(0.065,8,8),new THREE.MeshBasicMaterial({color:0xFFD700}));pip.position.set(-0.46+li*0.23,1.0,0.7);g.add(pip)}
     var labelY=(type==='townhall'||type==='builderhall')?3.35:(type==='tower'||type==='clocktower')?2.85:2.25;
-    var nm=(typeof SHORT!=='undefined'&&SHORT[type])?SHORT[type].toUpperCase():type.toUpperCase();
+    var nm=({builderhall:'TUKANG',moonmine:'BULAN',starwell:'BINTANG',doublecannon:'MERIAM×2',clocktower:'JAM',nightwall:'TEMBOK',firecracker:'PENANGKAL'}[type]||((typeof SHORT!=='undefined'&&SHORT[type])?SHORT[type].toUpperCase():type.toUpperCase()));
     g.add(makeLabel(nm+' Lv'+level,labelY));
     return g;
   }
@@ -9975,7 +9975,7 @@ function buildBuildings(night){
     var labelH=b.type==="townhall"||b.type==="builderhall"?5.35:
       (b.type==="tower"||b.type==="clocktower"||b.type==="firecracker")?4.55:3.15;
     var d=BDEF[b.type];
-    var label=makeLabel(d.icon+" "+d.name+" Lv"+b.level+(b.construct>0?" 🚧":""),labelH,0.86);
+    var label=makeLabel(d.icon+" "+((typeof SHORT!=="undefined"&&SHORT[b.type])||d.name)+" Lv"+b.level+(b.construct>0?" 🚧":""),labelH,0.72);
     model.add(label);
     buildingGroup.add(model);
   });
@@ -15808,6 +15808,38 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .dk-w-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.dk-w-cats::-webkit-scrollbar{display:none}.dk-w-cats button{flex:0 0 auto}
 .dk-w-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dk-w-item{min-height:132px;border:2px solid #ddd6fe;border-radius:18px;background:#fff;padding:10px 7px;color:#2e1065;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}.dk-w-item.selected{border-color:#ffb800;background:linear-gradient(160deg,#fff7ed,#ede9fe);box-shadow:0 0 0 2px #f59e0b55}.dk-w-swatch{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:30px;color:#fff;text-shadow:0 2px 8px #0008;border:2px solid #fff;box-shadow:0 5px 14px #4c1d9533}.dk-w-item small{font-size:11px;line-height:1.25}.dk-w-status{margin-top:auto;font-size:11px;padding:4px 7px;border-radius:999px;background:#ede9fe}.dk-w-item.selected .dk-w-status{background:#ffb800}
 .dk-w-note{font-size:12px;line-height:1.45;color:#5b21b6;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:10px;margin:10px 0}
+/* Compact tactical map / 3D / 2D */
+body.dk-menu-rapi .tactical-head{flex-wrap:nowrap;gap:5px;margin-top:10px}
+body.dk-menu-rapi .tactical-head>b{flex:1 1 auto;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .tactical-head .view-toggle{flex:0 0 auto;padding:3px}
+body.dk-menu-rapi .tactical-head .view-toggle button{min-height:44px;padding:6px 9px;font-size:11.5px;white-space:nowrap}
+#dkMapLegend{display:flex;gap:5px;align-items:center;margin:6px 1px 0;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#dkMapLegend::-webkit-scrollbar{display:none}
+#dkMapLegend span{flex:0 0 auto;padding:5px 8px;border:1.5px solid rgba(255,184,0,.45);border-radius:999px;background:rgba(24,16,48,.88);color:#EDE9FE;font-size:10.5px;font-weight:900;line-height:1.2}
+#dkMapInfoBtn{flex:0 0 44px;width:44px;height:44px;min-height:44px;border-radius:50%;border:2px solid rgba(255,184,0,.8);background:rgba(24,16,48,.92);color:#FDE68A;font-weight:950;cursor:pointer}
+#dkMapInfo{display:none;margin:6px 1px 0;padding:8px 10px;border:1.5px solid rgba(255,184,0,.65);border-radius:12px;background:rgba(24,16,48,.96);color:#EDE9FE;font-size:12px;font-weight:800;line-height:1.4}
+#dkMapInfo.open{display:block}
+body.dk-menu-rapi .tactical3d-wrap{margin-top:6px;border-radius:14px}
+body.dk-menu-rapi #tacticalThree{height:min(48dvh,430px);min-height:330px}
+body.dk-menu-rapi .tactical3d-wrap .scene-badge{left:8px;top:8px;padding:5px 8px;font-size:10px}
+body.dk-menu-rapi .tactical3d-wrap .scene-hint{display:none!important}
+body.dk-menu-rapi .tactical-build-banner{top:8px;max-width:calc(100% - 16px);padding:5px 6px 5px 10px;font-size:11.5px}
+body.dk-menu-rapi .tactical-build-banner button{min-height:44px;padding:6px 10px}
+body.dk-menu-rapi .tactical3d-wrap .scene-controls{left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1.5px solid rgba(255,184,0,.55);border-radius:16px;background:rgba(24,16,48,.88)}
+body.dk-menu-rapi .tactical3d-wrap .scene-controls button{min-width:0;min-height:48px;padding:3px 1px;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px}
+body.dk-menu-rapi .tactical3d-wrap .scene-controls button.gold{background:rgba(255,184,0,.24)}
+body.dk-menu-rapi .tactical3d-wrap .scene-controls button[aria-pressed="true"]{background:rgba(255,184,0,.38);outline:2px solid #FFB800}
+body.dk-menu-rapi #grid{margin-top:6px!important;padding:5px;gap:3px;border-radius:16px}
+body.dk-menu-rapi #grid .tile{border-radius:8px;padding:1px}
+body.dk-menu-rapi #grid .tile .icon{font-size:17px;line-height:1}
+body.dk-menu-rapi #grid .tile .bname{max-width:100%;margin-top:1px;padding:0 1px;font-size:8.5px;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+body.dk-menu-rapi #grid .tile .lvl{top:1px;left:1px;padding:1px 3px;font-size:8px;line-height:1.15}
+body.dk-menu-rapi #grid .tile .store-badge{top:1px;right:1px;padding:1px 3px;font-size:8px;line-height:1.15}
+body.dk-menu-rapi #grid .tile.selected{outline-width:2px;outline-offset:-2px}
+body.dk-menu-rapi .selected-panel{margin-top:8px;padding:10px;border-radius:14px}
+#dkBottomNav{grid-template-columns:repeat(6,1fr)}
+#dkBottomNav button{font-size:11px}
+body.dk-menu-rapi .tactical-head,body.dk-menu-rapi .board-wrap{scroll-margin-top:118px}
 @media(max-width:380px){.dk-w-grid{grid-template-columns:repeat(2,1fr)}.dk-w-stage{min-height:285px}.dk-w-hero{transform-origin:50% 100%}}
 body.vfx-hemat .dk-w-hero,body.ui-reduced .dk-w-hero{transition:none}body.vfx-hemat .dk-w-portal,body.vfx-hemat .dk-w-aura{box-shadow:none}
 </style>
@@ -15973,6 +16005,239 @@ window.DKWardrobe={open:open,render:renderWardrobe,ensure:ensure,sanitize:saniti
 window.openWardrobeHero=open;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){ensure();injectEntries()});
 else{ensure();injectEntries()}
+})();
+</script>
+
+<!-- MENU RAPI V2: compact village HUD (additive UI only) -->
+<style id="dkMenuRapiV2Style">
+@media(max-width:860px){
+:root{--dk-nav-h:68px}
+html{scroll-padding-bottom:calc(var(--dk-nav-h) + 40px + env(safe-area-inset-bottom,0px))}
+body.dk-menu-rapi .app{display:flex;flex-direction:column;gap:8px;padding:8px 8px calc(var(--dk-nav-h) + 42px + env(safe-area-inset-bottom,0px))}
+body.dk-menu-rapi.fase1-coach-visible .app{padding-bottom:calc(var(--dk-nav-h) + 218px + env(safe-area-inset-bottom,0px))}
+body.dk-menu-rapi .hud{order:1;top:6px}
+body.dk-menu-rapi .layout{order:2;min-width:0}
+body.dk-menu-rapi #goalCard{order:3}
+body.dk-menu-rapi .titlebar{display:none!important}
+/* Slim top bar: identity + attack/profile, then resources + cloud status. */
+body.dk-menu-rapi .hud,body.dk-menu-rapi .hud.hud-collapsed{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"left attack toggle" "res res cloud";gap:5px 6px;align-items:center;padding:7px 8px;border-radius:18px}
+body.dk-menu-rapi .hud .hud-left{grid-area:left;gap:7px;min-width:0;overflow:hidden}
+body.dk-menu-rapi .hud .avatar{width:40px;height:40px;min-width:40px;min-height:40px;flex-basis:40px;font-size:19px;border-width:2px}
+body.dk-menu-rapi .hud .hud-left b{display:block;font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .hud .hud-left>div:last-child>span{display:block;font-size:9.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .hud .hud-attack{grid-area:attack;min-height:44px;padding:7px 10px;font-size:13px;white-space:nowrap}
+body.dk-menu-rapi .hud .hud-toggle{grid-area:toggle;margin:0;min-height:44px;padding:7px 9px;font-size:12px}
+body.dk-menu-rapi .hud #btnSound,body.dk-menu-rapi .hud #btnMusic,body.dk-menu-rapi .hud #btnPlayer,body.dk-menu-rapi .hud #admHudBtn{display:none!important}
+body.dk-menu-rapi .hud .res{grid-area:res;flex-wrap:nowrap;gap:4px;min-width:0}
+body.dk-menu-rapi .hud .pill{flex:1 1 0;min-width:0;justify-content:center;gap:3px;min-height:30px;padding:3px 4px;font-size:12px;white-space:nowrap;overflow:hidden}
+body.dk-menu-rapi .hud .pill>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .hud .hud-versus-word{display:none}
+body.dk-menu-rapi .hud #cloudAutoHud{grid-area:cloud;justify-self:end;max-width:104px;min-height:30px;padding:5px 7px;font-size:10px;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .hud #cloudAutoHud.show{display:block}
+/* Village first, goal as a compact strip underneath. */
+body.dk-menu-rapi .village-switcher{padding:5px;margin:0 0 7px;border-radius:16px}
+body.dk-menu-rapi .vs-row{gap:5px;margin:0;flex-wrap:nowrap}
+body.dk-menu-rapi .vs-btn{flex:1 1 0;min-width:0;min-height:44px;padding:6px 4px;border-radius:12px;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .vs-btn small{display:none!important}
+body.dk-menu-rapi .board-wrap{padding:6px;border-radius:18px}
+body.dk-menu-rapi .board-head{flex-wrap:nowrap;gap:5px;padding:1px 1px 6px}
+body.dk-menu-rapi .board-head>b{flex:1 1 auto;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi #boardHint{display:none!important}
+body.dk-menu-rapi .board-head .view-toggle{flex:0 0 auto;padding:3px}
+body.dk-menu-rapi .board-head .view-toggle button{min-height:44px;padding:6px 8px;font-size:11px;white-space:nowrap}
+#dkVillageInfoBtn{flex:0 0 44px;width:44px;height:44px;min-height:44px;border-radius:50%;border:2px solid rgba(255,184,0,.8);background:rgba(24,16,48,.92);color:#FDE68A;font-weight:950;font-size:17px;cursor:pointer}
+#dkVillageInfo{position:relative;display:none;margin:0 1px 6px;padding:8px 10px;border:1.5px solid rgba(255,184,0,.65);border-radius:12px;background:rgba(24,16,48,.96);color:#EDE9FE;font-size:12px;font-weight:800;line-height:1.4}
+#dkVillageInfo.open{display:block}
+body.dk-menu-rapi .scene3d-wrap{border-radius:14px}
+body.dk-menu-rapi #threeContainer{height:auto;min-height:300px}body.dk-menu-rapi #threeContainer canvas{width:100%!important;height:auto!important}
+body.dk-menu-rapi .scene-badge{left:8px;top:8px;padding:5px 8px;font-size:10px;max-width:calc(100% - 16px)}
+body.dk-menu-rapi .scene-hint{display:none!important}
+/* Small icon action dock inside the village scene. */
+body.dk-menu-rapi #scene3dWrap .scene-controls{left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:4px;border:1.5px solid rgba(255,184,0,.55);border-radius:16px;background:rgba(24,16,48,.88)}
+body.dk-menu-rapi #scene3dWrap .scene-controls button{min-width:0;min-height:48px;padding:3px 1px;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+body.dk-menu-rapi #scene3dWrap .scene-controls button.gold{background:rgba(255,184,0,.24)}
+body.dk-menu-rapi .dk-dock-icon{font-size:19px;line-height:1}
+body.dk-menu-rapi .dk-dock-label{max-width:100%;font-size:8.5px;font-weight:950;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-menu-rapi .tactical-head{margin-top:10px}
+body.dk-menu-rapi .tactical3d-wrap .scene-controls{left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+body.dk-menu-rapi .tactical3d-wrap .scene-controls button{min-width:0;min-height:44px;padding:5px 2px;font-size:10.5px;line-height:1.1}
+body.dk-menu-rapi .quick{gap:6px}
+body.dk-menu-rapi .quick button{min-height:52px;padding:7px 3px;font-size:11px}
+body.dk-menu-rapi #goalCard{margin:0;padding:9px 10px;border-radius:16px}
+body.dk-menu-rapi #goalCard .goal-kicker,body.dk-menu-rapi #goalCard .goal-reward{display:none!important}
+body.dk-menu-rapi #goalCard h2{margin:0;font-size:15.5px;line-height:1.2}
+body.dk-menu-rapi #goalCard p{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.dk-menu-rapi #goalCard .goal-actions{margin-top:7px;gap:6px;flex-wrap:nowrap}
+body.dk-menu-rapi #goalCard .goal-actions .btn{flex:1 1 0;min-width:0;min-height:44px;padding:7px 6px;font-size:12px}
+body.dk-menu-rapi #goalCard .goal-actions .btn:last-child{display:none!important}
+/* Bottom nav is the only Jelajah entry on the village screen. */
+#btnModeJelajah{display:none!important}
+#dkBottomNav{bottom:calc(6px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100vw - 12px));padding:5px;border-radius:18px}
+#dkBottomNav button{min-height:52px}
+body.dk-menu-rapi .footer-note{margin-bottom:8px}
+body.vfx-hemat #scene3dWrap .scene-controls,body.ui-reduced #scene3dWrap .scene-controls{box-shadow:none}
+}
+@media(max-width:380px){
+body.dk-menu-rapi .hud .hud-attack{padding-inline:7px}
+body.dk-menu-rapi .hud .hud-toggle{padding-inline:7px}
+body.dk-menu-rapi .board-head .view-toggle button{padding-inline:6px}
+body.dk-menu-rapi .dk-dock-label{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){#dkVillageInfoBtn{transition:none!important}}
+</style>
+<script id="dkMenuRapiV2Script">
+(function(){
+"use strict";
+if(window.__dkMenuRapiV2)return;window.__dkMenuRapiV2=true;
+function init(){
+ document.body.classList.add("dk-menu-rapi","dk-hud-v2");
+ var head=document.querySelector(".board-head"),hint=document.getElementById("boardHint");
+ if(head&&!document.getElementById("dkVillageInfoBtn")){
+  var info=document.createElement("div");info.id="dkVillageInfo";info.setAttribute("role","note");
+  info.textContent=(hint?hint.textContent+" • ":"")+"Geser desa untuk putar kamera, cubit/scroll untuk zoom, ketuk bangunan untuk info.";
+  head.parentNode.insertBefore(info,head.nextSibling);
+  var btn=document.createElement("button");btn.id="dkVillageInfoBtn";btn.type="button";btn.textContent="i";
+  btn.title="Info kontrol desa";btn.setAttribute("aria-label","Info kontrol desa");btn.setAttribute("aria-expanded","false");
+  btn.addEventListener("click",function(){var open=info.classList.toggle("open");btn.setAttribute("aria-expanded",open?"true":"false")});
+  head.appendChild(btn);
+ }
+ var badge=document.querySelector("#scene3dWrap .scene-badge");
+ if(badge&&!badge.dataset.dkCompact){badge.dataset.dkCompact="1";badge.title=badge.textContent.trim();badge.innerHTML="<i></i> LIVE 3D"}
+ var labels=["Tebas","Lompat","Putar","Lari","Salto","Petir","Kamera"];
+ document.querySelectorAll("#scene3dWrap .scene-controls button").forEach(function(b,i){
+  if(b.dataset.dkDock)return;b.dataset.dkDock="1";
+  var full=b.textContent.trim(),icon=full.split(/\s+/)[0]||"⭐";
+  b.title=full;b.setAttribute("aria-label",full);
+  b.innerHTML='<span class="dk-dock-icon" aria-hidden="true">'+icon+'</span><span class="dk-dock-label">'+(labels[i]||full)+'</span>';
+ });
+ /* Compact map toggles, legend/info, camera dock. */
+ function shortToggle(id,text,label){var b=document.getElementById(id);if(!b||b.dataset.dkShort)return;b.dataset.dkShort="1";b.title=label;b.setAttribute("aria-label",label);b.textContent=text}
+ shortToggle("btnView3D","🌍 3D","Mode 3D desa");shortToggle("btnView2D","🗺️ 2D","Peta 2D desa");
+ shortToggle("btnTactical3D","🧊 3D","Peta taktis 3D");shortToggle("btnTactical2D","🗺️ 2D","Grid taktis 2D");
+ var tacHead=document.querySelector(".tactical-head");
+ if(tacHead){
+  var tacTitle=tacHead.querySelector("b");
+  if(tacTitle&&!tacTitle.dataset.dkShort){tacTitle.dataset.dkShort="1";tacTitle.title=tacTitle.textContent.trim();tacTitle.textContent="🗺️ PETA TAKTIS"}
+  if(!document.getElementById("dkMapLegend")){
+   var legend=document.createElement("div");legend.id="dkMapLegend";legend.setAttribute("aria-label","Legenda peta taktis");
+   legend.innerHTML="<span>🟡 Terpilih</span><span>🟢 Bisa bangun</span><span>🔴 Terisi</span><span>👆 Ketuk petak</span>";
+   var mapInfo=document.createElement("div");mapInfo.id="dkMapInfo";mapInfo.setAttribute("role","note");
+   mapInfo.textContent="Ketuk petak untuk pilih, bangun, atau upgrade. Geser menyamping untuk putar kamera; geser atas/bawah untuk scroll halaman. Tombol Putar mengaktifkan orbit bebas.";
+   var mapBtn=document.createElement("button");mapBtn.id="dkMapInfoBtn";mapBtn.type="button";mapBtn.textContent="i";
+   mapBtn.title="Info peta taktis";mapBtn.setAttribute("aria-label","Info peta taktis");mapBtn.setAttribute("aria-expanded","false");
+   mapBtn.addEventListener("click",function(){var open=mapInfo.classList.toggle("open");mapBtn.setAttribute("aria-expanded",open?"true":"false")});
+   legend.appendChild(mapBtn);
+   tacHead.parentNode.insertBefore(legend,tacHead.nextSibling);
+   legend.parentNode.insertBefore(mapInfo,legend.nextSibling);
+  }
+ }
+ var tacBadge=document.querySelector("#tacticalWrap .scene-badge");
+ if(tacBadge&&!tacBadge.dataset.dkCompact){tacBadge.dataset.dkCompact="1";tacBadge.title=tacBadge.textContent.trim();tacBadge.innerHTML="<i></i> TAKTIS 3D • 9×9"}
+ function dockButton(b,label){
+  var full=(b.title||b.textContent).trim(),icon=full.split(/\s+/)[0]||"⭐";
+  b.title=full;b.setAttribute("aria-label",full);
+  b.innerHTML='<span class="dk-dock-icon" aria-hidden="true">'+icon+'</span><span class="dk-dock-label">'+label+'</span>';
+ }
+ var tacLabels=["Iso","Atas","Kamera","Putar"];
+ document.querySelectorAll("#tacticalWrap .scene-controls button").forEach(function(b,i){
+  if(b.dataset.dkDock)return;b.dataset.dkDock="1";dockButton(b,tacLabels[i]||"Kamera");
+ });
+ if(typeof window.toggleTacticalOrbit==="function"&&!window.__dkOrbitWrapped){
+  var oldOrbit=window.toggleTacticalOrbit;window.__dkOrbitWrapped=true;
+  window.toggleTacticalOrbit=function(btn){
+   var r=oldOrbit.apply(this,arguments);
+   if(btn){var on=btn.getAttribute("aria-pressed")==="true";btn.title="Putar Kamera: "+(on?"ON":"OFF");btn.setAttribute("aria-label",btn.title);btn.innerHTML='<span class="dk-dock-icon" aria-hidden="true">🔄</span><span class="dk-dock-label">Putar '+(on?"ON":"OFF")+'</span>'}
+   return r;
+  };
+ }
+ /* One clear Peta entry in bottom nav: jumps to tactical map. */
+ var nav=document.getElementById("dkBottomNav");
+ if(nav&&!nav.querySelector('[data-dk-tab="peta"]')){
+  var petaBtn=document.createElement("button");petaBtn.type="button";petaBtn.dataset.dkTab="peta";
+  petaBtn.innerHTML="<span>🗺️</span>Peta";petaBtn.title="Buka peta taktis";petaBtn.setAttribute("aria-label","Buka peta taktis");
+  var desaBtn=nav.querySelector('[data-dk-tab="desa"]');
+  if(desaBtn&&desaBtn.nextSibling)nav.insertBefore(petaBtn,desaBtn.nextSibling);else nav.appendChild(petaBtn);
+  petaBtn.addEventListener("click",function(){
+   var sheet=document.getElementById("dkMenuSheet");if(sheet)sheet.classList.remove("open");
+   nav.querySelectorAll("[data-dk-tab]").forEach(function(b){var on=b===petaBtn;b.classList.toggle("active",on);b.setAttribute("aria-current",on?"page":"false")});
+   var target=document.querySelector(".tactical-head");
+   if(target)target.scrollIntoView({behavior:document.body.classList.contains("vfx-hemat")?"auto":"smooth",block:"start"});
+  });
+ }
+ var floating=document.getElementById("btnModeJelajah");
+ if(floating){floating.classList.remove("show");floating.setAttribute("aria-hidden","true");floating.tabIndex=-1}
+ window.DKMenuRapiV2={version:2};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
+<!-- NPC DIALOG LOKAL: warga bisa ditanya, bukan AI online -->
+<style id="dkNpcDialogStyle">
+#dkNpcBtn{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:59;display:none;min-height:52px;border-radius:16px;border:2px solid #ffb800;background:linear-gradient(160deg,#2b1a54,#4c1d95);color:#fff;font:900 13px "Nunito",system-ui,sans-serif;padding:9px 12px;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer}
+body.dk-npc-ready #dkNpcBtn{display:block}
+body:has(#authOverlay.open) #dkNpcBtn,body:has(#battleOverlay.open) #dkNpcBtn,body:has(#hordeOverlay.open) #dkNpcBtn{display:none!important}
+#dkNpcPanel{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:80;width:min(460px,calc(100vw - 20px));max-height:min(72dvh,620px);overflow:auto;display:none;padding:16px;border-radius:22px;border:2px solid #ffb800;background:linear-gradient(165deg,rgba(43,20,84,.98),rgba(24,16,48,.98));color:#fff;font-family:"Nunito",system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+#dkNpcPanel.open{display:block;transform:translate(-50%,0)}
+#dkNpcPanel h3{margin:0 44px 2px 0;font-size:20px}
+#dkNpcRole{color:#fde68a;font-weight:900;font-size:12px}
+#dkNpcText{margin:12px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.1);line-height:1.45;font-weight:750}
+.dk-npc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dk-npc-grid button,#dkNpcClose{min-height:48px;border-radius:14px;border:2px solid rgba(255,184,0,.7);background:rgba(255,255,255,.12);color:#fff;font:900 13px "Nunito",system-ui,sans-serif;cursor:pointer;padding:8px}
+.dk-npc-grid button.active{background:linear-gradient(160deg,#7c3aed,#4c1d95)}
+#dkNpcClose{position:absolute;top:10px;right:10px;width:44px;min-height:44px;padding:0}
+#dkNpcNote{margin:10px 0 0;color:#ddd6fe;font-size:11px;font-weight:800}
+body.vfx-hemat #dkNpcPanel,body.vfx-hemat #dkNpcBtn{box-shadow:none}
+@media(max-width:380px){.dk-npc-grid{grid-template-columns:1fr}}
+</style>
+<button id="dkNpcBtn" type="button" aria-label="Ngobrol dengan warga desa">💬 Warga</button>
+<section id="dkNpcPanel" role="dialog" aria-modal="false" aria-labelledby="dkNpcName">
+<button id="dkNpcClose" type="button" aria-label="Tutup dialog warga">✕</button>
+<h3 id="dkNpcName">Warga Desa</h3><div id="dkNpcRole"></div>
+<div id="dkNpcText" aria-live="polite"></div>
+<div class="dk-npc-grid" id="dkNpcPeople" aria-label="Pilih warga"></div>
+<p style="font-weight:950;margin:14px 0 8px">Tanya tentang:</p>
+<div class="dk-npc-grid" id="dkNpcTopics">
+<button type="button" data-topic="desa">🏡 Desa</button>
+<button type="button" data-topic="quest">🎯 Quest</button>
+<button type="button" data-topic="perang">⚔️ Tips Perang</button>
+<button type="button" data-topic="portal">🔮 Portal</button>
+</div>
+<p id="dkNpcNote">Dialog warga lokal di perangkat ini — bukan AI online dan tidak mengirim chat ke server.</p>
+</section>
+<script id="dkNpcDialogScript">
+(function(){"use strict";if(window.__dkNpcDialog)return;window.__dkNpcDialog=true;
+var NPCS=[
+{name:"Bu Sari",role:"Penjaga dapur & elixir",greet:"Halo, Ketua! Dapur desa aman. Mau tanya apa hari ini?",desa:"Panen emas dan elixir rutin ya, Ketua. Kalau gudang penuh, upgrade penyimpanan sebelum menyerang.",quest:"Cek Tujuan Berikutnya di panel quest. Hadiah kecil yang rutin lebih bagus daripada menunggu lama.",perang:"Bawa spell Heal untuk pasukan yang berkumpul, dan jangan kerahkan semua dari satu sisi.",portal:"Portal kristal itu jantung desa kita. Dekati portal di Mode Jelajah untuk membuka pilihan petualangan."},
+{name:"Pak Tani",role:"Petani & penambang",greet:"Pagi, Ketua! Ladang dan tambang siap kerja.",desa:"Bangunan penghasil sumber daya sebaiknya di-upgrade bergantian supaya ekonomi tidak pincang.",quest:"Kalau quest terasa berat, latih pasukan dulu dan selesaikan Kampanye Goblin tingkat awal.",perang:"Hancurkan pertahanan yang menembak area dulu, baru kirim pasukan utama.",portal:"Cahaya portal makin terang saat desa berkembang. Itu tanda kita siap tantangan lebih besar."},
+{name:"Nara",role:"Penjaga portal kristal",greet:"Ketua datang. Kristal portal berdenyut tenang hari ini.",desa:"Tembok dan jebakan membuat desa lebih sulit ditembus. Susun pertahanan mengelilingi Balai Desa.",quest:"Quest harian dan mingguan memberi Battle Pass XP. Klaim yang sudah selesai sebelum reset.",perang:"Gunakan Lightning untuk menara yang berbahaya, lalu hero untuk membuka jalan.",portal:"Portal menghubungkan desa ke kampanye, perang klan, Basis Malam, dan serangan massal."},
+{name:"Dodi",role:"Kurir & pengintai desa",greet:"Siap, Ketua! Aku baru keliling desa, semua jalur aman.",desa:"Menu bawah sekarang ada Desa, Peta, Jelajah, Serang, Pasukan, dan Menu. Semua fitur lebih cepat ditemukan.",quest:"Kalau bingung mulai dari mana, ikuti Tujuan Berikutnya. Itu jalur progres paling aman.",perang:"Di PvP, lihat susunan pertahanan lawan dulu. Jebakan tidak terlihat di minimap, jadi jangan asal masuk.",portal:"Kalau mau cepat, masuk Mode Jelajah lalu dekati portal ungu besar di tengah desa."}
+];
+var current=0;
+function el(id){return document.getElementById(id)}
+function contextual(topic){
+ if(topic==="quest"){var q=el("jelQuestTitle");if(q&&q.textContent.trim()&&!/Memuat/.test(q.textContent))return "Tujuanmu sekarang: "+q.textContent.trim()+". "+NPCS[current].quest;}
+ if(topic==="desa"){var g=el("jelGold"),e=el("jelElixir");if(g&&e)return "Emasmu "+g.textContent.trim()+" dan elixirmu "+e.textContent.trim()+". "+NPCS[current].desa;}
+ return NPCS[current][topic];
+}
+function render(text){
+ var n=NPCS[current];el("dkNpcName").textContent="💬 "+n.name;el("dkNpcRole").textContent=n.role;
+ el("dkNpcText").textContent=text||n.greet;
+ el("dkNpcPeople").querySelectorAll("button").forEach(function(b,i){b.classList.toggle("active",i===current)});
+}
+function open(){el("dkNpcPanel").classList.add("open");render()}
+function close(){el("dkNpcPanel").classList.remove("open")}
+function init(){
+ document.body.classList.add("dk-npc-ready");
+ var people=el("dkNpcPeople");
+ NPCS.forEach(function(n,i){var b=document.createElement("button");b.type="button";b.textContent=n.name;b.addEventListener("click",function(){current=i;render()});people.appendChild(b)});
+ el("dkNpcBtn").addEventListener("click",open);
+ el("dkNpcClose").addEventListener("click",close);
+ el("dkNpcTopics").addEventListener("click",function(ev){var b=ev.target.closest("[data-topic]");if(b)render(contextual(b.dataset.topic))});
+ document.addEventListener("keydown",function(ev){if(ev.key==="Escape")close()});
+ window.DKNpcDialog={open:open,close:close,npcs:NPCS};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
 
