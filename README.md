@@ -6,10 +6,20 @@ Mainkan versi webnya melalui GitHub Pages:
 
 https://kakangarif1208.github.io/desa-kakang/
 
+## Fitur
+
+- Bangun dan upgrade desa utama serta Basis Malam
+- Mode Jelajah 3D dengan hero, NPC, portal kristal, minimap, dan hotbar
+- Arena perang layar penuh: kampanye goblin, serang desa, Perang Klan, Versus, dan Serangan Massal
+- Hero, pasukan, spell, Battle Pass, misi, liga trofi, dan tutorial
+- UI dark fantasy premium dengan animasi dan mode HEMAT untuk HP
+
 ## Catatan
 
-- Progress pemain saat ini disimpan secara lokal di perangkat/browser.
-- Gunakan Save Code di dalam game untuk memindahkan progress.
-- Akun online dan cloud save direncanakan sebagai tahap berikutnya.
+- Main langsung dari browser HP/komputer, tanpa install.
+- Masuk sebagai Tamu Online, akun email, atau akun lokal PIN di perangkat.
+- Progres online tersimpan otomatis ke cloud dan bisa dimuat antarperangkat.
+- Save Code lokal tetap tersedia sebagai cadangan.
+- Ada leaderboard online dan opsi Hapus Data Online di dalam game.
 
 Dibuat oleh Arif Taklimul Iman (Kakang Arif).
