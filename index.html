@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
+<meta name="dk-build" content="login-jelajah-fix-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -6580,7 +6581,7 @@ function onlineUpgradeGuest(){
       onlineMsg("Email upgrade sudah diajukan. Cek email "+cred.email+" dan klik link konfirmasi; setelah itu kembali dan tekan Masuk Email bila sesi belum berubah.","info");
     }else{
       onlineMsg("Tamu Online berhasil di-upgrade ke "+cred.email+" dengan akun dan cloud save yang sama.","ok");
-      if(!window.__dkLoginEntered){document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});window.__dkLoginEntered=true}
+      if(!window.__dkLoginEntered){document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});window.__dkLoginEntered=true;$("authOverlay").classList.remove("open")}
     }
   });
 }
@@ -11647,6 +11648,26 @@ function installHooks(){
       return r;
     };
   }
+  /* Email/cloud dari gerbang: kartu online dipindah KE DALAM gerbang,
+     gerbang tidak ditutup, jadi peta desa tidak pernah tampil sebelum
+     login berhasil (termasuk saat prompt cloud save). Kartu dikembalikan
+     ke tempat asal oleh observer saat gerbang tertutup setelah sukses. */
+  if(typeof window.openOnlineAccount==="function"&&!window.__dkOnlineGateWrapped){
+    var _openOnline=window.openOnlineAccount;window.__dkOnlineGateWrapped=true;
+    window.openOnlineAccount=function(){
+      var gate=$("authOverlay"),card=$("onlineCard");
+      if(gate&&card&&gate.classList.contains("open")&&!window.__dkLoginEntered){
+        if(!card.__dkHome){card.__dkHome={parent:card.parentNode,next:card.nextSibling}}
+        var host=gate.querySelector(".auth-card")||gate;
+        host.appendChild(card);
+        card.style.display="block";
+        try{card.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}
+        setTimeout(function(){var el=$("onlineUsername");if(el)el.focus()},350);
+        return;
+      }
+      return _openOnline.apply(this,arguments);
+    };
+  }
   /* pilih bangunan dari toko -> kembali ke Mode Desa buat menaruh di peta */
   wrap("chooseBuild",null,function(){if(active)exitJelajah(true)});
   /* akun & tutorial dikerjakan di Mode Desa supaya tidak tertutup HUD */
@@ -11678,53 +11699,85 @@ function installHooks(){
 }
 
 /* ---------- deteksi masuk desa (semua jalur login existing) ---------- */
+/* Veil portal: menutup peta desa sejak gerbang login tertutup sampai
+   Mode Jelajah aktif, jadi tidak ada flash map di jalur login mana pun
+   (Lanjutkan, PIN lokal, daftar, tamu lokal/online, email, admin). */
+var loginVeil=null;
+function ensureLoginVeil(){
+  if(loginVeil)return loginVeil;
+  var st=document.createElement("style");
+  st.textContent="#dkLoginVeil{position:fixed;inset:0;z-index:190;display:none;place-items:center;background:radial-gradient(120% 60% at 50% 0%,rgba(168,85,247,.45),transparent 60%),linear-gradient(180deg,#120a26,#241547 55%,#0d0620);color:#fff;text-align:center;font-family:Nunito,system-ui,sans-serif}"+
+  "#dkLoginVeil.show{display:grid}#dkLoginVeil .dkv-in{padding:24px}#dkLoginVeil .dkv-ico{font-size:54px;line-height:1}"+
+  "#dkLoginVeil b{display:block;font-family:Fredoka,sans-serif;font-size:21px;margin:10px 0 4px}"+
+  "#dkLoginVeil span{font-weight:800;font-size:13.5px;opacity:.88}";
+  document.head.appendChild(st);
+  loginVeil=document.createElement("div");
+  loginVeil.id="dkLoginVeil";
+  loginVeil.innerHTML='<div class="dkv-in"><div class="dkv-ico">🔮</div><b>Masuk Mode Jelajah…</b><span>Portal kristal sedang dibuka</span></div>';
+  document.body.appendChild(loginVeil);
+  return loginVeil;
+}
+function showLoginVeil(on){try{ensureLoginVeil().classList.toggle("show",!!on)}catch(e){}}
+function restoreOnlineCard(){
+  var card=$("onlineCard");
+  if(card&&card.__dkHome&&card.__dkHome.parent){
+    var home=card.__dkHome;card.__dkHome=null;
+    if(home.next&&home.next.parentNode===home.parent)home.parent.insertBefore(card,home.next);
+    else home.parent.appendChild(card);
+  }
+}
 function entryPoll(){
-  if(document.hidden)return;
   if(authOpen()){
+    showLoginVeil(false);
     if(active)exitJelajah(false);
-    /* Gate dibuka lagi (logout/ganti akun/simpan tamu): entry berikutnya
-       harus lewat jalur login sukses baru, bukan flag lama. */
     window.__dkLoginEntered=false; pendingLoginEnterUntil=0;
     if(enteredOnce){enteredOnce=false;updateModeButton()}
     return;
   }
-  /* Gerbang tertutup saja belum berarti login berhasil (mis. membuka kartu
-     akun online dari gerbang). Hanya jalur sukses yang menyetel flag ini. */
-  if(!window.__dkLoginEntered)return;
+  if(!window.__dkLoginEntered){showLoginVeil(false);return}
+  /* Gerbang baru tertutup setelah login sukses: veil + Jelajah SEKARANG
+     (observer memanggil ini dalam microtask sebelum frame peta digambar). */
+  restoreOnlineCard();
   if(!enteredOnce){
     enteredOnce=true;
     tutorialWasPending=tutorialPending();
     updateModeButton();
-    /* Setelah login/daftar/lanjutkan/tamu/online/admin: langsung Mode
-       Jelajah, bukan peta desa. Tutorial pemain baru tampil ringkas di
-       Jelajah; tombol aksinya keluar ke Mode Desa untuk langkah desa.
-       Mode Desa tetap tersedia dari HUD Jelajah dan bottom nav. */
     ensureJelajah().mode="jelajah";
     pendingLoginEnterUntil=Date.now()+20000;
-    setTimeout(entryPoll,250);
-    return;
   }
-  /* Tutorial selesai/dilewati setelah langkah di Mode Desa: kembali ke
-     Jelajah. Bila pemain sudah di Jelajah, tidak ada perpindahan paksa. */
   if(tutorialWasPending&&!tutorialPending()){
     tutorialWasPending=false;
     if(!active)pendingLoginEnterUntil=Date.now()+20000;
   }
-  /* Pending entry dicoba lagi tiap poll sampai benar-benar masuk Jelajah
-     (sheet login online bisa menahan percobaan pertama), maksimal 20 detik
-     supaya tidak yank pemain yang sudah sengaja bermain di Mode Desa. */
   if(pendingLoginEnterUntil&&!active&&!overlayOpen()){
     if(Date.now()>pendingLoginEnterUntil||webglFailed)pendingLoginEnterUntil=0;
-    else{enterJelajah(false);if(active||webglFailed)pendingLoginEnterUntil=0}
+    else{
+      showLoginVeil(true);
+      enterJelajah(false);
+      if(active||webglFailed)pendingLoginEnterUntil=0;
+    }
   }
+  if(active||webglFailed||!pendingLoginEnterUntil)showLoginVeil(false);
+  else showLoginVeil(true);
   if(active)pendingLoginEnterUntil=0;
   updateModeButton();
 }
 function init(){
+  window.__dkBuild="login-jelajah-fix-20261213";
   ensureJelajah();
+  ensureLoginVeil();
   bindInput();
   installHooks();
-  setInterval(entryPoll,600);
+  /* Observer gerbang: reaksi sinkron-ish (microtask) saat login sukses
+     menutup gerbang, tanpa menunggu interval poll. */
+  try{
+    var gate=$("authOverlay");
+    if(gate&&typeof MutationObserver!=="undefined"){
+      new MutationObserver(function(){entryPoll()}).observe(gate,{attributes:true,attributeFilter:["class"]});
+    }
+  }catch(e){}
+  window.__dkLoginEntryNow=entryPoll;
+  setInterval(entryPoll,400);
   entryPoll();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
