@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="kebun-santai-20261213">
+<meta name="dk-build" content="animasi-kebun-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -17917,8 +17917,8 @@ body.vfx-hemat #dkKebunPanel,body.vfx-hemat #dkKebunBtn{box-shadow:none}
 <script id="dkKebunScript">
 (function(){
 "use strict";if(window.__dkKebun)return;window.__dkKebun=true;
-window.__dkBuild="kebun-santai-20261213";
-var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","kebun-santai-20261213");
+window.__dkBuild="animasi-kebun-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","animasi-kebun-20261213");
 function el(id){return document.getElementById(id)}
 function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
 function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
@@ -18039,14 +18039,14 @@ function plotAction(i){
  if(!p.crop){
   if((st.seeds[selectedSeed]||0)<=0){say("Benih habis. Beli dulu ya, Ketua.");return}
   st.seeds[selectedSeed]--;st.plots[i]={crop:selectedSeed,plantedAt:Date.now(),boost:0,wateredDay:""};
-  st.stats.plant++;sound("pop");say("🌱 "+CROPS[selectedSeed].name+" ditanam. Ketuk lagi untuk menyiram.");
+  st.stats.plant++;sound("pop");say("🌱 "+CROPS[selectedSeed].name+" ditanam. Ketuk lagi untuk menyiram.");try{if(window.DKFarmAnim)DKFarmAnim.plot("plant",i,selectedSeed)}catch(e){}
  }else if(stage(p)===3){
-  var c=CROPS[p.crop],yieldN=1+(c.season===seasonIndex(st)?1:0)+(Math.random()<0.2?1:0);
+  var c=CROPS[p.crop],harvestCrop=p.crop,yieldN=1+(c.season===seasonIndex(st)?1:0)+(Math.random()<0.2?1:0);
   st.produce[p.crop]=(st.produce[p.crop]||0)+yieldN;st.plots[i]=emptyPlot();st.stats.harvest++;
-  if(typeof addXP==="function")addXP(6);sound("win");say(c.icon+" Panen "+yieldN+" "+c.name+"! Masuk ke tab Hasil.");
+  if(typeof addXP==="function")addXP(6);sound("win");say(c.icon+" Panen "+yieldN+" "+c.name+"! Masuk ke tab Hasil.");try{if(window.DKFarmAnim)DKFarmAnim.plot("harvest",i,harvestCrop)}catch(e){}
  }else if(p.wateredDay!==todayKey()){
   p.wateredDay=todayKey();p.boost+=Math.floor(CROPS[p.crop].grow*0.2);st.stats.water++;
-  sound("pop");say("💧 "+CROPS[p.crop].name+" disiram dan tumbuh lebih cepat.");
+  sound("pop");say("💧 "+CROPS[p.crop].name+" disiram dan tumbuh lebih cepat.");try{if(window.DKFarmAnim)DKFarmAnim.plot("water",i,p.crop)}catch(e){}
  }else say("Sudah disiram hari ini. Tunggu tumbuh ya.");
  refresh();renderPanel();sync3D();
 }
@@ -18065,11 +18065,11 @@ function renderAnimals(body){
    var s=ensure(),x=s.animals[id];
    if(x.readyAt&&Date.now()>=x.readyAt){
     var n=a.count;s.produce[a.product]=(s.produce[a.product]||0)+n;x.readyAt=0;s.stats.collect++;
-    if(typeof addXP==="function")addXP(5);sound("win");say(PRODUCE[a.product].icon+" Dapat "+n+" "+PRODUCE[a.product].name+"!");
+    if(typeof addXP==="function")addXP(5);sound("win");say(PRODUCE[a.product].icon+" Dapat "+n+" "+PRODUCE[a.product].name+"!");try{if(window.DKFarmAnim)DKFarmAnim.animal("collect",id)}catch(e){}
    }else{
     if(S.gold<a.feed){say("Emas belum cukup untuk pakan.");return}
     S.gold-=a.feed;x.fedDay=todayKey();x.readyAt=Date.now()+a.wait;s.stats.feed++;
-    sound("pop");say(a.icon+" "+a.name+" diberi makan. Hasilnya sebentar lagi.");
+    sound("pop");say(a.icon+" "+a.name+" diberi makan. Hasilnya sebentar lagi.");try{if(window.DKFarmAnim)DKFarmAnim.animal("feed",id)}catch(e){}
    }
    refresh();renderPanel();
   };
@@ -18102,7 +18102,7 @@ function renderRelations(body){
      if(th===10){s.seeds.labu=(s.seeds.labu||0)+2;S.gems+=3;msg+=" Hadiah hubungan: 2 benih Labu Emas +3 💎."}
     }
    });
-   sound("win");say(msg);refresh();renderPanel();
+   sound("win");say(msg);try{if(window.DKFarmAnim)DKFarmAnim.gift(name,id)}catch(e){}refresh();renderPanel();
   };
   card.appendChild(b);grid.appendChild(card);
  });
@@ -18126,6 +18126,7 @@ function renderBag(body){
 /* Petak 3D ringan dekat Ladang Bunga, aset prosedural original */
 var farm3D=null,farmScene=null,cropMeshes=[];
 function sync3D(){
+ try{if(window.DKFarmAnim&&DKFarmAnim.sync){DKFarmAnim.sync();return}}catch(e){}
  try{
   if(typeof THREE==="undefined"||!window.Jelajah||!Jelajah.isActive()||!Jelajah.fishingContext)return;
   var ctx=Jelajah.fishingContext();if(!ctx||!ctx.scene)return;
@@ -18181,6 +18182,452 @@ function init(){
   if(window.Jelajah&&Jelajah.isActive())sync3D();
  },2000);
  window.DKKebun={ensure:ensure,sanitize:sanitize,open:openPanel,close:closePanel,crops:CROPS,produce:PRODUCE,animals:ANIMALS,season:season};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
+<!-- Animasi Kebun + Hewan Hidup + NPC Pengurus original Desa Kakang -->
+<style id="dkFarmAnimStyle">
+body.dk-farm-active #dkKebunPanel{max-height:42dvh}
+body.vfx-hemat.dk-farm-active #dkKebunPanel{max-height:46dvh}
+#dkFarmNpcBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(178px + env(safe-area-inset-bottom,0px));z-index:44;display:none;min-height:44px;max-width:82vw;padding:8px 14px;border-radius:999px;border:2px solid #ffb800;background:linear-gradient(160deg,rgba(76,29,149,.95),rgba(20,83,45,.95));color:#fff;font:950 13px "Nunito",system-ui,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dkFarmNpcBtn.open{display:block}
+body.vfx-hemat #dkFarmNpcBtn{box-shadow:none}
+</style>
+<button id="dkFarmNpcBtn" type="button" aria-label="Ngobrol dengan pengurus kebun"></button>
+<script id="dkFarmAnimScript">
+(function(){"use strict";if(window.__dkFarmAnim)return;window.__dkFarmAnim=true;
+window.__dkBuild="animasi-kebun-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","animasi-kebun-20261213");
+var FARM={x:-16.5,z:-26},PEN={x:-16.5,z:-19.6};
+var CROP_STYLE={lobak:{fruit:0xf97316,leaf:0x22c55e},tomat:{fruit:0xa855f7,leaf:0x16a34a},stroberi:{fruit:0xec4899,leaf:0x22c55e},labu:{fruit:0xf59e0b,leaf:0x65a30d}};
+var st={ctx:null,scene:null,group:null,raf:0,last:0,frame:0,anim:null,queue:[],crops:[],soils:[],wets:[],animals:[],npcs:[],particles:null,pVel:[],pT:9,nearNpc:null,checkT:0};
+function ctx(){try{return window.Jelajah&&Jelajah.fishingContext?Jelajah.fishingContext():null}catch(e){return null}}
+function hemat(c){return !c||c.quality===0||document.body.classList.contains("vfx-hemat")}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function easeOut(k){return 1-Math.pow(1-k,3)}
+function easeInOut(k){return k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2}
+function mat(color,opts){opts=opts||{};return new THREE.MeshLambertMaterial({color:color,emissive:opts.emissive||0x000000,transparent:!!opts.transparent,opacity:opts.opacity==null?1:opts.opacity,side:opts.double?THREE.DoubleSide:THREE.FrontSide})}
+function mesh(parent,geo,m,x,y,z){var o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);parent.add(o);return o}
+function box(parent,w,h,d,color,x,y,z){return mesh(parent,new THREE.BoxGeometry(w,h,d),mat(color),x,y,z)}
+function sph(parent,r,color,x,y,z,sx,sy,sz){var o=mesh(parent,new THREE.SphereGeometry(r,10,8),mat(color),x,y,z);o.scale.set(sx||1,sy||1,sz||1);return o}
+function cone(parent,r,h,color,x,y,z){return mesh(parent,new THREE.ConeGeometry(r,h,7),mat(color),x,y,z)}
+function cyl(parent,r1,r2,h,color,x,y,z){return mesh(parent,new THREE.CylinderGeometry(r1,r2,h,8),mat(color),x,y,z)}
+function textSprite(text,scale,bg){
+ var cv=document.createElement("canvas");cv.width=256;cv.height=80;var g=cv.getContext("2d");
+ g.fillStyle=bg||"rgba(36,16,71,.88)";g.beginPath();if(g.roundRect)g.roundRect(8,10,240,58,18);else g.rect(8,10,240,58);g.fill();
+ g.strokeStyle="#ffb800";g.lineWidth=4;g.stroke();g.fillStyle="#fff";g.font="900 27px Nunito,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(text,128,40);
+ var tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;
+ var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sp.scale.set(scale||1.8,(scale||1.8)*0.31,1);return sp;
+}
+function heartMesh(scale){
+ var s=new THREE.Shape();s.moveTo(0,-0.32);s.bezierCurveTo(-0.55,0.05,-0.38,0.48,-0.14,0.42);s.bezierCurveTo(-0.03,0.38,0,0.3,0,0.22);s.bezierCurveTo(0,0.3,0.03,0.38,0.14,0.42);s.bezierCurveTo(0.38,0.48,0.55,0.05,0,-0.32);
+ var m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:0xec4899,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+ m.scale.setScalar(scale||0.7);return m;
+}
+function plotPos(i){return {x:FARM.x+(i%3-1)*1.35,z:FARM.z+(Math.floor(i/3)-1)*1.35}}
+function buildCrop(){
+ var g=new THREE.Group();
+ var stem=cyl(g,0.035,0.05,0.55,0x15803d,0,0.28,0);
+ var leaves=new THREE.Group();g.add(leaves);
+ for(var i=0;i<5;i++){var a=i/5*Math.PI*2;var lf=cone(leaves,0.16,0.55,0x22c55e,Math.cos(a)*0.18,0.42,Math.sin(a)*0.18);lf.rotation.z=Math.cos(a)*0.85;lf.rotation.x=-Math.sin(a)*0.85;lf.scale.z=0.35}
+ var fruits=new THREE.Group();g.add(fruits);
+ for(var j=0;j<4;j++){var a2=j/4*Math.PI*2+0.4;sph(fruits,0.16,0xf97316,Math.cos(a2)*0.28,0.48+(j%2)*0.16,Math.sin(a2)*0.28,1,1.12,1)}
+ var bud=sph(g,0.11,0xfde68a,0,0.68,0);
+ g.userData={stem:stem,leaves:leaves,fruits:fruits,bud:bud};
+ return g;
+}
+function buildAnimal(id){
+ var g=new THREE.Group(),legs=[],head=new THREE.Group(),tail=new THREE.Group();
+ if(id==="ayam"){
+  sph(g,0.34,0xffffff,0,0.48,0,1,0.9,1.25);
+  head.position.set(0,0.78,0.34);g.add(head);sph(head,0.2,0xffffff,0,0,0);
+  var beak=cone(head,0.09,0.24,0xf59e0b,0,-0.02,0.24);beak.rotation.x=Math.PI/2;
+  sph(head,0.09,0xef4444,0,0.2,0,0.7,1,0.7);sph(head,0.035,0x111827,0.13,0.05,0.14);sph(head,0.035,0x111827,-0.13,0.05,0.14);
+  [-1,1].forEach(function(s){var w=sph(g,0.2,0xfde68a,s*0.32,0.52,-0.02,0.35,0.8,1.2);w.rotation.z=s*0.35});
+  tail.position.set(0,0.62,-0.38);g.add(tail);var tf=cone(tail,0.2,0.55,0xf59e0b,0,0.2,-0.12);tf.rotation.x=-0.8;
+  [-1,1].forEach(function(s){var leg=new THREE.Group();leg.position.set(s*0.14,0.34,0);g.add(leg);cyl(leg,0.025,0.025,0.34,0xf59e0b,0,-0.17,0);legs.push(leg)});
+ }else{
+  var cow=id==="sapi",bodyC=cow?0xffffff:0xe7e5e4,spot=cow?0x7c4a21:0x9ca3af;
+  sph(g,0.55,bodyC,0,0.78,0,0.9,0.82,1.35);
+  sph(g,0.28,spot,0.3,0.95,-0.2,0.55,0.55,0.9);sph(g,0.22,spot,-0.34,0.72,0.28,0.5,0.6,0.8);
+  head.position.set(0,1.02,0.78);g.add(head);sph(head,0.34,bodyC,0,0,0,0.9,0.9,1.05);
+  sph(head,0.2,cow?0xfbcfe8:0xd6d3d1,0,-0.14,0.28,1.05,0.72,0.8);
+  sph(head,0.045,0x111827,0.17,0.08,0.26);sph(head,0.045,0x111827,-0.17,0.08,0.26);
+  [-1,1].forEach(function(s){
+   var ear=sph(head,0.14,bodyC,s*0.36,0.08,-0.02,1.25,0.45,0.7);ear.rotation.z=s*-0.35;
+   var horn=cone(head,0.07,cow?0.34:0.48,0xfde68a,s*0.2,0.36,-0.04);horn.rotation.z=s*-0.55;horn.rotation.x=cow?0:-0.35;
+  });
+  if(cow)sph(g,0.24,0xf9a8d4,0,0.38,-0.28,1,0.75,1);
+  else{cone(g,0.13,0.38,0xffffff,0,0.62,0.72).rotation.x=0.25}
+  tail.position.set(0,0.92,-0.72);g.add(tail);cyl(tail,0.035,0.025,0.62,bodyC,0,-0.3,-0.05);sph(tail,0.1,spot,0,-0.64,-0.08);
+  [[-0.3,0.42],[0.3,0.42],[-0.3,-0.42],[0.3,-0.42]].forEach(function(p){
+   var leg=new THREE.Group();leg.position.set(p[0],0.58,p[1]);g.add(leg);cyl(leg,0.09,0.075,0.58,bodyC,0,-0.29,0);box(leg,0.17,0.09,0.22,0x44403c,0,-0.58,0.03);legs.push(leg);
+  });
+  if(!cow)g.scale.setScalar(0.82);
+ }
+ var heart=heartMesh(0.65);heart.position.set(0,id==="ayam"?1.25:1.75,0);heart.visible=false;g.add(heart);
+ var note=textSprite("♪",0.55,"rgba(124,58,237,.85)");note.position.set(0.35,id==="ayam"?1.25:1.8,0);note.visible=false;g.add(note);
+ var ready=textSprite(id==="ayam"?"🥚":(id==="sapi"?"🥛":"🧶"),0.75,"rgba(20,83,45,.9)");ready.position.set(0,id==="ayam"?1.45:2.0,0);ready.visible=false;g.add(ready);
+ g.userData={legs:legs,head:head,tail:tail,heart:heart,note:note,ready:ready};
+ return g;
+}
+function buildNpc(def){
+ var g=new THREE.Group(),legs=[],arms=[];
+ var hips=new THREE.Group();hips.position.y=0.78;g.add(hips);
+ var torso=cyl(hips,0.27,0.34,0.72,def.shirt,0,0.36,0);torso.scale.z=0.72;
+ box(hips,0.5,0.16,0.34,def.accent,0,0.08,0);
+ var head=new THREE.Group();head.position.y=0.98;hips.add(head);
+ sph(head,0.29,def.skin,0,0,0,0.92,1.05,0.95);
+ sph(head,0.035,0x111827,0.1,0.03,0.26);sph(head,0.035,0x111827,-0.1,0.03,0.26);
+ if(def.hijab){var hj=sph(head,0.34,def.hijab,0,0.05,-0.04,1,1.12,1);hj.scale.z=0.92;box(hips,0.52,0.55,0.14,def.hijab,0,0.42,-0.24)}
+ else if(def.hat){cyl(head,0.42,0.46,0.08,0xfacc15,0,0.24,0);cone(head,0.3,0.34,0xfacc15,0,0.42,0);sph(head,0.29,0x3f2a1d,0,0.13,-0.05,0.95,0.55,0.95)}
+ else{sph(head,0.3,def.hair||0x3f2a1d,0,0.14,-0.04,0.96,0.62,0.96)}
+ [-1,1].forEach(function(s){
+  var arm=new THREE.Group();arm.position.set(s*0.36,0.62,0);hips.add(arm);
+  cyl(arm,0.09,0.075,0.58,def.shirt,0,-0.28,0);sph(arm,0.09,def.skin,0,-0.6,0);arms.push(arm);
+  var leg=new THREE.Group();leg.position.set(s*0.16,0.78,0);g.add(leg);
+  cyl(leg,0.11,0.09,0.72,def.pants,0,-0.36,0);box(leg,0.18,0.09,0.28,0x44403c,0,-0.76,0.05);legs.push(leg);
+ });
+ var label=textSprite(def.name,1.65);label.position.y=2.25;g.add(label);
+ var bang=textSprite("!",0.5,"rgba(245,158,11,.95)");bang.position.set(0.55,2.25,0);g.add(bang);
+ var heart=heartMesh(0.7);heart.position.y=2.55;heart.visible=false;g.add(heart);
+ g.userData={hips:hips,head:head,arms:arms,legs:legs,label:label,bang:bang,heart:heart};
+ return g;
+}
+function fenceRun(parent,x1,z1,x2,z2){
+ var len=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.round(len/1.1));
+ for(var i=0;i<=n;i++){var u=i/n;box(parent,0.13,0.95,0.13,0x8a5a2b,x1+(x2-x1)*u,0.48,z1+(z2-z1)*u)}
+ [0.42,0.78].forEach(function(y){
+  var rail=box(parent,len,0.1,0.09,0xa16207,(x1+x2)/2,y,(z1+z2)/2);rail.rotation.y=-Math.atan2(z2-z1,x2-x1);
+ });
+}
+function ensureScene(){
+ var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return null;
+ if(st.group&&st.scene===c.scene){st.ctx=c;return c}
+ disposeScene();st.ctx=c;st.scene=c.scene;
+ var g=new THREE.Group();g.name="dkFarmAnim";c.scene.add(g);st.group=g;
+ /* petak detail + tanah basah */
+ st.crops=[];st.soils=[];st.wets=[];
+ var soilMat=mat(0x5b3418),wetMat=mat(0x2f1d3d,{transparent:true,opacity:0});
+ for(var i=0;i<9;i++){
+  var p=plotPos(i);
+  var soil=mesh(g,new THREE.BoxGeometry(1.18,0.18,1.18),soilMat.clone(),p.x,0.09,p.z);st.soils.push(soil);
+  var wet=mesh(g,new THREE.CircleGeometry(0.52,18),wetMat.clone(),p.x,0.19,p.z);wet.rotation.x=-Math.PI/2;st.wets.push(wet);
+  for(var r=-1;r<=1;r++)box(g,1.05,0.05,0.09,0x3f2412,p.x,0.2,p.z+r*0.34);
+  var crop=buildCrop();crop.position.set(p.x,0.18,p.z);g.add(crop);st.crops.push(crop);
+ }
+ fenceRun(g,FARM.x-2.35,FARM.z-2.35,FARM.x+2.35,FARM.z-2.35);
+ fenceRun(g,FARM.x-2.35,FARM.z+2.35,FARM.x-0.55,FARM.z+2.35);
+ fenceRun(g,FARM.x+0.55,FARM.z+2.35,FARM.x+2.35,FARM.z+2.35);
+ var sign=textSprite("🌾 Kebun Santai",2.1);sign.position.set(FARM.x,1.55,FARM.z-2.55);g.add(sign);
+ /* kandang/padang hewan */
+ var pen=new THREE.Group();pen.position.set(PEN.x,0,PEN.z);g.add(pen);
+ var grass=mesh(pen,new THREE.CircleGeometry(3.7,28),mat(0x65a30d,{transparent:true,opacity:0.34}),0,0.025,0);grass.rotation.x=-Math.PI/2;grass.scale.set(1.25,0.82,1);
+ fenceRun(pen,-4.3,-2.7,4.3,-2.7);fenceRun(pen,-4.3,2.7,-0.7,2.7);fenceRun(pen,0.7,2.7,4.3,2.7);
+ fenceRun(pen,-4.3,-2.7,-4.3,2.7);fenceRun(pen,4.3,-2.7,4.3,2.7);
+ /* kandang kecil */
+ var barn=new THREE.Group();barn.position.set(-3.15,0,-1.65);pen.add(barn);
+ box(barn,2.1,1.25,1.45,0x92400e,0,0.63,0);
+ var roof=cone(barn,1.55,0.85,0x7c2d12,0,1.65,0);roof.scale.set(1,1,0.62);roof.rotation.y=Math.PI/4;
+ box(barn,0.82,0.95,0.08,0x451a03,0,0.5,0.76);box(barn,0.62,0.42,0.08,0xfde68a,0,1.12,0.76);
+ var trough=new THREE.Group();trough.position.set(2.9,0,1.75);pen.add(trough);
+ box(trough,1.45,0.32,0.55,0x8a5a2b,0,0.28,0);box(trough,1.3,0.12,0.42,0x38bdf8,0,0.46,0);
+ [[-1.4,1.9],[1.5,-1.9],[3.2,0.2]].forEach(function(p){var hay=cyl(pen,0.42,0.42,0.75,0xfacc15,p[0],0.42,p[1]);hay.rotation.z=Math.PI/2});
+ var penSign=textSprite("🐄 Padang Ternak",2.0);penSign.position.set(0,1.7,2.95);pen.add(penSign);
+ /* hewan hidup */
+ st.animals=[];
+ [["ayam",-1.5,0.7],["ayam",-0.4,1.35],["sapi",1.45,-0.55],["kambing",2.35,0.85]].forEach(function(a,idx){
+  var m=buildAnimal(a[0]);m.position.set(PEN.x+a[1],0,PEN.z+a[2]);g.add(m);
+  st.animals.push({id:a[0],mesh:m,x:PEN.x+a[1],z:PEN.z+a[2],tx:PEN.x+a[1],tz:PEN.z+a[2],angle:idx*1.4,state:"idle",t:idx*0.7,next:1+idx,heartT:0});
+ });
+ /* NPC pengurus */
+ var defs=[
+  {name:"Pak Tani",role:"Pengurus kebun",shirt:0x059669,accent:0xfacc15,pants:0x57534e,skin:0xe8b48c,hat:true,path:[[FARM.x-2.9,FARM.z+1.8],[FARM.x+2.9,FARM.z+1.8],[FARM.x+2.9,FARM.z-2.9],[FARM.x-2.9,FARM.z-2.9]],act:"water",line:"Tanaman disiram pagi ini tumbuhnya ngebut, Ketua!"},
+  {name:"Bu Sari",role:"Pengurus hewan",shirt:0xdb2777,accent:0xfde68a,pants:0x7c3aed,skin:0xfde0c0,hijab:0xec4899,path:[[PEN.x-3.4,PEN.z+2.1],[PEN.x+3.4,PEN.z+2.1],[PEN.x+3.4,PEN.z-2.1],[PEN.x-3.4,PEN.z-2.1]],act:"feed",line:"Ayam, sapi, dan kambing sudah sarapan. Hati mereka senang!"},
+  {name:"Nara",role:"Benih & bunga",shirt:0x7c3aed,accent:0x38bdf8,pants:0x312e81,skin:0xfde0c0,hair:0x4c1d95,path:[[-23,-27],[-19.5,-29],[-20,-34],[-25,-34]],act:"seed",line:"Benih musim ini bersinar. Coba tanam yang bertanda bintang!"},
+  {name:"Dodi",role:"Portal & kurir",shirt:0xf97316,accent:0x111827,pants:0x1f2937,skin:0xe8b48c,hair:0x111827,path:[[-7,-23],[-7,-31],[-12,-31],[-12,-23]],act:"portal",line:"Jalur portal aman. Hasil kebun siap kuantar ke warga!"}
+ ];
+ st.npcs=defs.map(function(def,idx){
+  var m=buildNpc(def);m.position.set(def.path[0][0],0,def.path[0][1]);g.add(m);
+  return {def:def,mesh:m,x:def.path[0][0],z:def.path[0][1],wp:1,state:"walk",t:idx*1.3,heartT:0};
+ });
+ /* partikel bersama */
+ var pn=hemat(c)?36:90,pos=new Float32Array(pn*3);st.pVel=[];
+ for(var d=0;d<pn;d++){pos[d*3+1]=-10;st.pVel.push([0,0,0])}
+ var pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ st.particles=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffffff,size:0.13,transparent:true,opacity:0.95,depthWrite:false}));
+ st.particles.frustumCulled=false;g.add(st.particles);
+ syncCrops();syncAnimals();
+ return c;
+}
+function disposeScene(){
+ if(st.group&&st.group.parent)st.group.parent.remove(st.group);
+ if(st.group)st.group.traverse(function(o){
+  if(o.geometry)o.geometry.dispose();
+  if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(m.map)m.map.dispose();m.dispose()});
+ });
+ st.group=null;st.scene=null;st.crops=[];st.animals=[];st.npcs=[];st.anim=null;st.queue=[];
+ document.body.classList.remove("dk-farm-active");hideNpcBtn();resetHero();
+}
+function farmState(){try{return window.DKKebun?DKKebun.ensure():null}catch(e){return null}}
+function cropStage(p){
+ if(!p||!p.crop||!window.DKKebun)return 0;
+ var c=DKKebun.crops[p.crop];if(!c)return 0;
+ var x=Math.min(1,(Date.now()-p.plantedAt+(p.boost||0))/c.grow);
+ return x>=1?3:(x>=0.55?2:(x>=0.2?1:0));
+}
+function syncCrops(){
+ var fs=farmState();if(!fs)return;
+ fs.plots.forEach(function(p,i){
+  var crop=st.crops[i];if(!crop)return;
+  crop.visible=!!p.crop;if(!p.crop){st.wets[i].material.opacity=0;return}
+  var sg=cropStage(p),style=CROP_STYLE[p.crop]||CROP_STYLE.lobak,u=crop.userData;
+  var sc=[0.42,0.72,1,1.18][sg];crop.scale.set(sc,sc,sc);
+  u.stem.visible=sg>0;u.leaves.visible=true;u.bud.visible=sg===2;u.fruits.visible=sg===3;
+  u.leaves.children.forEach(function(lf){lf.material.color.setHex(style.leaf)});
+  u.fruits.children.forEach(function(fr){fr.material.color.setHex(style.fruit);fr.material.emissive.setHex(style.fruit);fr.material.emissiveIntensity=0.22});
+  var watered=p.wateredDay===(new Date().getFullYear()+"-"+(new Date().getMonth()+1)+"-"+new Date().getDate());
+  st.wets[i].material.opacity=watered?0.62:0;
+  st.soils[i].material.color.setHex(watered?0x3b2416:0x5b3418);
+ });
+}
+function syncAnimals(){
+ var fs=farmState();if(!fs)return;
+ st.animals.forEach(function(a){
+  var s=fs.animals[a.id];if(!s)return;
+  a.mesh.userData.ready.visible=!!(s.readyAt&&Date.now()>=s.readyAt);
+ });
+}
+function particles(x,y,z,color,power,up){
+ if(!st.particles)return;
+ st.particles.material.color.setHex(color);st.pT=0;
+ var pos=st.particles.geometry.attributes.position.array,n=st.pVel.length;
+ var used=hemat(st.ctx)?Math.min(n,36):n;
+ for(var i=0;i<n;i++){
+  if(i<used){var a=Math.random()*Math.PI*2,sp=(0.35+Math.random())*power;
+   pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
+   st.pVel[i]=[Math.cos(a)*sp,(up||1.4)*(0.55+Math.random()),Math.sin(a)*sp];
+  }else pos[i*3+1]=-10;
+ }
+ st.particles.geometry.attributes.position.needsUpdate=true;
+}
+function resetHero(){
+ var c=st.ctx;if(c&&c.heroGroup){c.heroGroup.rotation.x=0;c.heroGroup.rotation.z=0}
+}
+function heroPose(kind,k,now){
+ var c=st.ctx;if(!c)return;
+ var bend=0,arm=-0.35,arm2=-0.35;
+ if(kind==="plant"||kind==="harvest"){bend=0.48*Math.sin(k*Math.PI);arm=-1.25*Math.sin(k*Math.PI);arm2=-0.9*Math.sin(k*Math.PI)}
+ else if(kind==="water"){bend=0.22*Math.sin(k*Math.PI);arm=-1.05;arm2=-0.65}
+ else if(kind==="feed"||kind==="collect"||kind==="gift"){bend=0.18*Math.sin(k*Math.PI);arm=-1.35*Math.sin(k*Math.PI);arm2=-1.1*Math.sin(k*Math.PI)}
+ if(c.heroGroup)c.heroGroup.rotation.x=bend;
+ var p=c.heroParts;
+ if(p&&p.armR&&p.armL){p.armR.rotation.x=arm+(kind==="plant"?Math.sin(now*18)*0.28*Math.sin(k*Math.PI):0);p.armL.rotation.x=arm2}
+}
+function makeProp(kind,cropId,animalId){
+ var g=new THREE.Group();
+ if(kind==="plant"){for(var i=0;i<7;i++)sph(g,0.055,0xfde68a,(i%3-1)*0.09,Math.floor(i/3)*0.07,(i%2)*0.09)}
+ else if(kind==="water"){
+  cyl(g,0.22,0.28,0.42,0x38bdf8,0,0,0);
+  var spout=cyl(g,0.045,0.07,0.62,0x0284c7,0.34,0.08,0);spout.rotation.z=-1.05;
+  var handle=mesh(g,new THREE.TorusGeometry(0.24,0.035,7,16),mat(0x0369a1),-0.2,0.18,0);handle.rotation.y=Math.PI/2;
+  cone(g,0.13,0.22,0x7dd3fc,0.58,-0.12,0).rotation.z=2.5;
+ }
+ else if(kind==="harvest"||kind==="gift"){
+  var style=CROP_STYLE[cropId]||CROP_STYLE.lobak;
+  sph(g,0.3,style.fruit,0,0,0,1,1.15,1);cone(g,0.18,0.42,style.leaf,0,0.38,0);
+  if(kind==="gift"){box(g,0.52,0.12,0.52,0xf59e0b,0,-0.28,0);box(g,0.12,0.5,0.54,0xec4899,0,0,0)}
+ }
+ else if(kind==="feed"){cyl(g,0.34,0.34,0.55,0xfacc15,0,0,0).rotation.z=Math.PI/2;cone(g,0.2,0.5,0x84cc16,0.3,0.2,0)}
+ else if(kind==="collect"){
+  if(animalId==="ayam")sph(g,0.24,0xfff7ed,0,0,0,0.85,1.15,0.85);
+  else if(animalId==="sapi"){cyl(g,0.18,0.22,0.48,0xe0f2fe,0,0,0);cyl(g,0.1,0.14,0.18,0x38bdf8,0,0.32,0)}
+  else{sph(g,0.32,0xf5f5f4,0,0,0);sph(g,0.24,0xe7e5e4,0.2,0.14,0.1);sph(g,0.22,0xffffff,-0.2,0.12,-0.08)}
+ }
+ g.visible=false;st.group.add(g);return g;
+}
+function nearestAnimal(id){
+ var best=null,bd=1e9,hp=st.ctx?st.ctx.heroPos:{x:FARM.x,z:FARM.z};
+ st.animals.forEach(function(a){if(a.id!==id)return;var d=Math.hypot(a.x-hp.x,a.z-hp.z);if(d<bd){bd=d;best=a}});
+ return best;
+}
+function startAnim(job){
+ var c=ensureScene();if(!c)return;
+ if(st.anim){st.queue.push(job);return}
+ var hp=c.heroPos;
+ var target=job.target;
+ var dist=Math.hypot(target.x-hp.x,target.z-hp.z);
+ if(dist>13&&window.Jelajah&&Jelajah.teleport)Jelajah.teleport("bunga");
+ c=ctx();st.ctx=c;hp=c.heroPos;
+ if(c.face)c.face(target.x,target.z);
+ job.t=0;job.dur=job.kind==="water"?1.55:1.35;job.prop=makeProp(job.kind,job.crop,job.animal);job.prop.visible=true;job.fired=false;
+ st.anim=job;document.body.classList.add("dk-farm-active");
+ if(c.play)c.play(job.kind==="harvest"||job.kind==="collect"?"skill":"attack",job.dur);
+ ensureLoop();
+}
+function finishAnim(){
+ var job=st.anim;
+ if(job&&job.prop){st.group.remove(job.prop);job.prop.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+ st.anim=null;resetHero();syncCrops();syncAnimals();
+ if(st.queue.length)startAnim(st.queue.shift());
+ else document.body.classList.remove("dk-farm-active");
+}
+function updateAnim(dt,now){
+ var job=st.anim;if(!job)return;
+ job.t+=dt;var k=clamp(job.t/job.dur,0,1),c=st.ctx,hp=c.heroPos,target=job.target;
+ heroPose(job.kind,k,now);
+ var sx=hp.x,sy=1.25,sz=hp.z;
+ if(job.kind==="water"){
+  var dx=target.x-hp.x,dz=target.z-hp.z,d=Math.hypot(dx,dz)||1;
+  job.prop.position.set(hp.x+dx/d*0.62,1.05+Math.sin(k*Math.PI)*0.18,hp.z+dz/d*0.62);
+  job.prop.rotation.y=Math.atan2(dx,dz)-Math.PI/2;job.prop.rotation.z=-0.55*Math.sin(k*Math.PI);
+  if(k>0.22&&k<0.82&&Math.random()<(hemat(c)?0.35:0.8))particles(target.x,0.75,target.z,0x7dd3fc,0.55,0.25);
+  if(k>0.35&&job.plot!=null){st.wets[job.plot].material.opacity=0.62*k;st.soils[job.plot].material.color.setHex(0x3b2416)}
+ }else{
+  var arc=job.kind==="harvest"||job.kind==="collect";
+  var from=arc?target:{x:sx,z:sz},to=arc?{x:sx,z:sz}:target;
+  var e=easeInOut(k);
+  job.prop.position.set(from.x+(to.x-from.x)*e,(arc?0.55:1.25)+Math.sin(k*Math.PI)*1.25-(arc?0:0.65*k),from.z+(to.z-from.z)*e);
+  job.prop.rotation.y=now*5;job.prop.rotation.z=Math.sin(k*Math.PI)*0.7;
+  var sc=arc?(1-0.55*k):(0.75+0.35*Math.sin(k*Math.PI));job.prop.scale.setScalar(sc);
+  if(job.kind==="plant"&&k>0.45&&k<0.8&&Math.random()<0.7)particles(target.x,0.45,target.z,0xfde68a,0.5,0.7);
+ }
+ if(!job.fired&&k>=0.72){
+  job.fired=true;
+  var color=job.kind==="water"?0x7dd3fc:(job.kind==="gift"?0xec4899:(job.kind==="feed"?0xfacc15:0x4ade80));
+  particles(target.x,0.65,target.z,color,1.05,1.7);
+  if(c.burst&&!hemat(c))c.burst(target.x,0.8,target.z,color,22,1.8,0.85,0.14,-1.6);
+  if(job.animal){var a=nearestAnimal(job.animal);if(a){a.heartT=1.6;a.state="happy";a.t=0}}
+  if(job.npc){var n=st.npcs.filter(function(x){return x.def.name===job.npc})[0];if(n)n.heartT=2}
+  syncCrops();syncAnimals();
+ }
+ if(k>=1)finishAnim();
+}
+function updateAnimals(dt,now){
+ var hem=hemat(st.ctx);
+ st.animals.forEach(function(a){
+  a.t+=dt;
+  if(a.heartT>0)a.heartT-=dt;
+  a.mesh.userData.heart.visible=a.heartT>0;
+  if(a.heartT>0){a.mesh.userData.heart.position.y=(a.id==="ayam"?1.25:1.75)+Math.sin(now*6)*0.08;a.mesh.userData.heart.rotation.y=now*3}
+  a.mesh.userData.note.visible=!hem&&Math.sin(now*0.7+a.x)>0.86;
+  if(a.state==="idle"&&a.t>a.next){
+   a.state=Math.random()<0.55?"graze":"walk";a.t=0;a.next=1.6+Math.random()*2.4;
+   a.tx=PEN.x-3.4+Math.random()*6.8;a.tz=PEN.z-1.9+Math.random()*3.8;
+  }else if(a.state!=="idle"&&a.t>a.next){a.state="idle";a.t=0;a.next=0.8+Math.random()*1.8}
+  var moving=false;
+  if(a.state==="walk"||a.state==="happy"){
+   var dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
+   if(d>0.12){var sp=(a.id==="ayam"?0.85:0.55)*(hem?0.75:1);a.x+=dx/d*sp*dt;a.z+=dz/d*sp*dt;a.angle=Math.atan2(dx,dz);moving=true}
+  }
+  a.mesh.position.set(a.x,a.state==="happy"?Math.abs(Math.sin(now*9))*0.12:0,a.z);
+  a.mesh.rotation.y=a.angle;
+  var u=a.mesh.userData,gait=moving?Math.sin(now*(a.id==="ayam"?13:8)+a.x):0;
+  u.legs.forEach(function(leg,i){leg.rotation.x=moving?gait*(i%2?1:-1)*0.55:0});
+  var graze=a.state==="graze"||a.state==="happy";
+  u.head.rotation.x=graze?(a.id==="ayam"?0.75+Math.sin(now*10)*0.28:0.62+Math.sin(now*2.4)*0.1):Math.sin(now*1.8+a.z)*0.06;
+  u.tail.rotation.y=Math.sin(now*(a.id==="ayam"?7:5)+a.x)*0.45;
+ });
+}
+function updateNpcs(dt,now){
+ var hem=hemat(st.ctx),hp=st.ctx.heroPos;st.nearNpc=null;var nd=4.2;
+ st.npcs.forEach(function(n,idx){
+  n.t+=dt;if(n.heartT>0)n.heartT-=dt;
+  var wp=n.def.path[n.wp],dx=wp[0]-n.x,dz=wp[1]-n.z,d=Math.hypot(dx,dz),moving=false;
+  if(n.state==="walk"){
+   if(d<0.18){n.state="work";n.t=0}
+   else{var sp=hem?0.72:0.95;n.x+=dx/d*sp*dt;n.z+=dz/d*sp*dt;n.mesh.rotation.y=Math.atan2(dx,dz);moving=true}
+  }else if(n.t>2.6){n.wp=(n.wp+1)%n.def.path.length;n.state="walk";n.t=0}
+  n.mesh.position.set(n.x,moving?Math.abs(Math.sin(now*8+idx))*0.045:0,n.z);
+  var u=n.mesh.userData,gait=moving?Math.sin(now*8+idx):0;
+  u.legs.forEach(function(leg,i){leg.rotation.x=gait*(i?1:-1)*0.5});
+  if(n.state==="work"){
+   var work=Math.sin(now*5+idx);
+   u.arms[0].rotation.x=-0.95+work*0.42;u.arms[1].rotation.x=-0.75-work*0.32;
+   u.hips.rotation.x=n.def.act==="water"||n.def.act==="feed"?0.24+Math.sin(now*5)*0.08:0.08;
+   if(!hem&&Math.random()<0.025)particles(n.x,0.75,n.z,n.def.act==="water"?0x7dd3fc:(n.def.act==="feed"?0xfacc15:0xec4899),0.55,0.8);
+  }else{
+   u.arms[0].rotation.x=gait*0.45;u.arms[1].rotation.x=-gait*0.45;u.hips.rotation.x=0;
+  }
+  u.head.rotation.y=Math.sin(now*0.9+idx)*0.14;
+  u.bang.visible=n.state==="work";u.bang.position.y=2.25+Math.sin(now*4+idx)*0.06;
+  u.heart.visible=n.heartT>0;if(n.heartT>0)u.heart.rotation.y=now*3;
+  var hd=Math.hypot(hp.x-n.x,hp.z-n.z);
+  if(hd<nd){nd=hd;st.nearNpc=n}
+ });
+ updateNpcBtn();
+}
+function hideNpcBtn(){var b=document.getElementById("dkFarmNpcBtn");if(b)b.classList.remove("open")}
+function updateNpcBtn(){
+ var b=document.getElementById("dkFarmNpcBtn");if(!b)return;
+ if(st.nearNpc&&st.ctx&&st.ctx.active){
+  var txt="💬 "+st.nearNpc.def.name+" • "+st.nearNpc.def.role;
+  if(b.textContent!==txt)b.textContent=txt;
+  b.classList.add("open");
+ }else b.classList.remove("open");
+}
+function tick(ts){
+ st.raf=0;
+ var c=ctx();
+ if(!c||!c.active||!c.scene){disposeScene();return}
+ st.ctx=c;
+ if(!st.group||st.scene!==c.scene)ensureScene();
+ var dt=Math.min(0.05,(ts-(st.last||ts))/1000||0.016);st.last=ts;st.frame++;
+ var hp=c.heroPos,near=Math.hypot(hp.x-FARM.x,hp.z-FARM.z)<24||Math.hypot(hp.x-PEN.x,hp.z-PEN.z)<24;
+ if(!near&&!st.anim){hideNpcBtn();return}
+ var hem=hemat(c);
+ if(!hem||st.frame%2===0){
+  var adt=hem?dt*2:dt,now=ts/1000;
+  updateAnimals(adt,now);updateNpcs(adt,now);
+  /* tanaman siap panen berkilau + goyang halus */
+  var fs=farmState();
+  if(fs)fs.plots.forEach(function(p,i){
+   var crop=st.crops[i];if(!crop||!p.crop)return;
+   crop.rotation.z=Math.sin(now*1.8+i)*(hem?0.012:0.035);
+   if(cropStage(p)===3&&!hem&&Math.random()<0.018){var pp=plotPos(i);particles(pp.x,0.85,pp.z,0xfde047,0.45,0.9)}
+  });
+ }
+ updateAnim(dt,ts/1000);
+ if(st.pT<1.1&&st.particles){
+  st.pT+=dt;var pos=st.particles.geometry.attributes.position.array;
+  for(var i=0;i<st.pVel.length;i++){
+   if(pos[i*3+1]<=-5)continue;
+   st.pVel[i][1]-=4.8*dt;pos[i*3]+=st.pVel[i][0]*dt;pos[i*3+1]+=st.pVel[i][1]*dt;pos[i*3+2]+=st.pVel[i][2]*dt;
+   if(pos[i*3+1]<0.04)pos[i*3+1]=-10;
+  }
+  st.particles.geometry.attributes.position.needsUpdate=true;
+ }
+ st.raf=requestAnimationFrame(tick);
+}
+function ensureLoop(){if(!st.raf)st.raf=requestAnimationFrame(tick)}
+function init(){
+ var btn=document.getElementById("dkFarmNpcBtn");
+ if(btn)btn.addEventListener("click",function(){
+  if(!st.nearNpc)return;
+  var name=st.nearNpc.def.name;
+  if(window.DKNpcDialog){
+   DKNpcDialog.open();
+   var people=document.querySelectorAll("#dkNpcPeople button");
+   people.forEach(function(b){if(b.textContent===name)b.click()});
+   var text=document.getElementById("dkNpcText");
+   if(text)text.textContent=st.nearNpc.def.line+" Quest hubungan: beri hasil kebun di tab Warga untuk hati dan hadiah.";
+  }else if(window.DKKebun)DKKebun.open("warga");
+ });
+ setInterval(function(){
+  if(document.hidden)return;
+  var c=ctx();if(!c||!c.active){hideNpcBtn();return}
+  ensureScene();syncCrops();syncAnimals();ensureLoop();
+ },700);
+ window.DKFarmAnim={
+  sync:function(){ensureScene();syncCrops();syncAnimals();ensureLoop()},
+  plot:function(kind,i,crop){var p=plotPos(i);startAnim({kind:kind,plot:i,crop:crop,target:{x:p.x,z:p.z}})},
+  animal:function(kind,id){ensureScene();var a=nearestAnimal(id);var t=a?{x:a.x,z:a.z}:{x:PEN.x,z:PEN.z};startAnim({kind:kind,animal:id,target:t})},
+  gift:function(name,crop){ensureScene();var n=st.npcs.filter(function(x){return x.def.name===name})[0];var t=n?{x:n.x,z:n.z}:{x:FARM.x,z:FARM.z+3};startAnim({kind:"gift",npc:name,crop:crop,target:t})},
+  state:function(){return {anim:st.anim?st.anim.kind:null,queue:st.queue.length,animals:st.animals.length,npcs:st.npcs.length,nearNpc:st.nearNpc?st.nearNpc.def.name:null}}
+ };
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
