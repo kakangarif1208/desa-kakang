@@ -1,4 +1,6 @@
-# Desa Kakang
+# Desa Kakang: Rise of the Crystal Portal
+
+**Bangun desa. Kuasai portal. Taklukkan PvP.**
 
 Game strategi desa 3D berbasis HTML, CSS, JavaScript, dan Three.js.
 
@@ -10,7 +12,7 @@ https://kakangarif1208.github.io/desa-kakang/
 
 - Bangun dan upgrade desa utama serta Basis Malam
 - Mode Jelajah 3D dengan hero, NPC, portal kristal, minimap, dan hotbar
-- Arena perang layar penuh: kampanye goblin, serang desa, Perang Klan, Versus, dan Serangan Massal
+- Arena perang layar penuh: kampanye goblin, serang desa, Perang Klan, Versus, Serangan Massal, dan PvP Casual melawan pemain asli
 - Hero, pasukan, spell, Battle Pass, misi, liga trofi, dan tutorial
 - UI dark fantasy premium dengan animasi dan mode HEMAT untuk HP
 
