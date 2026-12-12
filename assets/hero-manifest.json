@@ -1,0 +1,71 @@
+{
+  "_comment": "KayKit Adventurers + Character Animations (CC0, Kay Lousberg). Lazy-load hanya hero terpilih di Mode Jelajah NORMAL/ULTRA; HEMAT/gagal = hero prosedural. Animasi native KayKit Rig_Medium (BUKAN Quaternius UAL, rig tidak cocok). File animasi subset 19 klip gameplay dari 77 klip gabungan; data klip tidak diubah. Lihat assets/README-HERO-GLB.md.",
+  "loaderUrl": "assets/vendor/GLTFLoader.js",
+  "animationsUrl": "assets/kaykit/animations/KayKit_Rig_Medium_Animations_Subset.glb",
+  "clips": {
+    "idle": "Idle_A",
+    "walk": "Walking_A",
+    "run": "Running_A",
+    "jump": "Jump_Full_Short",
+    "spin": "Melee_2H_Attack_Spinning",
+    "dash": "Dodge_Forward",
+    "attack": "Melee_1H_Attack_Chop",
+    "skill": "Ranged_Magic_Shoot",
+    "hit": "Hit_A",
+    "death": "Death_A"
+  },
+  "heroes": {
+    "justin": {
+      "character": "Knight",
+      "url": "assets/kaykit/characters/Knight.glb",
+      "rotationY": 0,
+      "targetHeight": 2.15,
+      "clips": { "attack": "Melee_1H_Attack_Chop", "skill": "Melee_1H_Attack_Slice_Horizontal" },
+      "weapons": [
+        { "url": "assets/kaykit/weapons/sword_1handed.glb", "slot": "handslot.r" },
+        { "url": "assets/kaykit/weapons/shield_round.glb", "slot": "handslot.l" }
+      ]
+    },
+    "sinta": {
+      "character": "Ranger",
+      "url": "assets/kaykit/characters/Ranger.glb",
+      "rotationY": 0,
+      "targetHeight": 2.0,
+      "clips": { "idle": "Ranged_Bow_Idle", "run": "Running_HoldingBow", "attack": "Ranged_Bow_Release", "skill": "Ranged_Magic_Shoot" },
+      "weapons": [
+        { "url": "assets/kaykit/weapons/bow_withString.glb", "slot": "handslot.l" }
+      ]
+    },
+    "bima": {
+      "character": "Barbarian",
+      "url": "assets/kaykit/characters/Barbarian.glb",
+      "rotationY": 0,
+      "targetHeight": 2.2,
+      "clips": { "attack": "Melee_2H_Attack_Chop", "skill": "Melee_2H_Attack_Slice" },
+      "weapons": [
+        { "url": "assets/kaykit/weapons/axe_2handed.glb", "slot": "handslot.r" }
+      ]
+    },
+    "dewi": {
+      "character": "Mage",
+      "url": "assets/kaykit/characters/Mage.glb",
+      "rotationY": 0,
+      "targetHeight": 2.18,
+      "clips": { "attack": "Ranged_Magic_Shoot", "skill": "Ranged_Magic_Spellcasting" },
+      "weapons": [
+        { "url": "assets/kaykit/weapons/staff.glb", "slot": "handslot.r" }
+      ]
+    },
+    "arka": {
+      "character": "Rogue_Hooded",
+      "url": "assets/kaykit/characters/Rogue_Hooded.glb",
+      "rotationY": 0,
+      "targetHeight": 2.05,
+      "clips": { "attack": "Melee_Dualwield_Attack_Slice", "skill": "Melee_Dualwield_Attack_Chop" },
+      "weapons": [
+        { "url": "assets/kaykit/weapons/dagger.glb", "slot": "handslot.r" },
+        { "url": "assets/kaykit/weapons/dagger.glb", "slot": "handslot.l" }
+      ]
+    }
+  }
+}
