@@ -1421,7 +1421,7 @@ var idc=1;
 function mk(type,x,y,level){return {uid:idc++,type:type,x:x,y:y,level:level||1,stored:0,construct:0,constructTotal:0,hp:BDEF[type].hp}}
 var S = {
   gold:750, elixir:750, gems:25, trophies:120, xp:340, xpMax:500, level:3,
-  hero:"justin", avatar:"justin", frame:"emas",
+  hero:"justin", avatar:"justin", frame:"emas", wardrobe:null,
   activeVillage:"utama",
   buildings:[ mk("townhall",4,4,1), mk("goldmine",2,3,1), mk("elixirmine",6,3,1), mk("barracks",2,6,1), mk("camp",6,6,1), mk("cannon",4,2,1) ],
   troops:{barb:5,archer:3,giant:0,justin:1,wizard:0,dragon:0,bomber:0,sneaky:0,boxer:0,nightwitch:0},
@@ -2853,7 +2853,7 @@ function exportSave(){
   /* pastikan kedua desa ikut tersimpan apa pun desa yang lagi aktif */
   var mainB=S.buildings,mainT=S.troops;
   if(isNightVillage()){ensureBuilder().buildings=S.buildings;ensureBuilder().troops=S.troops;if(_mainBuildingsCache){mainB=_mainBuildingsCache;mainT=_mainTroopsCache}}
-  var data={v:2,gold:S.gold,elixir:S.elixir,gems:S.gems,trophies:S.trophies,xp:S.xp,xpMax:S.xpMax,level:S.level,buildings:mainB,troops:mainT,activeVillage:S.activeVillage||"utama",builder:JSON.parse(JSON.stringify(ensureBuilder())),spells:S.spells,campaign:S.campaign,missions:S.missions,hero:S.hero,avatar:S.avatar,frame:S.frame,war:JSON.parse(JSON.stringify(ensureWar())),horde:JSON.parse(JSON.stringify(ensureHorde())),pass:JSON.parse(JSON.stringify(ensurePass())),fase1:JSON.parse(JSON.stringify(ensureFase1()))};
+  var data={v:2,gold:S.gold,elixir:S.elixir,gems:S.gems,trophies:S.trophies,xp:S.xp,xpMax:S.xpMax,level:S.level,buildings:mainB,troops:mainT,activeVillage:S.activeVillage||"utama",builder:JSON.parse(JSON.stringify(ensureBuilder())),spells:S.spells,campaign:S.campaign,missions:S.missions,hero:S.hero,avatar:S.avatar,frame:S.frame,wardrobe:(window.DKWardrobe?DKWardrobe.ensure():S.wardrobe),war:JSON.parse(JSON.stringify(ensureWar())),horde:JSON.parse(JSON.stringify(ensureHorde())),pass:JSON.parse(JSON.stringify(ensurePass())),fase1:JSON.parse(JSON.stringify(ensureFase1()))};
   $("saveCode").value=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   toast("💾 Kode simpan dibuat — salin & simpan baik-baik ya!");
 }
@@ -2884,6 +2884,7 @@ function importSave(){
     if(data.hero&&HEROES[data.hero])S.hero=data.hero;
     if(data.avatar&&AVATARS.some(function(a){return a.id===data.avatar}))S.avatar=data.avatar;
     if(data.frame&&FRAMES.some(function(f){return f.id===data.frame}))S.frame=data.frame;
+    S.wardrobe=window.DKWardrobe?DKWardrobe.sanitize(data.wardrobe):(data.wardrobe||null);
     applyHeroStats();
     if(data.missions)S.missions={build:!!data.missions.build,train:!!data.missions.train,win:!!data.missions.win,collect:data.missions.collect|0};
     S.fase1=(data.fase1!==undefined&&data.fase1!==null)?data.fase1:defaultFase1(); ensureFase1();
@@ -4947,6 +4948,7 @@ for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH'
       if(heroWep==='staff')trail.scale.set(0.55,0.55,1);
       if(heroWep!=='bow'){sw.add(trail); u.trail=trail}
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.5,0.045,8,24),new THREE.MeshBasicMaterial({color:0xFFD700})); ring.rotation.x=Math.PI/2; ring.position.y=0.05; g.add(ring);
+      try{if(window.DKWardrobe)DKWardrobe.applyWar(g)}catch(e){}
       g.scale.setScalar(0.98);
     } else { /* militia — warga desa berkampak */
       u.legL=leg(-0.11,0x1E3A8A); u.legR=leg(0.11,0x1E3A8A);
@@ -5671,7 +5673,7 @@ function authSerialize(){
     buildings:JSON.parse(JSON.stringify(mainB)), troops:Object.assign({},mainT), spells:Object.assign({},S.spells),
     activeVillage:S.activeVillage||"utama", builder:builderData,
     campaign:JSON.parse(JSON.stringify(S.campaign||{stars:{}})), missions:Object.assign({},S.missions),
-    hero:S.hero, avatar:S.avatar, frame:S.frame,
+    hero:S.hero, avatar:S.avatar, frame:S.frame, wardrobe:JSON.parse(JSON.stringify((window.DKWardrobe?DKWardrobe.ensure():(S.wardrobe||null)))),
     clan:{lastReq:(S.clan&&S.clan.lastReq)||0, donated:(S.clan&&S.clan.donated)||0},
     war:JSON.parse(JSON.stringify((typeof ensureWar==="function")?ensureWar():(S.war||{}))),
     horde:JSON.parse(JSON.stringify((typeof ensureHorde==="function")?ensureHorde():(S.horde||{}))),
@@ -5694,6 +5696,7 @@ function authApply(data){
   S.hero=(d.hero&&typeof HEROES!=="undefined"&&HEROES[d.hero])?d.hero:"justin";
   S.avatar=(d.avatar&&typeof AVATARS!=="undefined"&&AVATARS.some(function(a){return a.id===d.avatar}))?d.avatar:"justin";
   S.frame=(d.frame&&typeof FRAMES!=="undefined"&&FRAMES.some(function(f){return f.id===d.frame}))?d.frame:"emas";
+  S.wardrobe=window.DKWardrobe?DKWardrobe.sanitize(d.wardrobe):(d.wardrobe||null);
   if(typeof applyHeroStats==="function") applyHeroStats();
   if(d.missions) S.missions={build:!!d.missions.build,train:!!d.missions.train,win:!!d.missions.win,collect:d.missions.collect|0};
   S.fase1=(d.fase1!==undefined&&d.fase1!==null)?d.fase1:((typeof defaultFase1==="function")?defaultFase1():{tutorial:{status:"new",step:0,rewardClaimed:false},goal:{claimed:{}}});
@@ -10403,7 +10406,8 @@ function buildHero(){
   try{if(window.DKPoster)DKPoster.heroTrim(heroParts,function(p,w,h,d,m,x,y,z,c){return ell(p,0.5,m,x,y,z,w,h,d,c,14)},mat)}catch(e){}
   scene.add(heroGroup);
   batchStatic(heroGroup);
-  heroBuiltFor=heroId+"|"+labelText;lastHeroOpacity=1;
+  try{if(window.DKWardrobe)DKWardrobe.applyJelajah(heroGroup)}catch(e){}
+  heroBuiltFor=heroId+"|"+((window.DKWardrobe&&DKWardrobe.signature)?DKWardrobe.signature():"")+"|"+labelText;lastHeroOpacity=1;
   /* swap GLB CC0 bila aset resmi tersedia; prosedural tampil sampai siap */
   if(!heroGLBAttach())heroGLBTryLoad(heroId);
 }
@@ -11028,7 +11032,7 @@ function animate(now){
       else buildBuildings(night);
     }
     var pn=$("hudPlayerName");
-    var wantHero=(S.hero||"justin")+"|"+((typeof getHero==="function")?getHero().name:"")+
+    var wantHero=(S.hero||"justin")+"|"+((window.DKWardrobe&&DKWardrobe.signature)?DKWardrobe.signature():"")+"|"+((typeof getHero==="function")?getHero().name:"")+
       ((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
     if(wantHero!==heroBuiltFor)buildHero();
   }
@@ -15769,6 +15773,206 @@ function init(){
   window.DKMenuRapi={open:openMenu,close:closeMenu,action:action,openDetail:openDetail};
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
+<!-- Wardrobe Hero tahap 1: katalog avatar original Desa Kakang -->
+<style id="dkWardrobeStyle">
+#dkWardrobeSheet{z-index:96}#dkWardrobeSheet .sheet-box{max-width:560px;max-height:94dvh;padding:0;overflow:hidden;background:linear-gradient(180deg,#1b0b38,#2e1065 42%,#fff7ed 42.2%)}
+.dk-w-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:14px 16px;color:#fff;background:linear-gradient(90deg,#2e1065,#6d28d9);border-bottom:2px solid #ffb800}
+.dk-w-head h2{margin:0;font-size:22px}.dk-w-head p{margin:2px 0 0;font-size:12px;opacity:.88}.dk-w-head .close-x{position:static;margin-left:auto;flex:0 0 auto}
+.dk-w-scroll{overflow-y:auto;max-height:calc(94dvh - 72px);padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px))}
+.dk-w-stage{position:relative;height:min(48dvh,390px);min-height:300px;border:2px solid #ffb800;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 24%,#f0abfc55,transparent 34%),linear-gradient(180deg,#160b2e,#4c1d95 58%,#2e1065);box-shadow:inset 0 -38px 60px #0008}
+.dk-w-portal{position:absolute;left:50%;top:8%;width:210px;height:270px;transform:translateX(-50%);border:10px solid #a855f7;border-radius:50%;box-shadow:0 0 34px #c084fc,inset 0 0 44px #7c3aed;opacity:.8}
+.dk-w-floor{position:absolute;left:8%;right:8%;bottom:22px;height:54px;border:3px solid #ffb800;border-radius:50%;background:radial-gradient(ellipse,#facc1544,#7c3aed33 58%,transparent 72%);transform:perspective(180px) rotateX(58deg)}
+.dk-w-hero{position:absolute;left:50%;bottom:34px;width:190px;height:300px;transform-origin:50% 100%;transition:transform .28s ease;filter:drop-shadow(0 16px 18px #0009)}
+.dk-w-hero.pose-battle{transform:translateX(-54%) rotate(-4deg) scale(1.03)}.dk-w-hero.pose-skill{transform:translateX(-50%) translateY(-12px) scale(1.06)}
+.dk-w-hero.cam-front{transform:translateX(-50%)}.dk-w-hero.cam-side{transform:translateX(-50%) perspective(600px) rotateY(-22deg)}.dk-w-hero.cam-close{transform:translateX(-50%) translateY(54px) scale(1.38)}
+.dk-w-hero.pose-battle.cam-side{transform:translateX(-54%) perspective(600px) rotateY(-22deg) rotate(-4deg) scale(1.03)}.dk-w-hero.pose-skill.cam-close{transform:translateX(-50%) translateY(42px) scale(1.45)}
+.dk-w-cape{position:absolute;left:28px;top:92px;width:134px;height:196px;background:linear-gradient(160deg,var(--cape1),var(--cape2));clip-path:polygon(18% 0,82% 0,100% 100%,72% 88%,50% 100%,28% 88%,0 100%);border-radius:45% 45% 18px 18px}
+.dk-w-cape:after{content:"☾";position:absolute;left:50%;top:72px;transform:translateX(-50%);color:#fde68a;font-size:42px;text-shadow:0 0 12px #ffb800}
+.dk-w-leg{position:absolute;bottom:8px;width:34px;height:92px;background:linear-gradient(#312e81,#17112e);border-radius:16px 16px 8px 8px}.dk-w-leg.l{left:58px}.dk-w-leg.r{right:58px}.dk-w-leg:after{content:"";position:absolute;left:-4px;right:-8px;bottom:-4px;height:18px;background:#5b3a1e;border-top:4px solid #ffb800;border-radius:10px}
+.dk-w-armor{position:absolute;left:48px;top:104px;width:94px;height:112px;background:linear-gradient(150deg,var(--armor1),var(--armor2) 62%,#1e1b4b);clip-path:polygon(18% 0,82% 0,100% 28%,84% 100%,16% 100%,0 28%);border-radius:24px}
+.dk-w-armor:before{content:"◆";position:absolute;left:50%;top:34px;transform:translateX(-50%);color:#f0abfc;font-size:34px;text-shadow:0 0 14px #e879f9}.dk-w-armor:after{content:"";position:absolute;left:12px;right:12px;bottom:14px;height:12px;background:#ffb800;border-radius:99px}
+.dk-w-shoulder{position:absolute;top:96px;width:48px;height:42px;background:linear-gradient(145deg,#fde68a,var(--armor1));border-radius:50% 50% 42% 42%}.dk-w-shoulder.l{left:28px}.dk-w-shoulder.r{right:28px}
+.dk-w-arm{position:absolute;top:126px;width:28px;height:88px;background:linear-gradient(var(--armor1),#312e81);border-radius:16px;transform-origin:top center}.dk-w-arm.l{left:36px;transform:rotate(14deg)}.dk-w-arm.r{right:36px;transform:rotate(-18deg)}.pose-battle .dk-w-arm.r{transform:rotate(-72deg)}.pose-skill .dk-w-arm.r{transform:rotate(-132deg)}
+.dk-w-head2{position:absolute;left:58px;top:28px;width:74px;height:86px;background:linear-gradient(#f6cfa8,#eab68c);border-radius:46% 46% 44% 44%}
+.dk-w-hair{position:absolute;left:50px;top:16px;width:90px;height:58px;background:linear-gradient(150deg,var(--hair1),var(--hair2));border-radius:52% 52% 28% 28%;clip-path:polygon(0 42%,12% 8%,38% 0,64% 8%,88% 0,100% 42%,88% 78%,66% 58%,42% 76%,18% 58%,4% 82%)}
+.dk-w-hair.long{height:150px;clip-path:polygon(8% 0,92% 0,100% 100%,76% 82%,62% 100%,38% 82%,22% 100%,0 100%)}.dk-w-hair.spiky{clip-path:polygon(0 70%,12% 18%,28% 52%,42% 0,56% 48%,72% 4%,84% 52%,100% 20%,94% 78%,70% 60%,42% 80%,14% 62%)}.dk-w-hair.hood{background:linear-gradient(150deg,var(--hair1),var(--hair2));border-radius:50% 50% 36% 36%;height:104px;clip-path:polygon(50% 0,96% 24%,88% 100%,66% 76%,34% 76%,12% 100%,4% 24%)}
+.dk-w-eye{position:absolute;top:66px;width:10px;height:13px;background:#21130d;border-radius:50%;box-shadow:inset 2px 2px #fff}.dk-w-eye.l{left:76px}.dk-w-eye.r{right:76px}.dk-w-mouth{position:absolute;left:86px;top:92px;width:18px;height:9px;border-bottom:3px solid #9a3b2e;border-radius:50%}
+.dk-w-facefx{position:absolute;left:64px;top:58px;width:62px;height:48px;pointer-events:none}.dk-w-facefx.tattoo:before{content:"☾";position:absolute;right:0;color:var(--face);font-size:24px;text-shadow:0 0 8px var(--face)}.dk-w-facefx.mask{top:54px;height:34px;background:linear-gradient(90deg,transparent,var(--face),transparent);clip-path:polygon(0 28%,22% 0,78% 0,100% 28%,82% 100%,18% 100%);opacity:.88}.dk-w-facefx.glow{box-shadow:inset 0 0 18px var(--face);border-radius:50%}
+.dk-w-weapon{position:absolute;right:8px;top:78px;width:18px;height:150px;background:linear-gradient(90deg,#fff7cc,var(--weapon),#f59e0b);clip-path:polygon(50% 0,100% 18%,72% 78%,100% 88%,50% 100%,0 88%,28% 78%,0 18%);transform:rotate(24deg);transform-origin:50% 82%;filter:drop-shadow(0 0 12px var(--weapon))}.pose-battle .dk-w-weapon{transform:rotate(72deg)}.pose-skill .dk-w-weapon{transform:rotate(-28deg) scale(1.12)}
+.dk-w-aura{position:absolute;left:50%;bottom:16px;width:210px;height:58px;transform:translateX(-50%);border:5px solid var(--aura);border-radius:50%;box-shadow:0 0 24px var(--aura),inset 0 0 24px var(--aura);opacity:.9}.dk-w-aura:before,.dk-w-aura:after{content:"◆";position:absolute;top:-76px;color:var(--aura);font-size:28px;text-shadow:0 0 14px var(--aura)}.dk-w-aura:before{left:2px}.dk-w-aura:after{right:2px}
+.dk-w-acc{position:absolute;left:50%;top:2px;transform:translateX(-50%);font-size:42px;color:#fde68a;text-shadow:0 0 16px #ffb800;z-index:4}.dk-w-acc.wings{top:82px;font-size:76px;letter-spacing:72px;text-indent:36px;opacity:.92}.dk-w-acc.halo{top:-2px}.dk-w-acc.dragon{left:auto;right:2px;transform:none;top:54px;font-size:46px}
+.dk-w-controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dk-w-controls button,.dk-w-cats button{min-height:44px;border:2px solid #c4b5fd;background:#fff;color:#2e1065;border-radius:999px;padding:8px 12px;font-weight:950;cursor:pointer}.dk-w-controls button.active,.dk-w-cats button.active{background:linear-gradient(90deg,#6d28d9,#9333ea);color:#fff;border-color:#ffb800}
+.dk-w-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.dk-w-cats::-webkit-scrollbar{display:none}.dk-w-cats button{flex:0 0 auto}
+.dk-w-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dk-w-item{min-height:132px;border:2px solid #ddd6fe;border-radius:18px;background:#fff;padding:10px 7px;color:#2e1065;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}.dk-w-item.selected{border-color:#ffb800;background:linear-gradient(160deg,#fff7ed,#ede9fe);box-shadow:0 0 0 2px #f59e0b55}.dk-w-swatch{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:30px;color:#fff;text-shadow:0 2px 8px #0008;border:2px solid #fff;box-shadow:0 5px 14px #4c1d9533}.dk-w-item small{font-size:11px;line-height:1.25}.dk-w-status{margin-top:auto;font-size:11px;padding:4px 7px;border-radius:999px;background:#ede9fe}.dk-w-item.selected .dk-w-status{background:#ffb800}
+.dk-w-note{font-size:12px;line-height:1.45;color:#5b21b6;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:14px;padding:10px;margin:10px 0}
+@media(max-width:380px){.dk-w-grid{grid-template-columns:repeat(2,1fr)}.dk-w-stage{min-height:285px}.dk-w-hero{transform-origin:50% 100%}}
+body.vfx-hemat .dk-w-hero,body.ui-reduced .dk-w-hero{transition:none}body.vfx-hemat .dk-w-portal,body.vfx-hemat .dk-w-aura{box-shadow:none}
+</style>
+<div class="sheet" id="dkWardrobeSheet" role="dialog" aria-label="Wardrobe Hero Desa Kakang">
+ <div class="sheet-box">
+  <div class="dk-w-head"><div><h2>👗 Wardrobe Hero</h2><p id="dkWardrobeSub">Avatar original Desa Kakang • kosmetik saja</p></div><button class="close-x" onclick="closeSheet('dkWardrobeSheet')" aria-label="Tutup wardrobe">✕</button></div>
+  <div class="dk-w-scroll">
+   <div class="dk-w-stage" aria-label="Pratinjau hero">
+    <div class="dk-w-portal"></div><div class="dk-w-floor"></div>
+    <div class="dk-w-hero cam-front pose-stand" id="dkWardrobeHero">
+     <div class="dk-w-aura"></div><div class="dk-w-cape"></div><div class="dk-w-leg l"></div><div class="dk-w-leg r"></div>
+     <div class="dk-w-arm l"></div><div class="dk-w-arm r"></div><div class="dk-w-armor"></div><div class="dk-w-shoulder l"></div><div class="dk-w-shoulder r"></div>
+     <div class="dk-w-head2"></div><div class="dk-w-hair"></div><div class="dk-w-eye l"></div><div class="dk-w-eye r"></div><div class="dk-w-mouth"></div><div class="dk-w-facefx"></div>
+     <div class="dk-w-weapon"></div><div class="dk-w-acc"></div>
+    </div>
+   </div>
+   <div class="dk-w-controls" id="dkWardrobePose"></div>
+   <div class="dk-w-controls" id="dkWardrobeCamera"></div>
+   <div class="dk-w-cats" id="dkWardrobeCats"></div>
+   <div class="dk-w-grid" id="dkWardrobeGrid"></div>
+   <p class="dk-w-note">Pratinjau gaya avatar. Di Mode Jelajah NORMAL/ULTRA warna &amp; lapisan dipakai pada model GLB; HEMAT memakai hero prosedural. Wardrobe murni kosmetik—tidak menambah HP/damage.</p>
+   <button class="btn btn-green" style="width:100%" onclick="closeSheet('dkWardrobeSheet')">✅ Selesai — Pakai Gaya Ini</button>
+  </div>
+ </div>
+</div>
+<script id="dkWardrobeScript">
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+var CATS=[
+ {id:"hair",name:"Rambut",icon:"💇"},{id:"face",name:"Wajah",icon:"😊"},
+ {id:"armor",name:"Armor",icon:"🛡️"},{id:"cape",name:"Jubah",icon:"🧥"},
+ {id:"weapon",name:"Senjata",icon:"⚔️"},{id:"aura",name:"Aura",icon:"🔮"},
+ {id:"accessory",name:"Aksesori",icon:"👑"}];
+function it(id,cat,name,icon,c1,c2,style,unlock){return{id:id,cat:cat,name:name,icon:icon,c1:c1,c2:c2,style:style||"",unlock:unlock||{type:"free"}}}
+var ITEMS=[
+ it("hair-swept","hair","Sapu Kristal","💇","#5b3418","#241105","swept"),it("hair-long","hair","Panjang Bulan","🌙","#312e81","#120826","long"),it("hair-spiky","hair","Jambul Naga","🐲","#7c3aed","#2e1065","spiky",{type:"gems",cost:15}),it("hair-hood","hair","Kerudung Portal","🔮","#4c1d95","#160b2e","hood",{type:"level",req:5}),
+ it("face-natural","face","Wajah Berani","😊","#f0abfc","#9333ea","natural"),it("face-tattoo","face","Tato Bulan Sabit","☾","#c084fc","#6d28d9","tattoo"),it("face-mask","face","Topeng Kristal","🎭","#7c3aed","#f59e0b","mask",{type:"gems",cost:20}),it("face-glow","face","Mata Portal","👁️","#e879f9","#7c3aed","glow",{type:"stars",req:6}),
+ it("armor-royal","armor","Armor Kerajaan Ungu","🛡️","#6d28d9","#2e1065","royal"),it("armor-dawn","armor","Armor Fajar Emas","🌅","#b45309","#4c1d95","dawn"),it("armor-crystal","armor","Armor Kristal Naga","🐉","#9333ea","#1e1b4b","crystal",{type:"gems",cost:30}),it("armor-night","armor","Armor Penjaga Malam","🌌","#312e81","#09051c","night",{type:"level",req:7}),
+ it("cape-royal","cape","Jubah Bulan Sabit","☾","#5b21b6","#1e1b4b","royal"),it("cape-dawn","cape","Jubah Senja","🌇","#c2410c","#581c87","dawn"),it("cape-dragon","cape","Jubah Sayap Naga","🦇","#7e22ce","#17082e","dragon",{type:"gems",cost:25}),it("cape-star","cape","Jubah Bintang Desa","✨","#4338ca","#160b2e","star",{type:"stars",req:9}),
+ it("weapon-crystal","weapon","Pedang Kristal Emas","🗡️","#fde68a","#9333ea","crystal"),it("weapon-portal","weapon","Senjata Portal Ungu","🔮","#e879f9","#6d28d9","portal"),it("weapon-dragon","weapon","Senjata Api Naga","🔥","#fb923c","#dc2626","dragon",{type:"gems",cost:30}),it("weapon-moon","weapon","Senjata Bulan Perak","🌙","#e0e7ff","#7c3aed","moon",{type:"level",req:6}),
+ it("aura-rune","aura","Aura Rune Ungu","🔮","#c084fc","#7c3aed","rune"),it("aura-gold","aura","Aura Emas Kerajaan","👑","#facc15","#b45309","gold"),it("aura-dragon","aura","Aura Api Naga","🐲","#fb7185","#ea580c","dragon",{type:"gems",cost:25}),it("aura-star","aura","Aura Bintang Portal","⭐","#a5b4fc","#6d28d9","star",{type:"stars",req:12}),
+ it("acc-circlet","accessory","Mahkota Kristal","👑","#fde68a","#9333ea","circlet"),it("acc-halo","accessory","Halo Portal","⭕","#f0abfc","#7c3aed","halo"),it("acc-wings","accessory","Sayap Kristal","🪽","#c084fc","#6d28d9","wings",{type:"gems",cost:40}),it("acc-dragon","accessory","Naga Kecil Penjaga","🐉","#a855f7","#f59e0b","dragon",{type:"level",req:8})
+];
+var BYID={};ITEMS.forEach(function(x){BYID[x.id]=x});
+var DEFAULTS={hair:"hair-swept",face:"face-natural",armor:"armor-royal",cape:"cape-royal",weapon:"weapon-crystal",aura:"aura-rune",accessory:"acc-circlet"};
+var cat="hair",pose="stand",camera="front";
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function defaultState(){var owned=[];ITEMS.forEach(function(x){if(x.unlock.type==="free")owned.push(x.id)});return{v:1,equipped:clone(DEFAULTS),owned:owned,pose:"stand",camera:"front"}}
+function sanitize(raw){
+ var d=defaultState(),out=defaultState();
+ if(raw&&typeof raw==="object"){
+  if(raw.equipped&&typeof raw.equipped==="object")CATS.forEach(function(c){var id=raw.equipped[c.id];if(BYID[id]&&BYID[id].cat===c.id)out.equipped[c.id]=id});
+  if(Array.isArray(raw.owned))raw.owned.slice(0,200).forEach(function(id){if(BYID[id]&&out.owned.indexOf(id)<0)out.owned.push(id)});
+  if(["stand","battle","skill"].indexOf(raw.pose)>=0)out.pose=raw.pose;
+  if(["front","side","close"].indexOf(raw.camera)>=0)out.camera=raw.camera;
+ }
+ CATS.forEach(function(c){var id=out.equipped[c.id];if(out.owned.indexOf(id)<0&&!missionUnlocked(BYID[id]))out.equipped[c.id]=d.equipped[c.id]});
+ return out;
+}
+function ensure(){if(typeof S==="undefined")return defaultState();S.wardrobe=sanitize(S.wardrobe);return S.wardrobe}
+function stars(){var n=0;try{Object.keys(S.campaign.stars||{}).forEach(function(k){n+=S.campaign.stars[k]|0})}catch(e){}return n}
+function missionUnlocked(x){if(!x)return false;if(x.unlock.type==="free")return true;if(x.unlock.type==="level")return (S.level|0)>=x.unlock.req;if(x.unlock.type==="stars")return stars()>=x.unlock.req;return false}
+function owned(x){var w=ensure();return w.owned.indexOf(x.id)>=0||missionUnlocked(x)}
+function status(x){var w=ensure();if(w.equipped[x.cat]===x.id)return"✓ DIPAKAI";if(owned(x))return"TERBUKA";if(x.unlock.type==="gems")return"💎 "+x.unlock.cost+" gems";if(x.unlock.type==="level")return"🔒 Level "+(S.level|0)+"/"+x.unlock.req;if(x.unlock.type==="stars")return"⭐ Kampanye "+stars()+"/"+x.unlock.req;return"🔒 Terkunci"}
+function item(catId){var w=ensure();return BYID[w.equipped[catId]]||BYID[DEFAULTS[catId]]}
+function signature(){var w=ensure();return CATS.map(function(c){return w.equipped[c.id]}).join("|")}
+function save(){try{if(typeof authSaveNow==="function")authSaveNow(false)}catch(e){}try{if(typeof render==="function")render()}catch(e){}}
+function equip(id){
+ var x=BYID[id];if(!x)return;var w=ensure();
+ if(!owned(x)){
+  if(x.unlock.type==="gems"){
+   if((S.gems|0)<x.unlock.cost){if(window.toast)toast("💎 Gems belum cukup untuk "+x.name+". Perlu "+x.unlock.cost+" gems.");return}
+   S.gems-=x.unlock.cost;w.owned.push(x.id);if(window.toast)toast("✨ "+x.name+" terbuka permanen!");
+  }else{if(window.toast)toast("🔒 "+x.name+" — "+status(x));return}
+ }
+ w.equipped[x.cat]=x.id;save();renderWardrobe();
+ if(window.AudioSys)AudioSys.play("pop");
+ if(window.toast)toast(x.icon+" Dipakai: "+x.name);
+}
+function setPose(p){pose=p;ensure().pose=p;save();renderWardrobe()}
+function setCamera(c){camera=c;ensure().camera=c;save();renderWardrobe()}
+function preview(){
+ var h=$("dkWardrobeHero");if(!h)return;var w=ensure();pose=w.pose;camera=w.camera;
+ h.className="dk-w-hero cam-"+camera+" pose-"+pose;
+ var hair=item("hair"),face=item("face"),armor=item("armor"),cape=item("cape"),weapon=item("weapon"),aura=item("aura"),acc=item("accessory");
+ h.style.setProperty("--hair1",hair.c1);h.style.setProperty("--hair2",hair.c2);
+ h.style.setProperty("--face",face.c1);h.style.setProperty("--armor1",armor.c1);h.style.setProperty("--armor2",armor.c2);
+ h.style.setProperty("--cape1",cape.c1);h.style.setProperty("--cape2",cape.c2);
+ h.style.setProperty("--weapon",weapon.c1);h.style.setProperty("--aura",aura.c1);
+ var hairEl=h.querySelector(".dk-w-hair");hairEl.className="dk-w-hair "+hair.style;
+ var faceEl=h.querySelector(".dk-w-facefx");faceEl.className="dk-w-facefx "+face.style;
+ var accEl=h.querySelector(".dk-w-acc");accEl.className="dk-w-acc "+acc.style;
+ accEl.textContent=acc.style==="wings"?"🪽🪽":acc.style==="dragon"?"🐉":acc.style==="halo"?"⭕":"👑";
+ var sub=$("dkWardrobeSub");if(sub)sub.textContent=((window.getHero&&getHero().name)||"Hero")+" • 💎 "+(S.gems|0)+" • kosmetik saja";
+}
+function buttons(host,defs,current,fn){if(!host)return;host.innerHTML="";defs.forEach(function(d){var b=document.createElement("button");b.type="button";b.textContent=d[1];b.className=current===d[0]?"active":"";b.onclick=function(){fn(d[0])};host.appendChild(b)})}
+function renderWardrobe(){
+ ensure();preview();
+ buttons($("dkWardrobePose"),[["stand","🧍 Berdiri"],["battle","⚔️ Pose Tempur"],["skill","🔮 Pose Skill"]],pose,setPose);
+ buttons($("dkWardrobeCamera"),[["front","📷 Depan"],["side","↪️ Samping"],["close","🔍 Dekat"]],camera,setCamera);
+ var cats=$("dkWardrobeCats");if(cats){cats.innerHTML="";CATS.forEach(function(c){var b=document.createElement("button");b.type="button";b.textContent=c.icon+" "+c.name;b.className=cat===c.id?"active":"";b.onclick=function(){cat=c.id;renderWardrobe()};cats.appendChild(b)})}
+ var grid=$("dkWardrobeGrid");if(!grid)return;grid.innerHTML="";
+ ITEMS.filter(function(x){return x.cat===cat}).forEach(function(x){
+  var b=document.createElement("button");b.type="button";b.className="dk-w-item"+(ensure().equipped[cat]===x.id?" selected":"");
+  b.innerHTML='<span class="dk-w-swatch" style="background:linear-gradient(145deg,'+x.c1+','+x.c2+')">'+x.icon+'</span><span>'+x.name+'</span><small>'+(x.unlock.type==="free"?"Gratis":x.unlock.type==="gems"?"Beli permanen":"Hadiah progres")+'</small><span class="dk-w-status">'+status(x)+'</span>';
+  b.onclick=function(){equip(x.id)};grid.appendChild(b);
+ });
+}
+function open(){ensure();renderWardrobe();var s=$("dkWardrobeSheet");if(s)s.classList.add("open");if(window.AudioSys)AudioSys.play("pop")}
+function hex(c){return parseInt(String(c).replace("#",""),16)}
+function disposeOverlay(g){if(!g)return;g.traverse(function(o){if(o.geometry&&o.geometry.dispose)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()});if(g.parent)g.parent.remove(g)}
+function applyOverlay(group,scale,war){
+ if(!group||typeof THREE==="undefined")return false;
+ var old=group.getObjectByName("dkWardrobeOverlay");disposeOverlay(old);
+ var hemat=document.body&&document.body.classList.contains("vfx-hemat");
+ var g=new THREE.Group();g.name="dkWardrobeOverlay";g.userData.noBatch=true;
+ function mat(c,e,op){return new THREE.MeshStandardMaterial({color:hex(c),emissive:hex(e||c),emissiveIntensity:hemat?0.18:0.42,roughness:0.42,metalness:0.28,transparent:op!=null,opacity:op==null?1:op,side:THREE.DoubleSide})}
+ function mesh(geo,m,x,y,z){var o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=false;o.receiveShadow=false;o.userData.noBatch=true;g.add(o);return o}
+ var hair=item("hair"),face=item("face"),armor=item("armor"),cape=item("cape"),weapon=item("weapon"),aura=item("aura"),acc=item("accessory");
+ var k=scale||1;
+ /* jubah belakang + lis emas */
+ var capeMesh=mesh(new THREE.PlaneGeometry(0.92*k,1.28*k,1,1),mat(cape.c1,cape.c2),0,1.08*k,-0.34*k);capeMesh.rotation.x=0.1;
+ mesh(new THREE.BoxGeometry(0.78*k,0.055*k,0.025*k),mat("#ffb800","#b45309"),0,0.47*k,-0.36*k);
+ /* armor: bahu + kristal dada */
+ [-1,1].forEach(function(s){var p=mesh(new THREE.SphereGeometry(0.19*k,12,8),mat(armor.c1,armor.c2),0.43*s*k,1.48*k,0);p.scale.set(1.15,0.72,1)});
+ var chest=mesh(new THREE.OctahedronGeometry(0.13*k),mat(armor.c1,"#e879f9"),0,1.28*k,0.34*k);chest.scale.y=1.45;
+ /* rambut/kerudung + wajah */
+ var hairMesh=mesh(new THREE.SphereGeometry(0.3*k,14,10),mat(hair.c1,hair.c2),0,1.98*k,-0.04*k);hairMesh.scale.set(0.95,hair.style==="long"?1.45:0.78,0.95);
+ if(hair.style==="spiky")for(var i=-1;i<=1;i++){var sp=mesh(new THREE.ConeGeometry(0.09*k,0.34*k,7),mat(hair.c1,hair.c2),0.16*i*k,2.22*k,0);sp.rotation.z=-0.35*i}
+ if(face.style!=="natural"){var fx=mesh(new THREE.PlaneGeometry(0.34*k,0.16*k),mat(face.c1,face.c1,0.72),0,1.86*k,0.29*k);fx.rotation.x=-0.08}
+ /* aksen senjata di sisi kanan, tidak mengganti kelas senjata */
+ var blade=mesh(new THREE.ConeGeometry(0.075*k,0.82*k,6),mat(weapon.c1,weapon.c2),0.62*k,1.18*k,0.18*k);blade.rotation.z=-0.55;blade.scale.z=0.38;
+ /* aura lantai + pecahan kristal (HEMAT hanya cincin) */
+ var ring=mesh(new THREE.TorusGeometry(0.68*k,0.035*k,8,36),new THREE.MeshBasicMaterial({color:hex(aura.c1),transparent:true,opacity:hemat?0.65:0.92}),0,0.045*k,0);ring.rotation.x=Math.PI/2;
+ if(!hemat)for(var j=0;j<4;j++){var a=j*Math.PI/2+0.4;var sh=mesh(new THREE.OctahedronGeometry(0.075*k),mat(aura.c1,aura.c2),Math.cos(a)*0.62*k,(0.55+(j%2)*0.42)*k,Math.sin(a)*0.62*k);sh.scale.y=1.8}
+ /* aksesori */
+ if(acc.style==="wings"&&!hemat){[-1,1].forEach(function(s){var wing=mesh(new THREE.PlaneGeometry(0.78*k,0.42*k),mat(acc.c1,acc.c2,0.82),0.62*s*k,1.48*k,-0.3*k);wing.rotation.z=0.55*s;wing.rotation.y=-0.35*s})}
+ else if(acc.style==="dragon"){var dr=mesh(new THREE.OctahedronGeometry(0.16*k),mat(acc.c1,acc.c2),0.58*k,1.82*k,0.05*k);dr.scale.set(1.25,0.8,0.8)}
+ else{var halo=mesh(new THREE.TorusGeometry(acc.style==="halo"?0.3*k:0.24*k,0.035*k,8,28),mat("#fde68a",acc.c1),0,2.22*k,0);halo.rotation.x=Math.PI/2.25}
+ group.add(g);return true;
+}
+function applyJelajah(group){return applyOverlay(group,1,false)}
+function applyWar(group){return applyOverlay(group,0.82,true)}
+function injectEntries(){
+ var grid=document.querySelector("#dkGroupDesa .dk-grid");
+ if(grid&&!grid.querySelector("[data-dk-wardrobe]")){
+  var b=document.createElement("button");b.className="dk-feature";b.setAttribute("data-dk-wardrobe","1");
+  b.innerHTML="<span>👗</span>Wardrobe<small>Avatar hero</small>";
+  b.onclick=function(){var m=$("dkMenuSheet");if(m)m.classList.remove("open");open()};
+  var heroBtn=grid.querySelector('[data-dk-action="hero"]');
+  if(heroBtn&&heroBtn.nextSibling)grid.insertBefore(b,heroBtn.nextSibling);else grid.appendChild(b);
+ }
+ var heroSheet=$("heroSheet");
+ if(heroSheet&&!$("dkWardrobeEntry")){
+  var btn=document.createElement("button");btn.id="dkWardrobeEntry";btn.className="btn btn-gold";btn.style.cssText="width:100%;margin-top:14px";
+  btn.textContent="👗 Wardrobe Hero — Rambut, Armor, Jubah, Aura";
+  btn.onclick=function(){heroSheet.classList.remove("open");open()};
+  var box=heroSheet.querySelector(".sheet-box");if(box)box.appendChild(btn);
+ }
+}
+window.DKWardrobe={open:open,render:renderWardrobe,ensure:ensure,sanitize:sanitize,signature:signature,applyJelajah:applyJelajah,applyWar:applyWar,catalog:ITEMS,categories:CATS};
+window.openWardrobeHero=open;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){ensure();injectEntries()});
+else{ensure();injectEntries()}
 })();
 </script>
 
