@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="login-jelajah-fix-20261213">
+<meta name="dk-build" content="kebun-santai-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -17671,5 +17671,520 @@ window.DKFishingAnim={
 };
 })();
 </script>
+<!-- Tutorial Mode Jelajah: menggantikan langkah Mode Desa lama -->
+<style id="dkTutorialJelajahStyle">
+body.dk-tutorial-jelajah .tutorial-coach{left:50%;right:auto;transform:translateX(-50%);width:min(430px,calc(100vw - 16px));bottom:calc(var(--dk-nav-h,64px) + 14px + env(safe-area-inset-bottom,0px));max-height:176px;overflow:hidden;padding:9px 11px;border-radius:18px;z-index:93}
+body.dk-tutorial-jelajah .tutorial-coach .tc-step{font-size:10.5px}
+body.dk-tutorial-jelajah .tutorial-coach h3{font-size:15px;margin:1px 26px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-tutorial-jelajah .tutorial-coach p{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.dk-tutorial-jelajah .tutorial-coach .tc-arrow{display:block;font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.dk-tutorial-jelajah .tutorial-coach .tc-actions{margin-top:6px}
+body.dk-tutorial-jelajah .tutorial-coach .tc-actions .btn{min-height:44px;padding:8px 10px}
+body.dk-tutorial-jelajah .tutorial-coach .tc-small{margin-top:5px}
+body.dk-tutorial-jelajah .tutorial-coach .tc-small button{min-height:40px;padding:6px 7px;font-size:12px}
+body.dk-tutorial-jelajah #dkTutorialPill{right:8px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:93}
+body.dk-tutorial-jelajah.fase1-coach-visible .app{padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+body.dk-tutorial-jelajah:has(#jelajahRoot.open) .tutorial-coach{left:50%;right:auto;transform:translateX(-50%);width:min(340px,calc(100vw - 124px));bottom:calc(148px + env(safe-area-inset-bottom,0px));max-height:168px}
+@media(max-height:680px){body.dk-tutorial-jelajah:has(#jelajahRoot.open) .tutorial-coach{bottom:calc(140px + env(safe-area-inset-bottom,0px));max-height:160px}body.dk-tutorial-jelajah #dkTutorialPill{bottom:calc(140px + env(safe-area-inset-bottom,0px))}}
+body.vfx-hemat.dk-tutorial-jelajah .tutorial-coach{box-shadow:none}
+</style>
+<script id="dkTutorialJelajahScript">
+(function(){
+"use strict";
+if(window.__dkTutorialJelajah)return;window.__dkTutorialJelajah=true;
+document.body.classList.add("dk-tutorial-jelajah");
+window.__dkBuild="tutorial-jelajah-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","tutorial-jelajah-20261213");
+function $(id){return document.getElementById(id)}
+var STEPS=[
+ {title:"1. Jalan dengan joystick 🕹️",target:"jelJoy",action:"🕹️ Tunjukkan Joystick",hint:"Geser joystick kiri bawah untuk berjalan.",text:"Kamu sekarang di Mode Jelajah. Geser joystick kiri bawah dan jalan sebentar mengelilingi portal."},
+ {title:"2. Putar kamera 📷",target:"jelCamDock",action:"📷 Putar Kamera Sekali",hint:"Geser layar kosong atau pakai tombol kamera.",text:"Geser area kosong untuk melihat kiri, kanan, dan depan hero. Cubit untuk zoom, ketuk dua kali untuk reset."},
+ {title:"3. Ngobrol dengan warga 💬",target:"dkNpcBtn",action:"💬 Buka Dialog Warga",hint:"Pilih warga lalu ketuk satu topik.",text:"Ketuk tombol Warga, pilih Bu Sari atau warga lain, lalu tanya tentang desa, quest, perang, atau portal."},
+ {title:"4. Keluar gerbang & peta dunia 🗺️",target:"jelMinimapWrap",action:"🗺️ Buka Peta Dunia",hint:"Jalan ke Gerbang Utara atau perjalanan cepat dari peta.",text:"Keluar lewat Gerbang Utara, atau ketuk minimap untuk membuka Peta Dunia dan memilih zona luar desa."},
+ {title:"5. Coba aktivitas dunia 🎣",target:"dkTasBtn",action:"🎣 Ke Danau & Memancing",hint:"Lempar kail, tunggu sambaran, lalu tarik.",text:"Di Danau Kristal kamu bisa memancing. Zona lain punya panen bunga, tambang kristal, dan event portal."},
+ {title:"6. Serangan combo ⚔️",target:"jelAttackBtn",action:"⚔️ Tunjukkan Tombol Combo",hint:"Tekan COMBO 3 kali berantai.",text:"Tekan tombol COMBO tiga kali berantai untuk tebasan, ayunan horizontal, lalu putaran kristal."},
+ {title:"7. Kampanye Goblin (opsional) 🗺️",target:"qCampaign",action:"🗺️ Buka Kampanye Goblin",hint:"Boleh dilewati dengan tombol Nanti saja.",text:"Kalau siap berperang, buka Kampanye Goblin Level 1. Ini opsional; kamu juga bisa lanjut menjelajah dulu."},
+ {title:"8. Klaim hadiah tutorial 🎁",target:null,action:"🎁 Klaim Hadiah Tutorial",hint:"Hadiah hanya bisa diklaim sekali.",text:"Hebat! Kamu sudah bisa menjelajah, ngobrol, keluar desa, beraktivitas, dan combo. Klaim +100 🪙 +100 🧪 +5 💎."}
+];
+var base=null,flags=null,lastStep=-1;
+function tut(){
+ var f=ensureFase1(),t=f.tutorial;
+ if(t.jv!==1){t.jv=1;t.jstep=(t.status==="done"?7:0)}
+ var n=Math.floor(Number(t.jstep)||0);t.jstep=Math.max(0,Math.min(7,n));
+ t.step=Math.min(t.jstep,4); /* kompatibilitas klien/save lama */
+ return t;
+}
+function pos(){try{return window.Jelajah&&Jelajah.pos?Jelajah.pos():{x:0,z:10.5}}catch(e){return{x:0,z:10.5}}}
+function yaw(){try{var c=window.__jelajahCamera&&window.__jelajahCamera();return c?c.yaw:0}catch(e){return 0}}
+function actTotal(){try{var st=S.aktivitas&&S.aktivitas.stats;return st?((st.fish|0)+(st.gather|0)+(st.mine|0)+(st.portal|0)):0}catch(e){return 0}}
+function campaignStars(){try{return ((S.campaign&&S.campaign.stars)||{})[1]|0}catch(e){return 0}}
+function resetBase(){
+ var p=pos();base={x:p.x,z:p.z,yaw:yaw(),act:actTotal(),stars:campaignStars()};
+ flags={npc:false,map:false,activity:false,combo:0,camera:false,battleSeen:false};
+ lastStep=tut().jstep;
+}
+function jelajahActive(){return !!(window.Jelajah&&Jelajah.isActive&&Jelajah.isActive())}
+function gateOpen(){var g=$("authOverlay");return !!(g&&g.classList.contains("open"))}
+function panelOpen(){
+ var ids=["dkNpcPanel","dkAktPanel","dkKebunPanel","jelWorldMap","jelMenu","jelChat","battleOverlay","hordeOverlay"];
+ for(var i=0;i<ids.length;i++){var el=$(ids[i]);if(el&&el.classList.contains("open"))return true}
+ return !!document.querySelector(".sheet.open");
+}
+function clearHighlight(){document.querySelectorAll(".fase1-highlight").forEach(function(el){el.classList.remove("fase1-highlight")})}
+function syncVisibility(){
+ var coach=$("tutorialCoach");if(!coach)return false;
+ var t=tut(),step=STEPS[t.jstep];
+ if(!window.tutorialActive||!step){coach.classList.remove("open","tc-hidden");document.body.classList.remove("fase1-coach-visible");clearHighlight();return false}
+ coach.classList.add("open");
+ if(coach.dataset.dkMinimized==="1"){coach.classList.add("tc-hidden");document.body.classList.remove("fase1-coach-visible");clearHighlight();return false}
+ if(gateOpen()||panelOpen()){coach.classList.add("tc-hidden");document.body.classList.remove("fase1-coach-visible");clearHighlight();return false}
+ coach.classList.remove("tc-hidden");document.body.classList.add("fase1-coach-visible");
+ var target=step.target?$(step.target):null;
+ document.querySelectorAll(".fase1-highlight").forEach(function(el){if(el!==target)el.classList.remove("fase1-highlight")});
+ if(target&&target.offsetParent!==null)target.classList.add("fase1-highlight");
+ return true;
+}
+function render(scroll){
+ var coach=$("tutorialCoach");if(!coach)return;
+ var t=tut(),step=STEPS[t.jstep];
+ if(!window.tutorialActive||!step){syncVisibility();return}
+ if(lastStep!==t.jstep||!base)resetBase();
+ coach.classList.add("open");
+ $("tcStep").textContent="🎓 Tutorial Jelajah • Langkah "+(t.jstep+1)+" dari 8";
+ $("tcTitle").textContent=step.title;
+ var txt=step.text;
+ if(t.jstep===7&&t.rewardClaimed)txt="Hadiah tutorial sudah pernah kamu klaim, jadi tidak dobel. Tekan Selesai dan selamat menjelajah!";
+ $("tcText").textContent=txt;
+ var arrow=step.hint;
+ if(t.jstep===5&&flags)arrow="Combo: "+Math.min(3,flags.combo)+" / 3 — tekan COMBO berantai.";
+ $("tcArrow").textContent="➡️ "+arrow;
+ $("tcActionBtn").textContent=(t.jstep===7&&t.rewardClaimed)?"✅ Selesai":step.action;
+ var small=coach.querySelectorAll(".tc-small button");
+ if(small[0])small[0].textContent=t.jstep===6?"Nanti saja ›":"Lewati langkah ini ›";
+ if(small[1])small[1].textContent="Lewati tutorial";
+ var visible=syncVisibility(),target=step.target?$(step.target):null;
+ if(scroll&&visible&&target&&!jelajahActive()){try{target.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}}
+}
+function enterJelajah(){
+ if(gateOpen()||jelajahActive())return;
+ try{if(window.Jelajah&&Jelajah.enter)Jelajah.enter()}catch(e){}
+}
+function start(manual){
+ var t=tut();
+ if(manual){t.jstep=0;t.status="active"}
+ else{
+  if(t.status==="skipped"||t.status==="done")return;
+  if(t.status==="new"&&typeof fase1IsFarProgress==="function"&&fase1IsFarProgress()){t.status="skipped";return}
+  t.status="active";
+ }
+ window.tutorialActive=true;window.tutorialBattleDone=false;var coach0=$("tutorialCoach");if(coach0)delete coach0.dataset.dkMinimized;var pill0=$("dkTutorialPill");if(pill0)pill0.classList.remove("show");
+ resetBase();enterJelajah();render(false);
+ if(window.AudioSys)try{AudioSys.play("pop")}catch(e){}
+}
+function advance(){
+ var t=tut();
+ if(t.jstep>=7){finish();return}
+ t.jstep++;window.tutorialBattleDone=false;resetBase();
+ ["dkNpcPanel","dkKebunPanel"].forEach(function(id){var el=$(id);if(el)el.classList.remove("open")});try{if(window.DKAktivitas&&DKAktivitas.close)DKAktivitas.close()}catch(e){}
+ var wm=$("jelWorldMap");if(wm)wm.classList.remove("open");
+ if(t.jstep<6)enterJelajah();
+ render(false);
+ if(typeof toast==="function")toast("✅ Langkah Jelajah selesai! Lanjut langkah "+(t.jstep+1)+" dari 8.");
+}
+function finish(){
+ var t=tut();t.status="done";t.jstep=7;t.step=4;window.tutorialActive=false;var coach1=$("tutorialCoach");if(coach1)delete coach1.dataset.dkMinimized;var pill1=$("dkTutorialPill");if(pill1)pill1.classList.remove("show");
+ render(false);if(typeof render==="function")try{window.render()}catch(e){}
+}
+function skip(){
+ var t=tut();t.status="skipped";window.tutorialActive=false;var coach2=$("tutorialCoach");if(coach2)delete coach2.dataset.dkMinimized;var pill2=$("dkTutorialPill");if(pill2)pill2.classList.remove("show");render(false);
+ if(typeof toast==="function")toast("🎓 Tutorial dilewati. Bisa diulang dari Menu → Ulangi Tutorial.");
+}
+function nextFallback(){if(window.tutorialActive)advance()}
+function doAction(){
+ if(!window.tutorialActive)return;
+ var t=tut(),step=t.jstep;
+ try{
+  if(step===0||step===5){enterJelajah();render(false);if(typeof toast==="function")toast(step===0?"🕹️ Geser joystick kiri bawah untuk berjalan.":"⚔️ Tekan COMBO 3 kali berantai di kanan bawah.")}
+  else if(step===1){enterJelajah();var b=$("jelCamRight");if(b)b.click();else if(typeof toast==="function")toast("📷 Geser layar kosong untuk memutar kamera.")}
+  else if(step===2){enterJelajah();var n=$("dkNpcBtn");if(n)n.click()}
+  else if(step===3){enterJelajah();if(window.Jelajah&&Jelajah.openWorldMap)Jelajah.openWorldMap();flags.map=true}
+  else if(step===4){
+   enterJelajah();
+   var zone=window.Jelajah&&Jelajah.zoneAt?Jelajah.zoneAt():null;
+   if(!zone||zone.id!=="danau"){if(window.Jelajah&&Jelajah.teleport)Jelajah.teleport("danau")}
+   setTimeout(function(){if(window.DKAktivitas&&DKAktivitas.open)DKAktivitas.open("aktivitas");render(false)},260);
+  }
+  else if(step===6){
+   if(jelajahActive()&&window.Jelajah&&Jelajah.exit)Jelajah.exit();
+   setTimeout(function(){if(typeof openCampaign==="function")openCampaign()},420);
+  }
+  else if(step===7){
+   if(!t.rewardClaimed){
+    t.rewardClaimed=true;S.gold+=100;S.elixir+=100;S.gems+=5;
+    if(window.AudioSys)try{AudioSys.play("win")}catch(e){}
+    if(typeof log==="function")log("🎓 Hadiah tutorial Jelajah diklaim: +100 emas, +100 elixir, +5 gems.");
+    if(typeof toast==="function")toast("🎁 Hadiah tutorial: +100 🪙 +100 🧪 +5 💎 — selamat menjelajah!");
+    if(window.UIAnim)try{UIAnim.burstFrom($("tcActionBtn"),16)}catch(e){}
+   }
+   finish();return;
+  }
+ }catch(e){}
+ setTimeout(check,90);
+}
+function angleDiff(a,b){var d=Math.abs(a-b)%(Math.PI*2);return d>Math.PI?Math.PI*2-d:d}
+function check(){
+ if(!window.tutorialActive)return;
+ var t=tut();if(lastStep!==t.jstep||!base)resetBase();
+ var p=pos(),done=false;
+ if(t.jstep===0)done=Math.hypot(p.x-base.x,p.z-base.z)>=2.2;
+ else if(t.jstep===1)done=flags.camera||angleDiff(yaw(),base.yaw)>=0.35;
+ else if(t.jstep===2)done=flags.npc;
+ else if(t.jstep===3)done=p.z<-19.2;
+ else if(t.jstep===4)done=actTotal()>base.act;
+ else if(t.jstep===5)done=flags.combo>=3;
+ else if(t.jstep===6){
+  var battle=$("battleOverlay");
+  if(battle&&battle.classList.contains("open"))flags.battleSeen=true;
+  done=!!window.tutorialBattleDone||campaignStars()>base.stars||(flags.battleSeen&&!(battle&&battle.classList.contains("open")));
+ }
+ if(done)advance();else syncVisibility();
+}
+document.addEventListener("click",function(e){
+ var coachEl=$("tutorialCoach");
+ if(e.target.closest&&e.target.closest("#dkTutorialMin")&&coachEl)coachEl.dataset.dkMinimized="1";
+ if(e.target.closest&&e.target.closest("#dkTutorialPill")&&coachEl)delete coachEl.dataset.dkMinimized;
+ if(!window.tutorialActive||!flags)return;
+ var t=e.target;
+ if(t.closest&&t.closest("#dkNpcTopics [data-topic]"))flags.npc=true;
+ if(t.closest&&t.closest("#jelAttackBtn")){flags.combo++;if(tut().jstep===5)render(false)}
+ /* aktivitas selesai hanya saat statistik hasil bertambah */
+ if(t.closest&&t.closest("#jelCamLeft,#jelCamRight,#jelCamFront"))flags.camera=true;
+ if(t.closest&&t.closest("#jelMinimapWrap"))flags.map=true;
+ setTimeout(check,60);
+},true);
+window.startTutorial=start;
+window.tutorialRender=render;
+window.tutorialDoAction=doAction;
+window.tutorialNextFallback=nextFallback;
+window.tutorialSkip=skip;
+window.tutorialAdvance=advance;
+window.tutorialFinish=finish;
+window.tutorialCheck=check;
+window.tutorialSyncVisibility=syncVisibility;
+window.DKTutorialJelajah={steps:STEPS,state:function(){var t=tut();return{status:t.status,jstep:t.jstep,rewardClaimed:!!t.rewardClaimed,active:!!window.tutorialActive}},check:check};
+setInterval(function(){if(!document.hidden&&window.tutorialActive)check()},300);
+if(window.tutorialActive)render(false);
+})();
+</script>
+
+<!-- Kebun Santai original Desa Kakang: tanam, siram, panen, hewan, warga, musim -->
+<style id="dkKebunStyle">
+#dkKebunBtn{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(254px + env(safe-area-inset-bottom,0px));z-index:45;display:none;width:48px;height:48px;min-height:48px;border-radius:14px;border:2px solid rgba(255,184,0,.72);background:linear-gradient(160deg,rgba(20,83,45,.94),rgba(76,29,149,.9));color:#fff;font-size:20px;cursor:pointer;place-items:center;padding:0}
+body:has(#jelajahRoot.open) #dkKebunBtn{display:grid}
+#dkKebunPanel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:95;max-width:560px;max-height:72dvh;overflow:auto;margin:0 auto;background:linear-gradient(180deg,#1b0b38,#241047);color:#fff;border:2px solid #ffb800;border-radius:22px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);display:none}
+#dkKebunPanel.open{display:block}
+#dkKebunPanel h3{margin:0 44px 2px 0;font-size:20px}#dkKebunSub{margin:0;color:#e9d5ff;font-size:12.5px;font-weight:800}
+#dkKebunClose{position:absolute;top:10px;right:10px;width:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.6);background:rgba(255,255,255,.08);color:#fff;font-weight:950;cursor:pointer}
+.dk-kebun-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.dk-kebun-tabs button,.dk-kebun-main,.dk-kebun-seed,.dk-kebun-card button{min-height:44px;border-radius:13px;border:2px solid rgba(255,184,0,.55);background:rgba(255,255,255,.07);color:#fff;font-family:inherit;font-weight:950;font-size:13px;cursor:pointer;padding:8px}
+.dk-kebun-tabs button.active,.dk-kebun-seed.active{background:linear-gradient(160deg,#16a34a,#7c3aed)}
+.dk-kebun-seeds{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.dk-kebun-seed{white-space:nowrap}
+.dk-kebun-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.dk-plot{min-height:104px;border-radius:16px;border:2px solid #92400e;background:linear-gradient(180deg,#5b3418,#3f2412);color:#fff;font-family:inherit;font-weight:900;cursor:pointer;padding:8px;box-shadow:inset 0 -14px 0 rgba(0,0,0,.22)}
+.dk-plot.watered{background:linear-gradient(180deg,#3b2a5e,#241047);border-color:#38bdf8}.dk-plot.ready{border-color:#facc15;box-shadow:0 0 18px rgba(250,204,21,.45),inset 0 -14px 0 rgba(0,0,0,.22)}
+.dk-plot .ico{display:block;font-size:34px;line-height:1.15}.dk-plot small{display:block;font-size:11px;color:#fde68a;margin-top:3px}
+.dk-kebun-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dk-kebun-card{border:2px solid rgba(255,184,0,.45);border-radius:16px;background:rgba(255,255,255,.06);padding:10px}
+.dk-kebun-card .ico{font-size:34px}.dk-kebun-card b{display:block}.dk-kebun-card small{display:block;color:#e9d5ff;font-weight:800;margin:3px 0 8px}
+.dk-kebun-card button{width:100%;margin-top:6px}.dk-kebun-card button:disabled{opacity:.5;cursor:default}
+.dk-kebun-main{width:100%;background:linear-gradient(160deg,#16a34a,#7c3aed);margin-top:10px}
+.dk-kebun-note{color:#ddd6fe;font-size:12px;font-weight:800}
+body.vfx-hemat #dkKebunPanel,body.vfx-hemat #dkKebunBtn{box-shadow:none}
+#toast{z-index:130!important}
+@media(max-width:380px){.dk-kebun-cards{grid-template-columns:1fr}.dk-plot{min-height:96px}}
+</style>
+<button id="dkKebunBtn" type="button" aria-label="Buka Kebun Santai">🌾</button>
+<section id="dkKebunPanel" role="dialog" aria-modal="false" aria-labelledby="dkKebunTitle">
+<button id="dkKebunClose" type="button" aria-label="Tutup kebun">✕</button>
+<h3 id="dkKebunTitle">🌾 Kebun Santai</h3><p id="dkKebunSub"></p>
+<div class="dk-kebun-tabs" role="tablist">
+<button type="button" data-dkkebun-tab="kebun" class="active">🌱 Kebun</button>
+<button type="button" data-dkkebun-tab="hewan">🐔 Hewan</button>
+<button type="button" data-dkkebun-tab="warga">💝 Warga</button>
+<button type="button" data-dkkebun-tab="tas">🎒 Hasil</button>
+</div><div id="dkKebunBody"></div>
+</section>
+<script id="dkKebunScript">
+(function(){
+"use strict";if(window.__dkKebun)return;window.__dkKebun=true;
+window.__dkBuild="kebun-santai-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","kebun-santai-20261213");
+function el(id){return document.getElementById(id)}
+function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
+var CROPS={
+ lobak:{icon:"🥕",name:"Lobak Kristal",seed:10,grow:120000,sell:{gold:28},season:0},
+ tomat:{icon:"🍅",name:"Tomat Ungu",seed:18,grow:300000,sell:{gold:55,elixir:8},season:1},
+ stroberi:{icon:"🍓",name:"Stroberi Bulan",seed:25,grow:480000,sell:{gold:85,elixir:12},season:2},
+ labu:{icon:"🎃",name:"Labu Emas",seed:35,grow:720000,sell:{gold:120,elixir:20},season:3}
+};
+var PRODUCE={
+ lobak:{icon:"🥕",name:"Lobak Kristal",sell:{gold:28}},tomat:{icon:"🍅",name:"Tomat Ungu",sell:{gold:55,elixir:8}},
+ stroberi:{icon:"🍓",name:"Stroberi Bulan",sell:{gold:85,elixir:12}},labu:{icon:"🎃",name:"Labu Emas",sell:{gold:120,elixir:20}},
+ telur:{icon:"🥚",name:"Telur Ayam Desa",sell:{gold:22}},susu:{icon:"🥛",name:"Susu Sapi Kristal",sell:{gold:48,elixir:10}},
+ wol:{icon:"🧶",name:"Wol Kambing Bulan",sell:{gold:42,elixir:8}}
+};
+var ANIMALS={
+ ayam:{icon:"🐔",name:"Ayam Desa",count:2,product:"telur",feed:5,wait:45000},
+ sapi:{icon:"🐄",name:"Sapi Kristal",count:1,product:"susu",feed:10,wait:90000},
+ kambing:{icon:"🐐",name:"Kambing Bulan",count:1,product:"wol",feed:8,wait:75000}
+};
+var NPCS=["Bu Sari","Pak Tani","Nara","Dodi"];
+var SEASONS=[{icon:"🌱",name:"Musim Tunas"},{icon:"☀️",name:"Musim Kemarau Emas"},{icon:"🍂",name:"Musim Daun Ungu"},{icon:"🌧️",name:"Musim Hujan Kristal"}];
+function todayKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function emptyPlot(){return{crop:null,plantedAt:0,boost:0,wateredDay:""}}
+function defaultState(){
+ var plots=[];for(var i=0;i<9;i++)plots.push(emptyPlot());
+ return{v:1,day:1,lastDay:todayKey(),plots:plots,seeds:{lobak:3,tomat:1},produce:{},
+  animals:{ayam:{fedDay:"",readyAt:0},sapi:{fedDay:"",readyAt:0},kambing:{fedDay:"",readyAt:0}},
+  relations:{},giftDay:{},relationRewards:{},stats:{plant:0,water:0,harvest:0,feed:0,collect:0,gift:0,sold:0}};
+}
+function sanitize(raw){
+ var out=defaultState();if(!plain(raw))return out;
+ out.day=Math.max(1,clampInt(raw.day,100000)||1);
+ out.lastDay=typeof raw.lastDay==="string"?raw.lastDay.slice(0,20):todayKey();
+ if(Array.isArray(raw.plots))for(var i=0;i<9;i++){var p=raw.plots[i];if(plain(p)&&CROPS[p.crop]){
+  var planted=Number(p.plantedAt)||0;
+  if(planted>0&&planted<Date.now()+86400000)out.plots[i]={crop:p.crop,plantedAt:planted,boost:clampInt(p.boost,720000),wateredDay:typeof p.wateredDay==="string"?p.wateredDay.slice(0,20):""};
+ }}
+ if(plain(raw.seeds))Object.keys(CROPS).forEach(function(id){out.seeds[id]=clampInt(raw.seeds[id],9999)});
+ if(plain(raw.produce))Object.keys(PRODUCE).forEach(function(id){var n=clampInt(raw.produce[id],9999);if(n)out.produce[id]=n});
+ if(plain(raw.animals))Object.keys(ANIMALS).forEach(function(id){var a=raw.animals[id];if(plain(a)){
+  var ready=Number(a.readyAt)||0;out.animals[id]={fedDay:typeof a.fedDay==="string"?a.fedDay.slice(0,20):"",readyAt:(ready>0&&ready<Date.now()+86400000)?ready:0};
+ }});
+ if(plain(raw.relations))NPCS.forEach(function(n){out.relations[n]=clampInt(raw.relations[n],1000)});
+ if(plain(raw.giftDay))NPCS.forEach(function(n){if(typeof raw.giftDay[n]==="string")out.giftDay[n]=raw.giftDay[n].slice(0,20)});
+ if(plain(raw.relationRewards))Object.keys(raw.relationRewards).slice(0,50).forEach(function(k){if(/^[A-Za-z ]+-(3|6|10)$/.test(k)&&raw.relationRewards[k])out.relationRewards[k]=true});
+ if(plain(raw.stats))Object.keys(out.stats).forEach(function(k){out.stats[k]=clampInt(raw.stats[k],1000000)});
+ return out;
+}
+function ensure(){
+ if(typeof S==="undefined")return defaultState();
+ S.kebun=sanitize(S.kebun);
+ var today=todayKey();
+ if(S.kebun.lastDay!==today){S.kebun.day++;S.kebun.lastDay=today}
+ return S.kebun;
+}
+function season(st){return SEASONS[Math.floor(((st.day-1)%28)/7)]}
+function seasonIndex(st){return Math.floor(((st.day-1)%28)/7)}
+function say(m){if(typeof toast==="function")toast(m)}
+function sound(n){try{if(window.AudioSys)AudioSys.play(n)}catch(e){}}
+function refresh(){try{if(typeof render==="function")render()}catch(e){}try{if(typeof updateHUD==="function")updateHUD()}catch(e){}}
+function rewardText(r){var a=[];if(r.gold)a.push(r.gold+" 🪙");if(r.elixir)a.push(r.elixir+" 🧪");if(r.gems)a.push(r.gems+" 💎");return a.join(" + ")}
+function addReward(r){if(r.gold)S.gold+=r.gold;if(r.elixir)S.elixir+=r.elixir;if(r.gems)S.gems+=r.gems}
+function progress(p){if(!p.crop)return 0;return Math.min(1,(Date.now()-p.plantedAt+p.boost)/CROPS[p.crop].grow)}
+function stage(p){var x=progress(p);return x>=1?3:(x>=0.55?2:(x>=0.2?1:0))}
+function timeLeft(p){var ms=Math.max(0,CROPS[p.crop].grow-(Date.now()-p.plantedAt+p.boost));var sec=Math.ceil(ms/1000);return sec>=60?Math.ceil(sec/60)+" mnt":sec+" dtk"}
+var tab="kebun",selectedSeed="lobak";
+function panelOpen(){return el("dkKebunPanel").classList.contains("open")}
+function openPanel(which){if(which)tab=which;ensure();el("dkKebunPanel").classList.add("open");renderPanel()}
+function closePanel(){el("dkKebunPanel").classList.remove("open")}
+function header(){
+ var st=ensure(),se=season(st);
+ el("dkKebunSub").textContent=se.icon+" "+se.name+" • Hari ke-"+st.day+" • Kebun dekat Ladang Bunga • Panen "+st.stats.harvest;
+ document.querySelectorAll("[data-dkkebun-tab]").forEach(function(b){b.classList.toggle("active",b.dataset.dkkebunTab===tab)});
+}
+function renderPanel(){
+ var panel=el("dkKebunPanel"),scroll=panel?panel.scrollTop:0;
+ header();var body=el("dkKebunBody");body.innerHTML="";
+ if(tab==="kebun")renderGarden(body);else if(tab==="hewan")renderAnimals(body);
+ else if(tab==="warga")renderRelations(body);else renderBag(body);
+ if(panel)panel.scrollTop=scroll;
+}
+function renderGarden(body){
+ var st=ensure(),seIdx=seasonIndex(st);
+ var seeds=document.createElement("div");seeds.className="dk-kebun-seeds";
+ Object.keys(CROPS).forEach(function(id){
+  var c=CROPS[id],b=document.createElement("button");b.type="button";
+  b.className="dk-kebun-seed"+(selectedSeed===id?" active":"");
+  b.textContent=c.icon+" "+c.name+" • Benih "+(st.seeds[id]||0)+(c.season===seIdx?" ⭐ musim":"");
+  b.onclick=function(){selectedSeed=id;renderPanel()};seeds.appendChild(b);
+ });
+ body.appendChild(seeds);
+ var buy=document.createElement("button");buy.type="button";buy.className="dk-kebun-main";
+ buy.textContent="🛒 Beli 1 Benih "+CROPS[selectedSeed].name+" — "+CROPS[selectedSeed].seed+" 🪙";
+ buy.onclick=function(){var s=ensure(),c=CROPS[selectedSeed];if(S.gold<c.seed){say("Emas belum cukup untuk benih ini.");return}S.gold-=c.seed;s.seeds[selectedSeed]=(s.seeds[selectedSeed]||0)+1;sound("pop");refresh();renderPanel()};
+ body.appendChild(buy);
+ var grid=document.createElement("div");grid.className="dk-kebun-grid";
+ st.plots.forEach(function(p,i){
+  var b=document.createElement("button");b.type="button";b.className="dk-plot";
+  if(!p.crop)b.innerHTML='<span class="ico">🟫</span>Petak kosong<small>Ketuk untuk tanam '+CROPS[selectedSeed].icon+'</small>';
+  else{
+   var c=CROPS[p.crop],sg=stage(p),watered=p.wateredDay===todayKey();
+   if(watered)b.classList.add("watered");if(sg===3)b.classList.add("ready");
+   var ico=sg===0?"🌱":(sg===1?"🌿":(sg===2?"🪴":c.icon));
+   b.innerHTML='<span class="ico">'+ico+'</span>'+c.name+'<small>'+(sg===3?"✨ Siap panen! Ketuk":("Tahap "+(sg+1)+"/4 • "+timeLeft(p)+(watered?" • 💧 sudah disiram":" • Ketuk untuk siram")))+'</small>';
+  }
+  b.onclick=function(){plotAction(i)};grid.appendChild(b);
+ });
+ body.appendChild(grid);
+ var go=document.createElement("button");go.type="button";go.className="dk-kebun-main";go.textContent="🌸 Pergi ke Ladang Bunga";
+ go.onclick=function(){closePanel();try{if(window.Jelajah){if(!Jelajah.isActive())Jelajah.enter();setTimeout(function(){Jelajah.teleport("bunga")},350)}}catch(e){}};
+ body.appendChild(go);
+ var note=document.createElement("p");note.className="dk-kebun-note";note.textContent="Tanaman tetap tumbuh saat kamu menjelajah. Menyiram sekali sehari mempercepat pertumbuhan. Tanaman ⭐ musim memberi hasil ekstra.";
+ body.appendChild(note);
+}
+function plotAction(i){
+ var st=ensure(),p=st.plots[i];
+ if(!p.crop){
+  if((st.seeds[selectedSeed]||0)<=0){say("Benih habis. Beli dulu ya, Ketua.");return}
+  st.seeds[selectedSeed]--;st.plots[i]={crop:selectedSeed,plantedAt:Date.now(),boost:0,wateredDay:""};
+  st.stats.plant++;sound("pop");say("🌱 "+CROPS[selectedSeed].name+" ditanam. Ketuk lagi untuk menyiram.");
+ }else if(stage(p)===3){
+  var c=CROPS[p.crop],yieldN=1+(c.season===seasonIndex(st)?1:0)+(Math.random()<0.2?1:0);
+  st.produce[p.crop]=(st.produce[p.crop]||0)+yieldN;st.plots[i]=emptyPlot();st.stats.harvest++;
+  if(typeof addXP==="function")addXP(6);sound("win");say(c.icon+" Panen "+yieldN+" "+c.name+"! Masuk ke tab Hasil.");
+ }else if(p.wateredDay!==todayKey()){
+  p.wateredDay=todayKey();p.boost+=Math.floor(CROPS[p.crop].grow*0.2);st.stats.water++;
+  sound("pop");say("💧 "+CROPS[p.crop].name+" disiram dan tumbuh lebih cepat.");
+ }else say("Sudah disiram hari ini. Tunggu tumbuh ya.");
+ refresh();renderPanel();sync3D();
+}
+function renderAnimals(body){
+ var st=ensure(),grid=document.createElement("div");grid.className="dk-kebun-cards";
+ Object.keys(ANIMALS).forEach(function(id){
+  var a=ANIMALS[id],state=st.animals[id],now=Date.now(),ready=state.readyAt&&now>=state.readyAt;
+  var fed=state.fedDay===todayKey();
+  var card=document.createElement("div");card.className="dk-kebun-card";
+  card.innerHTML='<span class="ico">'+a.icon+'</span><b>'+a.name+' ×'+a.count+'</b><small>'+
+   (ready?PRODUCE[a.product].icon+" "+PRODUCE[a.product].name+" siap dikumpul!":(fed?"Sudah diberi makan • siap dalam "+Math.max(1,Math.ceil((state.readyAt-now)/1000))+" dtk":"Belum diberi makan hari ini"))+'</small>';
+  var b=document.createElement("button");b.type="button";
+  b.textContent=ready?("🧺 Kumpul "+PRODUCE[a.product].name):(fed?(state.readyAt?"⏳ Menunggu hasil":"✅ Sudah dikumpul hari ini"):"🌾 Beri Makan — "+a.feed+" 🪙");
+  b.disabled=fed&&!ready;
+  b.onclick=function(){
+   var s=ensure(),x=s.animals[id];
+   if(x.readyAt&&Date.now()>=x.readyAt){
+    var n=a.count;s.produce[a.product]=(s.produce[a.product]||0)+n;x.readyAt=0;s.stats.collect++;
+    if(typeof addXP==="function")addXP(5);sound("win");say(PRODUCE[a.product].icon+" Dapat "+n+" "+PRODUCE[a.product].name+"!");
+   }else{
+    if(S.gold<a.feed){say("Emas belum cukup untuk pakan.");return}
+    S.gold-=a.feed;x.fedDay=todayKey();x.readyAt=Date.now()+a.wait;s.stats.feed++;
+    sound("pop");say(a.icon+" "+a.name+" diberi makan. Hasilnya sebentar lagi.");
+   }
+   refresh();renderPanel();
+  };
+  card.appendChild(b);grid.appendChild(card);
+ });
+ body.appendChild(grid);
+}
+function hearts(points){var n=Math.min(5,Math.floor(points/2));return "❤️".repeat(n)+"🤍".repeat(5-n)}
+function firstProduce(st){var ids=Object.keys(PRODUCE);for(var i=0;i<ids.length;i++)if((st.produce[ids[i]]||0)>0)return ids[i];return null}
+function renderRelations(body){
+ var st=ensure(),giftId=firstProduce(st),grid=document.createElement("div");grid.className="dk-kebun-cards";
+ NPCS.forEach(function(name){
+  var pts=st.relations[name]||0,gifted=st.giftDay[name]===todayKey();
+  var card=document.createElement("div");card.className="dk-kebun-card";
+  card.innerHTML='<span class="ico">💝</span><b>'+name+'</b><small>'+hearts(pts)+' • '+pts+' poin hubungan'+(gifted?" • sudah diberi hadiah hari ini":"")+'</small>';
+  var b=document.createElement("button");b.type="button";
+  b.textContent=gifted?"✅ Hadiah hari ini selesai":(giftId?("🎁 Hadiahkan "+PRODUCE[giftId].icon+" "+PRODUCE[giftId].name):"🎁 Belum ada hasil kebun");
+  b.disabled=gifted||!giftId;
+  b.onclick=function(){
+   var s=ensure(),id=firstProduce(s);if(!id||s.giftDay[name]===todayKey())return;
+   s.produce[id]--;if(s.produce[id]<=0)delete s.produce[id];
+   s.relations[name]=(s.relations[name]||0)+1;s.giftDay[name]=todayKey();s.stats.gift++;
+   var pts2=s.relations[name],msg="💝 "+name+" senang menerima "+PRODUCE[id].name+"!";
+   [3,6,10].forEach(function(th){
+    var key=name+"-"+th;
+    if(pts2>=th&&!s.relationRewards[key]){
+     s.relationRewards[key]=true;
+     if(th===3){s.seeds.tomat=(s.seeds.tomat||0)+2;msg+=" Hadiah hubungan: 2 benih Tomat Ungu."}
+     if(th===6){S.gems+=2;msg+=" Hadiah hubungan: +2 💎."}
+     if(th===10){s.seeds.labu=(s.seeds.labu||0)+2;S.gems+=3;msg+=" Hadiah hubungan: 2 benih Labu Emas +3 💎."}
+    }
+   });
+   sound("win");say(msg);refresh();renderPanel();
+  };
+  card.appendChild(b);grid.appendChild(card);
+ });
+ body.appendChild(grid);
+ var note=document.createElement("p");note.className="dk-kebun-note";note.textContent="Satu hadiah per warga per hari. Hubungan naik memberi benih dan gems pada 3, 6, dan 10 poin.";
+ body.appendChild(note);
+}
+function renderBag(body){
+ var st=ensure(),grid=document.createElement("div");grid.className="dk-kebun-cards";var any=false;
+ Object.keys(PRODUCE).forEach(function(id){
+  var n=st.produce[id]||0;if(!n)return;any=true;var item=PRODUCE[id];
+  var card=document.createElement("div");card.className="dk-kebun-card";
+  card.innerHTML='<span class="ico">'+item.icon+'</span><b>'+item.name+' ×'+n+'</b><small>Jual: '+rewardText(item.sell)+'</small>';
+  var b=document.createElement("button");b.type="button";b.textContent="💰 Jual 1";
+  b.onclick=function(){var s=ensure();if((s.produce[id]||0)<=0)return;s.produce[id]--;if(s.produce[id]<=0)delete s.produce[id];addReward(item.sell);s.stats.sold++;sound("pop");say("💰 Terjual: +"+rewardText(item.sell));refresh();renderPanel()};
+  card.appendChild(b);grid.appendChild(card);
+ });
+ if(!any)body.innerHTML='<p class="dk-kebun-note">Belum ada hasil. Tanam benih, rawat hewan, lalu panen/kumpul hasilnya di sini.</p>';
+ else body.appendChild(grid);
+}
+/* Petak 3D ringan dekat Ladang Bunga, aset prosedural original */
+var farm3D=null,farmScene=null,cropMeshes=[];
+function sync3D(){
+ try{
+  if(typeof THREE==="undefined"||!window.Jelajah||!Jelajah.isActive()||!Jelajah.fishingContext)return;
+  var ctx=Jelajah.fishingContext();if(!ctx||!ctx.scene)return;
+  if(farmScene!==ctx.scene){farm3D=null;farmScene=ctx.scene;cropMeshes=[]}
+  if(!farm3D){
+   farm3D=new THREE.Group();farm3D.position.set(-16.5,0,-26);
+   var soil=new THREE.MeshLambertMaterial({color:0x5b3418}),wood=new THREE.MeshLambertMaterial({color:0x8a5a2b});
+   for(var i=0;i<9;i++){
+    var x=(i%3-1)*1.35,z=(Math.floor(i/3)-1)*1.35;
+    var plot=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.18,1.15),soil);plot.position.set(x,0.09,z);farm3D.add(plot);
+    var sprout=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.7,6),new THREE.MeshLambertMaterial({color:0x22c55e}));
+    sprout.position.set(x,0.5,z);farm3D.add(sprout);cropMeshes.push(sprout);
+   }
+   [[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]].forEach(function(p){
+    var post=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.9,0.14),wood);post.position.set(p[0],0.45,p[1]);farm3D.add(post);
+   });
+   var sign=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.55,0.1),wood);sign.position.set(0,1.05,-2.35);farm3D.add(sign);
+   ctx.scene.add(farm3D);
+  }
+  var st=ensure(),colors={lobak:0xf97316,tomat:0xa855f7,stroberi:0xec4899,labu:0xf59e0b};
+  st.plots.forEach(function(p,i){
+   var m=cropMeshes[i];if(!m)return;
+   m.visible=!!p.crop;if(!p.crop)return;
+   var sg=stage(p),sc=0.45+sg*0.35;m.scale.set(sc,sc,sc);
+   m.material.color.setHex(sg===3?colors[p.crop]:0x22c55e);
+  });
+ }catch(e){}
+}
+function installHooks(){
+ if(typeof window.authSerialize==="function"){var ser=window.authSerialize;window.authSerialize=function(){var d=ser.apply(this,arguments);try{d.kebun=JSON.parse(JSON.stringify(ensure()))}catch(e){}return d}}
+ if(typeof window.authApply==="function"){var app=window.authApply;window.authApply=function(data){var r=app.apply(this,arguments);try{S.kebun=sanitize(data&&data.kebun);ensure();if(panelOpen())renderPanel();sync3D()}catch(e){}return r}}
+ if(typeof window.exportSave==="function"){var exp=window.exportSave;window.exportSave=function(){var r=exp.apply(this,arguments);try{var ta=el("saveCode");var data=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));data.kebun=ensure();ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(data))))}catch(e){}return r}}
+ if(typeof window.importSave==="function"){var imp=window.importSave;window.importSave=function(){var incoming=null,before=null;try{before=S.buildings;var data=JSON.parse(decodeURIComponent(escape(atob(el("saveCode").value.trim()))));incoming=sanitize(data&&data.kebun)}catch(e){}var r=imp.apply(this,arguments);try{if(incoming&&S.buildings!==before){S.kebun=incoming;ensure();if(panelOpen())renderPanel();sync3D()}}catch(e){}return r}}
+}
+function injectMenu(){
+ var grid=document.querySelector("#dkGroupDesa .dk-grid");
+ if(grid&&!grid.querySelector("[data-dkkebun-menu]")){
+  var b=document.createElement("button");b.type="button";b.className="dk-feature";b.setAttribute("data-dkkebun-menu","1");
+  b.innerHTML="<span>🌾</span>Kebun Santai<small>Tanam & hewan</small>";
+  b.onclick=function(){var s=el("dkMenuSheet");if(s)s.classList.remove("open");openPanel("kebun")};
+  grid.appendChild(b);
+ }
+}
+function init(){
+ ensure();installHooks();injectMenu();
+ el("dkKebunBtn").addEventListener("click",function(){openPanel("kebun")});
+ el("dkKebunClose").addEventListener("click",closePanel);
+ document.querySelectorAll("[data-dkkebun-tab]").forEach(function(b){b.addEventListener("click",function(){tab=b.dataset.dkkebunTab;renderPanel()})});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&panelOpen())closePanel()});
+ setInterval(function(){
+  if(document.hidden)return;
+  if(panelOpen())renderPanel();
+  if(window.Jelajah&&Jelajah.isActive())sync3D();
+ },2000);
+ window.DKKebun={ensure:ensure,sanitize:sanitize,open:openPanel,close:closePanel,crops:CROPS,produce:PRODUCE,animals:ANIMALS,season:season};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
 </body>
 </html>
