@@ -8006,6 +8006,12 @@ function toggleTacticalOrbit(btn){
 #jelMinimapWrap{position:absolute;top:calc(150px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));padding:5px;text-align:center}
 #jelMinimap{display:block;border-radius:9px}
 #jelMinimapWrap small{font-size:9.5px;font-weight:900;color:#fde68a;letter-spacing:.06em}
+#jelMinimapWrap{pointer-events:auto;cursor:pointer}
+#jelZoneChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top,0px));z-index:3;pointer-events:none;white-space:nowrap}
+#jelWorldMap{z-index:8}
+#jelWorldCanvas{display:block;width:100%;height:auto;border-radius:14px;border:2px solid rgba(255,184,0,.65);background:#24402e}
+.jel-zonebtn{text-align:left}.jel-zonebtn small{display:block;font-size:10.5px;font-weight:800;opacity:.86;margin-top:2px}
+@media (max-width:430px){#jelZoneChip{top:calc(118px + env(safe-area-inset-top,0px));font-size:11px}}
 .jel-side{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));top:calc(272px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px}
 .jel-iconbtn{width:52px;min-height:52px;border-radius:14px;border:2px solid rgba(255,184,0,.75);background:linear-gradient(160deg,rgba(24,16,48,.9),rgba(76,29,149,.88));color:#fff;font-size:20px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 14px rgba(0,0,0,.35)}
 .jel-iconbtn small{font-size:8.5px;letter-spacing:.03em}
@@ -8073,7 +8079,8 @@ function toggleTacticalOrbit(btn){
         <button class="jel-qbtn green" id="jelQuestClaim" style="display:none">🎁 Klaim Hadiah</button>
       </div>
     </div>
-    <div id="jelMinimapWrap" class="jel-card"><canvas id="jelMinimap" width="92" height="92"></canvas><small>PETA DESA</small></div>
+    <div id="jelMinimapWrap" class="jel-card" role="button" tabindex="0" title="Buka Peta Dunia" aria-label="Buka Peta Dunia"><canvas id="jelMinimap" width="92" height="92"></canvas><small>🗺️ PETA DUNIA</small></div>
+    <div id="jelZoneChip" class="jel-pill" role="status" aria-live="polite">🏡 Desa Kakang</div>
     <div class="jel-side">
       <button class="jel-iconbtn" id="jelBtnMenu">☰<small>MENU</small></button>
       <button class="jel-iconbtn" id="jelBtnChat">💬<small>CHAT</small></button>
@@ -8102,6 +8109,12 @@ function toggleTacticalOrbit(btn){
         <button class="jel-menubtn" data-jelact="account">👤 Akun & Simpan</button>
         <button class="jel-menubtn red wide" data-jelact="logout">🚪 Keluar ke Login</button>
       </div>
+    </div>
+    <div id="jelWorldMap" class="jel-card jel-panel" aria-label="Peta Dunia Desa Kakang">
+      <button class="jel-close" data-jelclose="jelWorldMap" aria-label="Tutup peta dunia">✕</button>
+      <h3>🗺️ Peta Dunia</h3><p>Keluar lewat gerbang utara desa, atau ketuk tujuan untuk perjalanan cepat. Tanda ! adalah titik NPC/quest.</p>
+      <canvas id="jelWorldCanvas" width="360" height="300" aria-label="Peta zona Desa Kakang"></canvas>
+      <div class="jel-grid" id="jelWorldBtns" style="margin-top:9px"></div>
     </div>
     <div id="jelContext" class="jel-card jel-panel">
       <button class="jel-close" data-jelclose="jelContext" aria-label="Tutup panel aksi">✕</button>
@@ -8140,20 +8153,21 @@ function ensureJelajah(){
   if(!S.jelajah||typeof S.jelajah!=="object"||Array.isArray(S.jelajah))S.jelajah={mode:"jelajah",x:0,z:10.5};
   var j=S.jelajah;
   if(j.mode!=="desa"&&j.mode!=="jelajah")j.mode="jelajah";
-  j.x=clamp(isFinite(+j.x)?+j.x:0,-19,19); j.z=clamp(isFinite(+j.z)?+j.z:10.5,-19,19);
+  j.x=clamp(isFinite(+j.x)?+j.x:0,-34,34); j.z=clamp(isFinite(+j.z)?+j.z:10.5,-57,19); if(j.z>-19)j.x=clamp(j.x,-18.4,18.4);
   return j;
 }
 function normJelajah(d){
   if(!d||typeof d!=="object")return {mode:"jelajah",x:0,z:10.5};
-  return {mode:d.mode==="desa"?"desa":"jelajah",
-    x:clamp(isFinite(+d.x)?+d.x:0,-19,19), z:clamp(isFinite(+d.z)?+d.z:10.5,-19,19)};
+  var nx=clamp(isFinite(+d.x)?+d.x:0,-34,34),nz=clamp(isFinite(+d.z)?+d.z:10.5,-57,19);
+  if(nz>-19)nx=clamp(nx,-18.4,18.4);
+  return {mode:d.mode==="desa"?"desa":"jelajah",x:nx,z:nz};
 }
 var active=false, enteredOnce=false, webglFailed=false, tutorialWasPending=false;
 var heroPos={x:0,z:10.5}, heroAngle=Math.PI, lastSavedPos={x:0,z:10.5}, lastPosSaveAt=0;
 function persistPos(force){
   var now=Date.now();
   if(!force&&now-lastPosSaveAt<10000)return;
-  var rx=Math.round(heroPos.x*2)/2, rz=Math.round(heroPos.z*2)/2;
+  var rx=clamp(Math.round(heroPos.x*2)/2,-34,34), rz=clamp(Math.round(heroPos.z*2)/2,-57,19); if(rz>-19)rx=clamp(rx,-18.4,18.4);
   if(!force&&rx===lastSavedPos.x&&rz===lastSavedPos.z)return;
   var j=ensureJelajah(); j.x=rx; j.z=rz;
   lastSavedPos={x:rx,z:rz}; lastPosSaveAt=now;
@@ -8211,7 +8225,7 @@ function updateHUD(){
   }catch(e){}
 }
 function closePanels(except){
-  ["jelMenu","jelChat","jelContext"].forEach(function(id){
+  ["jelMenu","jelChat","jelContext","jelWorldMap"].forEach(function(id){
     if(id!==except)$(id).classList.remove("open");
   });
 }
@@ -8261,7 +8275,60 @@ function sendChat(){
 }
 
 /* ---------- Aksi kontekstual -> fungsi existing ---------- */
-var nearTarget=null; /* {kind:'building',b} | {kind:'portal'} | null */
+var nearTarget=null; /* building | portal | gate | worldpoint */
+var WORLD_ZONES=[
+ {id:"desa",name:"Desa Kakang",icon:"🏡",x:0,z:10.5,tx:0,tz:10.5,r:15,color:"#58a83c",npc:"Bu Sari",quest:"Sapa warga dan cek Tujuan Berikutnya.",desc:"Pusat desa, bangunan, dan warga."},
+ {id:"gerbang",name:"Gerbang Utara",icon:"🚪",x:0,z:-19,tx:0,tz:-17.2,r:4,color:"#d8c2a4",npc:"Dodi",quest:"Keluar desa lewat gerbang batu utara.",desc:"Pintu keluar menuju dunia luar."},
+ {id:"bunga",name:"Ladang Bunga",icon:"🌸",x:-23,z:-31,tx:-23,tz:-31,r:9,color:"#ec4899",npc:"Nara",quest:"Cari bunga kristal pink di ladang.",desc:"Hamparan bunga warna-warni di barat."},
+ {id:"danau",name:"Danau Kristal",icon:"💧",x:23,z:-33,tx:16.8,tz:-33,r:9,color:"#38bdf8",npc:"Pak Tani",quest:"Lihat pantulan portal di permukaan danau.",desc:"Danau biru-ungu di timur; tepiannya aman."},
+ {id:"hutan",name:"Hutan Kristal",icon:"🔮",x:-23,z:-50,tx:-23,tz:-47,r:10,color:"#a855f7",npc:"Nara",quest:"Ikuti cahaya kristal ungu di antara pohon.",desc:"Pohon dan kristal bercahaya di barat daya."},
+ {id:"portalroad",name:"Jalan Portal",icon:"🌀",x:0,z:-50,tx:0,tz:-47,r:10,color:"#f59e0b",npc:"Dodi",quest:"Jalan lurus ke Gerbang Kristal di ujung selatan.",desc:"Jalan utama luar desa menuju Gerbang Kristal di utara."}
+];
+var worldColliders=[],outsideDetail=[];
+function zoneAt(x,z){
+ if(z>-19&&Math.abs(x)<=19)return WORLD_ZONES[0];
+ var best=null,bd=1e9;
+ WORLD_ZONES.slice(1).forEach(function(zn){var d=Math.hypot(x-zn.x,z-zn.z);if(d<bd){bd=d;best=zn}});
+ return bd<=12?best:{id:"luar",name:"Padang Luar Desa",icon:"🌿"};
+}
+function teleportWorld(id){
+ if(!active||authOpen())return false;var zn=WORLD_ZONES.filter(function(z){return z.id===id})[0];if(!zn)return false;
+ heroPos={x:zn.tx,z:zn.tz};heroAngle=Math.PI;heroMove.vx=0;heroMove.vz=0;
+ if(camPos)camPos.set(heroPos.x,camPos.y,heroPos.z+8.7);if(camLook)camLook.set(heroPos.x,1.35,heroPos.z-2.1);heroPos._pz=heroPos.z;
+ persistPos(true);drawMinimap();updateZoneChip();
+ if(typeof toast==="function")toast(zn.icon+" Tiba di "+zn.name);
+ return true;
+}
+function updateZoneChip(){
+ var el=$("jelZoneChip");if(!el)return;var zn=zoneAt(heroPos.x,heroPos.z);
+ var txt=zn.icon+" "+zn.name;if(el.textContent!==txt)el.textContent=txt;
+}
+function drawWorldMap(){
+ var cv=$("jelWorldCanvas");if(!cv)return;var c=cv.getContext("2d"),W=cv.width,H=cv.height;
+ function mx(x){return (x+36)/72*W} function mz(z){return (z+60)/80*H}
+ c.fillStyle="#24402e";c.fillRect(0,0,W,H);
+ c.fillStyle="#315c3a";c.fillRect(mx(-34),mz(-57),mx(34)-mx(-34),mz(-19)-mz(-57));
+ c.fillStyle="#58a83c";c.fillRect(mx(-19),mz(-19),mx(19)-mx(-19),mz(19)-mz(-19));
+ c.strokeStyle="#d8c2a4";c.lineWidth=10;c.lineCap="round";
+ c.beginPath();c.moveTo(mx(0),mz(16));c.lineTo(mx(0),mz(-55));c.stroke();
+ c.lineWidth=7;c.beginPath();c.moveTo(mx(-23),mz(-31));c.lineTo(mx(0),mz(-31));c.lineTo(mx(17),mz(-33));c.stroke();
+ c.beginPath();c.moveTo(mx(-23),mz(-47));c.lineTo(mx(0),mz(-47));c.stroke();
+ WORLD_ZONES.forEach(function(zn){
+  c.fillStyle=zn.color;c.globalAlpha=.48;c.beginPath();c.arc(mx(zn.x),mz(zn.z),Math.max(13,zn.r/72*W),0,7);c.fill();c.globalAlpha=1;
+  c.fillStyle="#fff";c.font="bold 15px sans-serif";c.textAlign="center";c.fillText(zn.icon,mx(zn.x),mz(zn.z)+5);
+  c.font="bold 10px sans-serif";c.fillStyle="#fff7ed";c.fillText(zn.name,mx(zn.x),mz(zn.z)+19);
+  if(zn.id!=="desa"){c.fillStyle="#fbbf24";c.beginPath();c.arc(mx(zn.x)+15,mz(zn.z)-14,8,0,7);c.fill();c.fillStyle="#451a03";c.font="bold 12px sans-serif";c.fillText("!",mx(zn.x)+15,mz(zn.z)-10)}
+ });
+ c.save();c.translate(mx(heroPos.x),mz(heroPos.z));c.rotate(Math.atan2(Math.sin(heroAngle),-Math.cos(heroAngle)));
+ c.fillStyle="#ffb800";c.strokeStyle="#451a03";c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();c.restore();
+ c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="right";c.fillText("U ↑",W-8,16);
+ var box=$("jelWorldBtns");
+ if(box&&!box.children.length){WORLD_ZONES.forEach(function(zn){
+  var b=document.createElement("button");b.className="jel-menubtn jel-zonebtn"+(zn.id==="desa"?" gold":"");
+  b.innerHTML=zn.icon+" "+zn.name+"<small>"+zn.desc+"</small>";
+  b.onclick=function(){closePanels(null);teleportWorld(zn.id)};box.appendChild(b);
+ })}
+}
 function buildingWorld(b){return {x:(b.x-4)*3.2,z:(b.y-4)*3.2}}
 var PORTAL_POS={x:0,z:16.2};
 function upgradeCost(b){
@@ -8273,6 +8340,8 @@ function upgradeCost(b){
 function contextLabel(t){
   if(!t)return "";
   if(t.kind==="portal")return "🌀 Portal";
+  if(t.kind==="gate")return heroPos.z>-19?"🚪 Keluar Desa":"🚪 Masuk Desa";
+  if(t.kind==="worldpoint")return t.zone.icon+" "+t.zone.npc+" !";
   var b=t.b,d=BDEF[b.type];
   if(d.prod&&b.stored>=5)return "🪙 Panen";
   if(b.type==="barracks")return "⚔️ Latih";
@@ -8289,7 +8358,18 @@ function openContext(){
     b.onclick=function(){closePanels(null);fn()};
     box.appendChild(b); return b;
   }
-  if(t.kind==="portal"){
+  if(t.kind==="gate"){
+    title.textContent="🚪 Gerbang Utara";
+    desc.textContent="Keluar desa menuju Ladang Bunga, Danau Kristal, Hutan Kristal, dan Jalan Portal. Buka Peta Dunia untuk perjalanan cepat.";
+    var outside=heroPos.z<=-19;btn(outside?"🏡 Masuk Desa":"🌿 Keluar Desa","gold",function(){if(outside)teleportWorld("desa");else{teleportWorld("gerbang");heroPos.z=-21.2;heroPos._pz=-21.2;persistPos(true);drawMinimap();updateZoneChip()}});
+    btn("🗺️ Peta Dunia","",function(){drawWorldMap();closePanels("jelWorldMap");$("jelWorldMap").classList.add("open")});
+  }else if(t.kind==="worldpoint"){
+    title.textContent=t.zone.icon+" "+t.zone.name+" — "+t.zone.npc;
+    desc.textContent=t.zone.quest+" "+t.zone.desc;
+    btn("💬 Ngobrol Warga","gold",function(){var b=$("dkNpcBtn");if(b)b.click()});
+    btn("🗺️ Peta Dunia","",function(){drawWorldMap();closePanels("jelWorldMap");$("jelWorldMap").classList.add("open")});
+    btn("🏡 Kembali ke Desa","wide",function(){teleportWorld("desa")});
+  }else if(t.kind==="portal"){
     title.textContent="🌀 Portal Petualangan";
     desc.textContent="Pilih petualanganmu, Ketua Desa. Semua membuka fitur yang sudah ada.";
     btn("🗺️ Serang Goblin","gold",function(){openCampaign()});
@@ -9152,10 +9232,76 @@ function portalModel(night){
   worldGroup.add(g);
 }
 
+
+function buildOutsideWorld(night){
+  worldColliders=[];outsideDetail=[];
+  var seed=20261213;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+  function flat(geo,material,x,z,y){var m=addMesh(worldGroup,geo,material,x,y||0.025,z,false);m.rotation.x=-Math.PI/2;m.receiveShadow=true;return m}
+  function road(w,d,x,z,rot){var m=flat(new THREE.PlaneGeometry(w,d),mat(night?0x8a7a72:0xd8c2a4,{map:"dirt",rough:1}),x,z,0.03);if(rot)m.rotation.z=rot;return m}
+  road(4.2,39,0,-38.5);road(23,3.2,-11.5,-31);road(17,3.2,8.5,-33);road(23,3.2,-11.5,-47);
+  flat(new THREE.CircleGeometry(9,28),mat(night?0x4a2b55:0x7c4a72,{rough:1}),-23,-31,0.028);
+  flat(new THREE.CircleGeometry(10,28),mat(night?0x27365e:0x365f7a,{rough:1}),23,-33,0.028);
+  flat(new THREE.CircleGeometry(10.5,28),mat(night?0x2b214d:0x44356e,{rough:1}),-23,-50,0.028);
+  var lake=flat(new THREE.CircleGeometry(6.4,36),mat(night?0x273b8f:0x2563eb,{rough:0.12,metal:0.3,emissive:0x6d28d9,emissiveI:0.38,opacity:0.94}),23,-33,0.055);
+  swayList.push({o:lake,ph:1.3,amp:0.025,axis:"pond"});
+  worldColliders.push({x:23,z:-33,r:6.15});
+  /* penanda zona + papan nama */
+  WORLD_ZONES.slice(2).forEach(function(zn){
+    var ring=flat(new THREE.RingGeometry(1.15,1.42,32),mat(0xffb800,{emissive:0x92600a,emissiveI:0.65,rough:0.35}),zn.tx,zn.tz,0.07);
+    swayList.push({o:ring,ph:zn.x,amp:0.08,axis:"spinFlat"});
+    bx(worldGroup,0.16,1.7,0.16,mat(0x6b4423,{map:"wood"}),zn.tx+1.7,0.85,zn.tz+1.2,false);
+    bx(worldGroup,2.15,0.62,0.14,mat(0x4c1d95,{rough:0.75}),zn.tx+1.7,1.75,zn.tz+1.2,false);
+    var lab=makeLabel(zn.icon+" "+zn.name,2.45,0.9,"#ffffff");lab.position.set(zn.tx+1.7,2.45,zn.tz+1.2);worldGroup.add(lab);
+    var q=makeLabel("! "+zn.npc,3.15,0.72,"#fde68a");q.position.set(zn.tx,3.15,zn.tz);worldGroup.add(q);
+    registerGlow(worldGroup,zn.tx,1.1,zn.tz,2.2,0xc084fc,night?0.65:0.42);
+  });
+  /* instanced: pohon hutan, kristal, bunga ladang, batu tepi danau */
+  var dummy=new THREE.Object3D();
+  function instanced(geo,material,items,shadow){
+    var im=new THREE.InstancedMesh(geo,material,items.length);
+    items.forEach(function(it,i){dummy.position.set(it[0],it[1],it[2]);dummy.rotation.set(it[4]||0,it[5]||0,it[6]||0);dummy.scale.set(it[3],it[3]*(it[7]||1),it[3]);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);if(it[8]&&im.setColorAt)im.setColorAt(i,it[8])});
+    dummy.scale.set(1,1,1);im.castShadow=!!shadow;im.receiveShadow=true;worldGroup.add(im);return im;
+  }
+  var treeN=quality===0?18:quality===1?30:42,trees=[],trunks=[];
+  for(var i=0;i<treeN;i++){
+    var tx=-32+rnd()*18,tz=-42-rnd()*14;
+    if(Math.hypot(tx+23,tz+47)<3.4||Math.abs(tz+47)<2.2){i--;continue}
+    var sc=0.9+rnd()*0.85;trees.push([tx,2.15*sc,tz,sc,0,rnd()*3,0,1.35]);trunks.push([tx,0.75*sc,tz,sc]);
+    worldColliders.push({x:tx,z:tz,r:0.55*sc});
+  }
+  instanced(new THREE.ConeGeometry(1.15,3.4,8),mat(night?0x1d4d3a:0x2a6244,{rough:0.95}),trees,quality>0);
+  instanced(new THREE.CylinderGeometry(0.16,0.28,1.5,7),mat(0x6b4423,{map:"wood"}),trunks,false);
+  var cryN=quality===0?14:quality===1?24:34,crys=[];
+  for(var ci=0;ci<cryN;ci++){
+    var cx=-32+rnd()*19,cz=-42-rnd()*14;if(Math.hypot(cx+23,cz+47)<2.6){ci--;continue}
+    var cs=0.55+rnd()*1.15;crys.push([cx,0.75*cs,cz,cs,(rnd()-0.5)*0.35,rnd()*3,(rnd()-0.5)*0.35,1.7]);
+    if(cs>0.9)worldColliders.push({x:cx,z:cz,r:0.42*cs});
+  }
+  outsideDetail.push(instanced(new THREE.OctahedronGeometry(0.55),mat(0xa855f7,{emissive:0x7e22ce,emissiveI:night?1.15:0.8,rough:0.22,metal:0.25}),crys,false));
+  var flN=quality===0?70:quality===1?150:230,fls=[],cols=[0xf472b6,0xfacc15,0xffffff,0xc084fc,0xfb7185].map(function(c){return new THREE.Color(c)});
+  for(var fi=0;fi<flN;fi++){var a=rnd()*Math.PI*2,rr=Math.sqrt(rnd())*8.4;fls.push([-23+Math.cos(a)*rr,0.28,-31+Math.sin(a)*rr*0.82,0.75+rnd()*0.8,0,rnd()*3,0,0.8,cols[fi%cols.length]])}
+  outsideDetail.push(instanced(new THREE.OctahedronGeometry(0.17),mat(0xffffff,{rough:0.55}),fls,false));
+  var rocks=[];for(var ri=0;ri<22;ri++){var ra=ri/22*Math.PI*2;rocks.push([23+Math.cos(ra)*6.75,0.22,-33+Math.sin(ra)*6.75,0.65+rnd()*0.8,rnd(),rnd()*3,rnd(),0.72])}
+  instanced(new THREE.DodecahedronGeometry(0.42),mat(0x9a9284,{map:"stone",rough:0.95}),rocks,false);
+  /* pagar batas dunia luar + Gerbang Kristal ujung Jalan Portal */
+  var posts=[];
+  for(var fx=-34;fx<=34;fx+=2.4)posts.push([fx,0.42,-57]);
+  for(var fz=-57;fz<=-21;fz+=2.4){posts.push([-34,0.42,fz]);posts.push([34,0.42,fz])}
+  instanced(new THREE.BoxGeometry(0.15,0.85,0.15),mat(0x7d512c,{map:"wood"}),posts.map(function(p){return [p[0],p[1],p[2],1]}),false);
+  [-2.6,2.6].forEach(function(dx){
+    bx(worldGroup,0.55,4.6,0.55,mat(0x4c1d95,{map:"stone",rough:0.8}),dx,2.3,-54.5);
+    addMesh(worldGroup,new THREE.OctahedronGeometry(0.52),mat(0xc084fc,{emissive:0x9333ea,emissiveI:1.1,rough:0.2}),dx,5.05,-54.5,false);
+    worldColliders.push({x:dx,z:-54.5,r:0.62});
+  });
+  bx(worldGroup,6.2,0.55,0.6,mat(0xffb800,{metal:0.55,rough:0.35,emissive:0x92600a,emissiveI:0.35}),0,4.55,-54.5,false);
+  var gl=makeLabel("🌀 Gerbang Kristal",5.9,1.05,"#ffffff");gl.position.set(0,5.9,-54.5);worldGroup.add(gl);
+  registerGlow(worldGroup,0,2.6,-54.5,4.2,0xa855f7,night?0.75:0.5);
+  outsideDetail.forEach(function(o){o.visible=quality>0});
+}
 function buildEnvironment(night){
   /* tanah rumput + jalan tanah */
-  var ground=addMesh(worldGroup,new THREE.PlaneGeometry(52,52),
-    mat(night?0x667a72:0xb9c4a8,{map:"grass",rough:1}),0,0,0,false);
+  var ground=addMesh(worldGroup,new THREE.PlaneGeometry(84,96),
+    mat(night?0x667a72:0xb9c4a8,{map:"grass",rough:1}),0,0,-18,false);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
   function path(w,d,x,z){
     var p=addMesh(worldGroup,new THREE.PlaneGeometry(w,d),
@@ -9163,6 +9309,7 @@ function buildEnvironment(night){
     p.rotation.x=-Math.PI/2;p.receiveShadow=true;return p;
   }
   path(3.4,40,0,1.5);            /* jalan utama utara-selatan ke portal */
+  path(3.6,8,0,-21);             /* sambungan gerbang utara ke luar desa */
   path(34,3.2,0,0);              /* jalan timur-barat */
   path(3.0,3.0,-9.6,-9.6);path(3.0,3.0,9.6,-9.6);
   path(3.0,3.0,-9.6,9.6);path(3.0,3.0,9.6,9.6);
@@ -9221,7 +9368,7 @@ function buildEnvironment(night){
   var postMat=mat(0x7d512c,{map:"wood"});
   var posts=[];
   for(var fx=-19;fx<=19;fx+=1.35){
-    posts.push([fx,-19]);if(Math.abs(fx)>2.6)posts.push([fx,19]);
+    if(Math.abs(fx)>2.6)posts.push([fx,-19]);if(Math.abs(fx)>2.6)posts.push([fx,19]);
   }
   for(var fz=-17.6;fz<=17.6;fz+=1.35){posts.push([-19,fz]);posts.push([19,fz])}
   var inst=new THREE.InstancedMesh(postGeo,postMat,posts.length);
@@ -9233,7 +9380,7 @@ function buildEnvironment(night){
   inst.castShadow=false;worldGroup.add(inst);
   function rail(w,d,x,z){bx(worldGroup,w,0.1,d,mat(0x96653a,{map:"wood"}),x,0.62,z,false);
     bx(worldGroup,w,0.1,d,mat(0x96653a,{map:"wood"}),x,0.3,z,false)}
-  rail(38.4,0.08,0,-19);rail(15.6,0.08,-11.2,19);rail(15.6,0.08,11.2,19);
+  rail(15.6,0.08,-11.2,-19);rail(15.6,0.08,11.2,-19);rail(15.6,0.08,-11.2,19);rail(15.6,0.08,11.2,19);
   rail(0.08,38.4,-19,0);rail(0.08,38.4,19,0);
   /* gerbang */
   [-2.5,2.5].forEach(function(dx){
@@ -9243,12 +9390,19 @@ function buildEnvironment(night){
   bx(worldGroup,5.6,0.34,0.4,mat(0x5b3a1e,{map:"wood"}),0,2.42,19);
   var gateLabel=makeLabel(night?"🌙 Basis Malam":"🏡 Desa Kakang",3.25,1.0);
   gateLabel.position.set(0,3.25,19);worldGroup.add(gateLabel);
+  [-2.5,2.5].forEach(function(dx){
+    bx(worldGroup,0.34,2.5,0.34,mat(0x6b4423,{map:"wood"}),dx,1.25,-19);
+    sph(worldGroup,0.24,mat(0xffb800,{metal:0.55,rough:0.35,emissive:0x92600a,emissiveI:0.4}),dx,2.68,-19,false);
+  });
+  bx(worldGroup,5.6,0.34,0.4,mat(0x5b3a1e,{map:"wood"}),0,2.42,-19);
+  var northLabel=makeLabel(night?"🌙 Gerbang Utara • Keluar":"🚪 Gerbang Utara • Keluar Desa",3.25,1.0);
+  northLabel.position.set(0,3.25,-19);worldGroup.add(northLabel);
 
   /* rumput + bunga + batu instanced */
   function scatter(count,avoidPath){
     var out=[];
     while(out.length<count){
-      var x=(Math.random()-0.5)*41,z=(Math.random()-0.5)*41;
+      var x=(Math.random()-0.5)*66,z=-55+Math.random()*74;
       if(avoidPath&&(Math.abs(x)<2.1||Math.abs(z)<2.0))continue;
       if(Math.hypot(x+15.5,z+13.5)<3)continue;
       out.push([x,z]);
@@ -9303,6 +9457,7 @@ function buildEnvironment(night){
     sph(worldGroup,0.24,mat(0xe9d5ff,{emissive:0xa855f7,emissiveI:night?1.7:1.25,rough:0.3}),p[0],2.45,p[1],false,10);
     registerGlow(worldGroup,p[0],2.45,p[1],1.9,0xc084fc,night?0.65:0.5);
   });
+  buildOutsideWorld(night);
   portalModel(night);
 }
 
@@ -10453,7 +10608,7 @@ function buildWorld(){
   if(worldGroup)disposeGroup(worldGroup);
   smokeEmitters=[];swayList=[];portalFx=null;glowList=[];
   worldGroup=new THREE.Group();scene.add(worldGroup);
-  scene.fog=new THREE.Fog(night?0x241843:0x3b2a63,30,88);
+  scene.fog=new THREE.Fog(night?0x241843:0x3b2a63,38,118);
   if(hemiLight){
     hemiLight.color.set(night?0x8b7fd4:0xa78bdb);
     hemiLight.groundColor.set(night?0x2e2a3a:0x4a3421);
@@ -10497,6 +10652,7 @@ function applyQuality(q){
       if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null}
     }
   }
+  outsideDetail.forEach(function(o){o.visible=quality>0});
   resizeRenderer();
   document.body.dataset.dkQuality=String(quality);
   try{if(heroGroup&&window.DKWardrobe)DKWardrobe.applyJelajah(heroGroup)}catch(e){}
@@ -10537,9 +10693,9 @@ function initScene(){
     sunLight=new THREE.DirectionalLight(0xffb37a,1.08);
     sunLight.position.set(-20,19,-14);
     sunLight.castShadow=true;
-    sunLight.shadow.camera.left=-27;sunLight.shadow.camera.right=27;
-    sunLight.shadow.camera.top=27;sunLight.shadow.camera.bottom=-27;
-    sunLight.shadow.camera.near=4;sunLight.shadow.camera.far=85;
+    sunLight.shadow.camera.left=-42;sunLight.shadow.camera.right=42;
+    sunLight.shadow.camera.top=64;sunLight.shadow.camera.bottom=-27;
+    sunLight.shadow.camera.near=4;sunLight.shadow.camera.far=130;
     sunLight.shadow.bias=-0.0006;
     sunLight.shadow.mapSize.set(768,768);
     scene.add(sunLight);scene.add(sunLight.target);
@@ -10560,7 +10716,21 @@ function initScene(){
 }
 
 function collide(pos,radius){
-  pos.x=clamp(pos.x,-18.4,18.4);pos.z=clamp(pos.z,-18.4,18.4);
+  var prevZ=pos._pz==null?pos.z:pos._pz;
+  pos.x=clamp(pos.x,-33.4,33.4);pos.z=clamp(pos.z,-56.4,18.4);
+  /* pagar desa z=-19: hanya celah gerbang utara |x|<2.25 yang bisa dilewati */
+  if(Math.abs(pos.x)>2.25&&((prevZ>-19&&pos.z<=-19+radius)||(prevZ<-19&&pos.z>=-19-radius))){
+    pos.z=prevZ>-19?-19+radius+0.02:-19-radius-0.02;
+  }
+  if(pos.z>-19)pos.x=clamp(pos.x,-18.4,18.4);
+  worldColliders.forEach(function(c){
+    var dx=pos.x-c.x,dz=pos.z-c.z,d=Math.hypot(dx,dz),min=c.r+radius;
+    if(d>0.001&&d<min){pos.x=c.x+dx/d*min;pos.z=c.z+dz/d*min}
+    else if(d<=0.001)pos.x=c.x+min;
+  });
+  pos.x=clamp(pos.x,-33.4,33.4);pos.z=clamp(pos.z,-56.4,18.4);
+  if(pos.z>-19)pos.x=clamp(pos.x,-18.4,18.4);
+  pos._pz=pos.z;
   (S.buildings||[]).forEach(function(b){
     if(b.type==="bomb"||b.type==="spring")return;
     var wp=buildingWorld(b),half=b.type==="wall"||b.type==="nightwall"?1.25:1.18;
@@ -10646,14 +10816,17 @@ function setHeroOpacity(op){
 function drawMinimap(){
   var cv=$("jelMinimap");if(!cv||!active)return;
   var c=cv.getContext("2d"),W=cv.width;
-  function mx(x){return (x+20)/40*W}
-  function mz(z){return (z+20)/40*W}
+  function mx(x){return (x+36)/72*W}
+  function mz(z){return (z+60)/80*W}
   var night=(typeof isNightVillage==="function")&&isNightVillage();
-  c.fillStyle=night?"#274435":"#58a83c";c.fillRect(0,0,W,W);
-  c.fillStyle=night?"#7a6a52":"#c39a63";
-  c.fillRect(mx(-1.7),0,mx(1.7)-mx(-1.7),W);
-  c.fillRect(0,mz(-1.6),W,mz(1.6)-mz(-1.6));
-  c.fillStyle="#38bdf8";c.beginPath();c.arc(mx(-15.5),mz(-13.5),6,0,7);c.fill();
+  c.fillStyle=night?"#1f3329":"#315c3a";c.fillRect(0,0,W,W);
+  c.fillStyle=night?"#274435":"#58a83c";c.fillRect(mx(-19),mz(-19),mx(19)-mx(-19),mz(19)-mz(-19));
+  c.strokeStyle=night?"#7a6a52":"#c39a63";c.lineWidth=4;c.lineCap="round";
+  c.beginPath();c.moveTo(mx(0),mz(16));c.lineTo(mx(0),mz(-55));c.stroke();
+  c.lineWidth=3;c.beginPath();c.moveTo(mx(-23),mz(-31));c.lineTo(mx(17),mz(-33));c.stroke();
+  c.beginPath();c.moveTo(mx(-23),mz(-47));c.lineTo(mx(0),mz(-47));c.stroke();
+  WORLD_ZONES.slice(2).forEach(function(zn){c.fillStyle=zn.color;c.beginPath();c.arc(mx(zn.x),mz(zn.z),zn.id==="danau"?7:5,0,7);c.fill();c.fillStyle="#fbbf24";c.beginPath();c.arc(mx(zn.tx)+6,mz(zn.tz)-6,3.4,0,7);c.fill()});
+  c.fillStyle="#38bdf8";c.beginPath();c.arc(mx(-15.5),mz(-13.5),3,0,7);c.fill();
   (S.buildings||[]).forEach(function(b){
     var wp=buildingWorld(b);
     c.fillStyle=(b.type==="townhall"||b.type==="builderhall")?"#ffb800":
@@ -10674,8 +10847,14 @@ function drawMinimap(){
 }
 function nearestTarget(){
   var best=null,bestD=3.6;
+  var gd=Math.hypot(heroPos.x,heroPos.z+19);
+  if(gd<3.4){best={kind:"gate"};bestD=gd}
+  WORLD_ZONES.slice(2).forEach(function(zn){
+    var d=Math.hypot(heroPos.x-zn.tx,heroPos.z-zn.tz);
+    if(d<3.4&&d<bestD){bestD=d;best={kind:"worldpoint",zone:zn}}
+  });
   var pd=Math.hypot(heroPos.x-PORTAL_POS.x,heroPos.z-PORTAL_POS.z);
-  if(pd<3.9){best={kind:"portal"};bestD=pd}
+  if(pd<3.9&&pd<bestD){best={kind:"portal"};bestD=pd}
   (S.buildings||[]).forEach(function(b){
     var wp=buildingWorld(b);
     var d=Math.hypot(heroPos.x-wp.x,heroPos.z-wp.z);
@@ -11092,7 +11271,7 @@ function animate(now){
     if(wantHero!==heroBuiltFor)buildHero();
   }
   if(hudTimer>(quality===0?0.75:quality===1?0.5:0.34)){
-    hudTimer=0;updateHUD();drawMinimap();
+    hudTimer=0;updateHUD();drawMinimap();updateZoneChip();
     nearTarget=nearestTarget();
     var jb=$("jelJumpBtn"),sb=$("jelSpinBtn"),db=$("jelDashBtn");
     if(jb)jb.classList.toggle("cool",heroMove.cool.jump>0||riding);
@@ -11136,7 +11315,7 @@ function enterJelajahNow(manual){
   $("jelajahRoot").classList.add("open");
   document.body.style.overflow="hidden";
   camPos=null;lastT=performance.now();fpsEMA=60;
-  seedChat();updateHUD();drawMinimap();updateModeButton();
+  seedChat();updateHUD();drawMinimap();updateZoneChip();updateModeButton();
   if(animId)cancelAnimationFrame(animId);
   animId=requestAnimationFrame(animate);
   return true;
@@ -11205,6 +11384,7 @@ function bindInput(){
       keys[k]=true;e.preventDefault();
     }
     if(k==="e"&&nearTarget)openContext();
+    if(k==="m"){drawWorldMap();togglePanel("jelWorldMap")} 
     if(k==="escape")closePanels(null);
     if(!e.repeat){
       if(k===" "||k==="spacebar"){triggerHeroMove("jump");e.preventDefault()}
@@ -11219,6 +11399,9 @@ function bindInput(){
   $("jelMenuDesa").onclick=function(){closePanels(null);exitJelajah(true,true)};
   $("btnModeJelajah").onclick=function(){enterJelajah(true)};
   $("jelBtnMenu").onclick=function(){togglePanel("jelMenu")};
+  var openWorld=function(){drawWorldMap();togglePanel("jelWorldMap")};
+  $("jelMinimapWrap").onclick=openWorld;
+  $("jelMinimapWrap").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openWorld()}});
   $("jelBtnChat").onclick=function(){togglePanel("jelChat")};
   document.querySelectorAll("[data-jelclose]").forEach(function(b){
     b.onclick=function(){$(b.getAttribute("data-jelclose")).classList.remove("open")};
@@ -11402,7 +11585,9 @@ function init(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 window.Jelajah={enter:function(){enterJelajah(true)},exit:function(){exitJelajah(true,true)},
-  isActive:function(){return active}};
+  isActive:function(){return active},zones:WORLD_ZONES,zoneAt:function(){return zoneAt(heroPos.x,heroPos.z)},
+  teleport:teleportWorld,openWorldMap:function(){drawWorldMap();closePanels("jelWorldMap");$("jelWorldMap").classList.add("open")},
+  pos:function(){return {x:heroPos.x,z:heroPos.z}}};
 })();
 </script>
 
@@ -14902,6 +15087,7 @@ function buildDecor(rec){
       var ta=r()*Math.PI*2;
       if(Math.sin(ta)>0.78&&r()<0.7)continue;
       var td=(H+4.5+r()*9)* (kind==="jelajah"?1.15:1.5);
+      if(kind==="jelajah"&&Math.sin(ta)*td<-20&&Math.abs(Math.cos(ta)*td)<36)continue;
       var ts=(1.5+r()*1.7)*S;
       treeItems.push({x:Math.cos(ta)*td,y:ts*0.85,z:Math.sin(ta)*td,
         rx:0,ry:r()*3,rz:0,sx:ts*0.62,sy:ts*1.7,sz:ts*0.62});
@@ -14909,6 +15095,7 @@ function buildDecor(rec){
     var edge=H+(kind==="jelajah"?3.4:6.4);
     for(var k2=0;k2<34;k2++){
       var ka=r()*Math.PI*2,kr=edge+0.8+r()*2.6;
+      if(kind==="jelajah"&&Math.sin(ka)*kr<-20&&Math.abs(Math.cos(ka)*kr)<36)continue;
       var ks=(0.5+r()*1.25)*S;
       rockItems.push({x:Math.cos(ka)*kr,y:ks*0.28-0.35,z:Math.sin(ka)*kr,
         rx:r()*3,ry:r()*3,rz:r()*3,sx:ks,sy:ks*0.78,sz:ks});
