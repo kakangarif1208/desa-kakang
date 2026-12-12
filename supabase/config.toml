@@ -1,0 +1,9 @@
+# Desa Kakang — konfigurasi minimal untuk Supabase GitHub integration.
+# Sengaja TANPA [remotes], [auth], [api], [storage], dan [functions]
+# agar deploy production hanya menerapkan migration baru dan tidak
+# menimpa pengaturan Auth/API/Storage yang sudah diatur di Dashboard.
+# project_id di sini adalah identifier lokal CLI, bukan project ref remote.
+project_id = "desa-kakang"
+
+[db.seed]
+enabled = false
