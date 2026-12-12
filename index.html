@@ -3370,7 +3370,8 @@ function initVillage3D(){
   function animate(){
     requestAnimationFrame(animate);
     var boEl=document.getElementById('battleOverlay');
-    if(document.hidden||viewMode!=='3d'||!villageOnScreen||(boEl&&boEl.classList.contains('open'))){clock.getDelta();return}
+    var jrEl=document.getElementById('jelajahRoot');
+    if(document.hidden||viewMode!=='3d'||!villageOnScreen||(boEl&&boEl.classList.contains('open'))||(jrEl&&jrEl.classList.contains('open'))){clock.getDelta();return}
     var dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
     syncVillage();
     // clouds drift
@@ -5421,7 +5422,7 @@ var VFX = (function(){
       // arena bertahan Serangan Massal: sama, hanya saat overlay horde terbuka
       if(canvasId==='vfxHordeCanvas'){ var ho=document.getElementById('hordeOverlay'); visible = ho && ho.classList.contains('open'); }
       // canvas desa: berhenti total selama layar perang menutupi desa
-      if(canvasId==='vfxVillageCanvas'){ var bo2=document.getElementById('battleOverlay'); if(bo2 && bo2.classList.contains('open')) visible=false; var ho2=document.getElementById('hordeOverlay'); if(ho2 && ho2.classList.contains('open')) visible=false; }
+      if(canvasId==='vfxVillageCanvas'){ var bo2=document.getElementById('battleOverlay'); if(bo2 && bo2.classList.contains('open')) visible=false; var ho2=document.getElementById('hordeOverlay'); if(ho2 && ho2.classList.contains('open')) visible=false; var jr2=document.getElementById('jelajahRoot'); if(jr2 && jr2.classList.contains('open')) visible=false; }
       if(!visible){ if(ctx) ctx.clearRect(0,0,cv.width,cv.height); setTimeout(function(){ requestAnimationFrame(draw); },450); return; }
       requestAnimationFrame(draw);
       frameN++;
@@ -5619,9 +5620,9 @@ var VFX = (function(){
         var d=now-ftLast; ftLast=now;
         if(document.hidden||d<=0||d>250) return;
         ftN++; ftSum+=d;
-        if(ftN>=150){
+        if(ftN>=75){
           var avg=ftSum/ftN; ftN=0; ftSum=0;
-          if(avg>27 && !userPicked && quality!=='hemat'){
+          if(avg>24 && !userPicked && quality!=='hemat'){
             api.setQuality(quality==='ultra'?'normal':'hemat', true);
             if(typeof toast==='function') toast('⚡ Game terasa berat di HP ini — kualitas diturunkan otomatis biar lancar. Bisa diganti lagi di panel EFEK VISUAL.');
           }
@@ -6148,7 +6149,8 @@ function initTactical3D(){
   function animate(){
     requestAnimationFrame(animate);
     var boEl=document.getElementById('battleOverlay');
-    if(document.hidden||tacticalView!=='3d'||!tacOnScreen||(boEl&&boEl.classList.contains('open'))){clock.getDelta();return}
+    var jrEl=document.getElementById('jelajahRoot');
+    if(document.hidden||tacticalView!=='3d'||!tacOnScreen||(boEl&&boEl.classList.contains('open'))||(jrEl&&jrEl.classList.contains('open'))){clock.getDelta();return}
     var dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
     syncTactical();
     cloudsT.forEach(function(c,i){c.position.x+=dt*(0.25+i*0.05);if(c.position.x>14)c.position.x=-14});
@@ -8328,6 +8330,7 @@ var npcList=[],smokeEmitters=[],portalFx=null,cloudList=[],birdList=[],butterfly
 var glowList=[],smokePoints=null,glowPoints=null,pointMats=[];
 var swayList=[],effectList=[],targetRing=null,builtSig="",heroBuiltFor="";
 var quality=1,qualityPicked=false,animId=null,lastT=0,fpsEMA=60,lowFpsSince=0,checkTimer=0,hudTimer=0;
+var frameMsEMA=16,perfStep=0,perfSlowSince=0,ambientTick=0,ambientDt=0,overlayCache=false,overlayTimer=9,frameCounter=0;
 var joyVec={x:0,y:0,mag:0},keys={},attackAnim={t:0,kind:""},invisUntil=0;
 var sunLight=null,hemiLight=null;
 
@@ -9221,7 +9224,7 @@ function buildEnvironment(night){
     dummy.position.set(p[0],0.42,p[1]);dummy.rotation.set(0,0,0);
     dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);
   });
-  inst.castShadow=true;worldGroup.add(inst);
+  inst.castShadow=false;worldGroup.add(inst);
   function rail(w,d,x,z){bx(worldGroup,w,0.1,d,mat(0x96653a,{map:"wood"}),x,0.62,z,false);
     bx(worldGroup,w,0.1,d,mat(0x96653a,{map:"wood"}),x,0.3,z,false)}
   rail(38.4,0.08,0,-19);rail(15.6,0.08,-11.2,19);rail(15.6,0.08,11.2,19);
@@ -9246,7 +9249,7 @@ function buildEnvironment(night){
     }
     return out;
   }
-  var grassN=quality===0?170:380;
+  var grassN=quality===0?110:quality===1?250:380;
   var grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.09,0.42,5),
     mat(night?0x1d4d3a:0x2e6b45,{rough:1}),grassN);
   scatter(grassN,true).forEach(function(p,i){
@@ -9257,7 +9260,7 @@ function buildEnvironment(night){
   });
   dummy.scale.set(1,1,1);worldGroup.add(grass);
   swayList.push({o:grass,ph:0,amp:0.006,axis:"swayZ"});
-  var flowerN=quality===0?60:140;
+  var flowerN=quality===0?36:quality===1?84:140;
   var flowers=new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.14),
     mat(0xffffff,{rough:0.6}),flowerN);
   var fColors=[new THREE.Color(0xf472b6),new THREE.Color(0xfacc15),
@@ -9278,7 +9281,7 @@ function buildEnvironment(night){
     var sc=0.5+Math.random()*1.15;dummy.scale.set(sc,sc*0.72,sc);
     dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);
   });
-  dummy.scale.set(1,1,1);rocks.castShadow=true;worldGroup.add(rocks);
+  dummy.scale.set(1,1,1);rocks.castShadow=false;worldGroup.add(rocks);
   /* semak instanced (1 draw call) */
   var bushInst=new THREE.InstancedMesh(new THREE.SphereGeometry(0.62,10,8),
     mat(night?0x1e4a38:0x2a5c40,{rough:1}),14);
@@ -10104,8 +10107,10 @@ function heroGLBTick(dt,speed){
   var nowS=performance.now()/1000;
   if(heroGLB.aura)heroGLB.aura.rotation.y=nowS*1.4;
   if(heroGLB.shards){
-    heroGLB.shards.rotation.y=-nowS*1.9;
-    heroGLB.shards.position.y=Math.sin(nowS*2.4)*0.045;
+    var shardHot=(quality===2||name==="attack"||name==="skill"||name==="dash"||name==="spin");
+    heroGLB.shards.visible=shardHot;
+    if(shardHot){heroGLB.shards.rotation.y=-nowS*1.9;
+      heroGLB.shards.position.y=Math.sin(nowS*2.4)*0.045;}
   }
   if(heroGLB.trail&&heroGLB.trailMat){
     var hot=(name==="attack"||name==="skill"||name==="dash"||name==="spin");
@@ -10162,7 +10167,7 @@ function heroGLBRemapTexture(srcTex,heroId){
     var tx=new THREE.CanvasTexture(cv);
     tx.flipY=false;
     if(THREE.sRGBEncoding)tx.encoding=THREE.sRGBEncoding;
-    tx.anisotropy=4;tx.userData.shared=true;
+    tx.anisotropy=2;tx.userData.shared=true;
     heroGLBRemapCache[key]=tx;return tx;
   }catch(e){return srcTex;}
 }
@@ -10186,7 +10191,7 @@ function heroGLBStyle(root,heroId,isWeapon){
       if(isWeapon){
         if(c.map)c.map=heroGLBRemapTexture(c.map,heroId);
         c.color.setRGB(1,1,1);
-        c.metalness=0.55;c.roughness=0.32;
+        c.metalness=0.32;c.roughness=0.38;
         if(c.emissive){c.emissive.setHex(0x7c4a03);c.emissiveIntensity=0.3;}
       }else if(nm.indexOf("cape")>=0){
         c.map=null;c.color.setHex(pal.cape);c.roughness=0.92;c.metalness=0.05;
@@ -10198,12 +10203,12 @@ function heroGLBStyle(root,heroId,isWeapon){
       }else if(nm.indexOf("helmet")>=0||nm.indexOf("hat")>=0||nm.indexOf("hood")>=0||nm.indexOf("mask")>=0){
         if(c.map)c.map=heroGLBRemapTexture(c.map,heroId);
         c.color.setRGB(1,1,1);
-        c.metalness=0.5;c.roughness=0.38;
+        c.metalness=0.28;c.roughness=0.44;
         if(c.emissive){c.emissive.setHex(0x1e0a3c);c.emissiveIntensity=0.25;}
       }else if(nm.indexOf("body")>=0||nm.indexOf("arm")>=0){
         if(c.map)c.map=heroGLBRemapTexture(c.map,heroId);
         c.color.setRGB(1,1,1);
-        c.metalness=0.5;c.roughness=0.38;
+        c.metalness=0.28;c.roughness=0.44;
         if(c.emissive){c.emissive.setHex(0x1e0a3c);c.emissiveIntensity=0.25;}
       }else{
         if(c.map)c.map=heroGLBRemapTexture(c.map,heroId);
@@ -10314,7 +10319,7 @@ function heroGLBTryLoad(heroId){
           root.position.y=(entry.yOffset!=null?entry.yOffset:-box3.min.y*scale);
           root.traverse(function(o){
             o.userData.noBatch=true;
-            if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}
+            if(o.isMesh){o.castShadow=quality>0;o.receiveShadow=false;o.frustumCulled=false}
           });
           var clips=(model.animations||[]).slice();
           if(animLib&&animLib.animations)clips=clips.concat(animLib.animations);
@@ -10352,7 +10357,7 @@ function heroGLBLoadWeapons(root,weapons,token){
       heroGLBStyle(wroot,heroGLB.heroId,true);
       wroot.traverse(function(o){
         o.userData.noBatch=true;
-        if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false}
+        if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false}
       });
       slot.add(wroot);heroGLB.weapons++;
     }).catch(function(){});
@@ -10428,14 +10433,24 @@ function buildWorld(){
   }
 }
 function applyQuality(q){
-  quality=clamp(q,0,2);
+  quality=clamp(q,0,2);perfStep=0;perfSlowSince=0;
   if(!renderer)return;
   var dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(Math.min(dpr,quality===2?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.5:1.8):quality===1?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.25:1.35):1));
+  var phone=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760;
+  /* Performa HP: NORMAL 1.25->1.1 (-23% piksel), ULTRA 1.5->1.25,
+     HEMAT 0.85. Mood ungu-emas dari warna/emissive, bukan resolusi. */
+  renderer.setPixelRatio(Math.min(dpr,quality===2?(phone?1.25:1.5):quality===1?(phone?1.1:1.2):0.85));
   renderer.shadowMap.enabled=quality>0;
+  var wantShadowType=quality===2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+  if(renderer.shadowMap.type!==wantShadowType){
+    renderer.shadowMap.type=wantShadowType;
+    if(scene)scene.traverse(function(o){if(o.material){
+      if(Array.isArray(o.material))o.material.forEach(function(m){m.needsUpdate=true});
+      else o.material.needsUpdate=true;}});
+  }
   if(sunLight){
     sunLight.castShadow=quality>0;
-    var sz=quality===2?2048:1024;
+    var sz=quality===2?(phone?1024:2048):768;
     if(sunLight.shadow.mapSize.x!==sz){
       sunLight.shadow.mapSize.set(sz,sz);
       if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null}
@@ -10483,7 +10498,7 @@ function initScene(){
     sunLight.shadow.camera.top=27;sunLight.shadow.camera.bottom=-27;
     sunLight.shadow.camera.near=4;sunLight.shadow.camera.far=85;
     sunLight.shadow.bias=-0.0006;
-    sunLight.shadow.mapSize.set(1024,1024);
+    sunLight.shadow.mapSize.set(768,768);
     scene.add(sunLight);scene.add(sunLight.target);
     var fill=new THREE.DirectionalLight(0x8b7fd4,0.38);
     fill.position.set(-14,18,20);scene.add(fill);
@@ -10676,16 +10691,37 @@ window.__jelajahHeroMove=function(){return {kind:heroMove.kind,y:heroMove.y,
 function animate(now){
   if(!active)return;
   animId=requestAnimationFrame(animate);
-  var dt=Math.min(0.05,(now-lastT)/1000||0.016);lastT=now;
-  if(document.hidden||overlayOpen())return; /* render berhenti saat tertutup */
+  var rawMs=lastT?now-lastT:16.7;
+  var dt=Math.min(0.05,rawMs/1000||0.016);lastT=now;
+  overlayTimer+=dt;
+  if(overlayTimer>0.25){overlayTimer=0;overlayCache=overlayOpen();}
+  if(document.hidden||overlayCache)return; /* render berhenti saat tertutup */
   var t=now/1000;
-  /* FPS + auto quality turun */
-  if(dt>0)fpsEMA=fpsEMA*0.94+(1/Math.max(dt,0.001))*0.06;
-  if(fpsEMA<27&&quality>0){
-    if(!lowFpsSince)lowFpsSince=now;
-    else if(now-lowFpsSince>3200){applyQuality(quality-1);lowFpsSince=0;fpsEMA=45;
-      if(typeof toast==="function")toast("⚡ Kualitas jelajah diturunkan otomatis biar tetap lancar di HP-mu.");}
-  }else lowFpsSince=0;
+  /* Adaptive cepat berbasis ms asli (dt lama ter-cap 50ms): turunkan
+     resolusi bertahap dulu, baru kualitas. NORMAL lambat >24ms selama
+     1,2 dtk -> PR 1.1/0.95/0.85 + shadow 512; masih berat -> HEMAT. */
+  if(rawMs>0&&rawMs<250)frameMsEMA=frameMsEMA*0.88+rawMs*0.12;
+  fpsEMA=1000/Math.max(frameMsEMA,1);
+  if(quality>0&&frameMsEMA>24){
+    if(!perfSlowSince)perfSlowSince=now;
+    else if(now-perfSlowSince>(frameMsEMA>36?650:1200)){
+      perfSlowSince=0;frameMsEMA=20;
+      if(quality===1&&perfStep<2){
+        perfStep++;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfStep===1?0.95:0.85));
+        if(perfStep===2&&sunLight&&sunLight.shadow.mapSize.x>512){
+          sunLight.shadow.mapSize.set(512,512);
+          if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
+        }
+        resizeRenderer();
+      }else{
+        applyQuality(quality-1);
+        if(typeof toast==="function")toast("⚡ Kualitas jelajah diturunkan otomatis biar tetap lancar di HP-mu.");
+      }
+    }
+  }else perfSlowSince=0;
+  frameCounter++;
+  if(quality===0&&(frameCounter%2===1))return; /* HEMAT: render ~30fps, dt frame berikutnya mengakumulasi gerak */
 
   /* input gerak */
   var ix=joyVec.x,iz=joyVec.y;
@@ -10744,7 +10780,7 @@ function animate(now){
   if(heroGroup){
     heroGroup.position.set(heroPos.x,heroY,heroPos.z);
     heroGroup.rotation.y=heroAngle+heroMove.spinOff;
-    animateCharacter(heroParts,t,riding?0:speed,attackAnim.t>0?attackK:0,attackAnim.kind,dt);
+    if(!(heroGLB.root&&heroGLB.root.visible))animateCharacter(heroParts,t,riding?0:speed,attackAnim.t>0?attackK:0,attackAnim.kind,dt); /* GLB tampil: prosedural tersembunyi tidak dianimasikan */
     /* pose jurus gerak di-blend di atas gait (cape/syal ikut berkibar) */
     if(heroMove.kind&&!riding){
       var env=heroMove.env,secM=quality===0?Math.min(DKAnim.secondary(),0.3):DKAnim.secondary();
@@ -10832,7 +10868,11 @@ function animate(now){
     });
   }else if(dragonGroup)dragonGroup.visible=false;
 
-  /* NPC jalan santai */
+  ambientTick++;ambientDt+=dt;
+  var ambientEvery=quality===0?3:quality===1?2:1;
+  var ambientRun=(ambientTick%ambientEvery===0);
+  var adt=ambientRun?ambientDt:0;if(ambientRun)ambientDt=0;
+  /* NPC jalan santai (posisi tiap frame, pose hemat di bawah) */
   npcList.forEach(function(n){
     var target=n.def.path[n.wp];
     var dx=target[0]-n.pos.x,dz=target[1]-n.pos.z,dist=Math.hypot(dx,dz);
@@ -10848,11 +10888,11 @@ function animate(now){
     }
     n.parts.group.position.set(n.pos.x,0,n.pos.z);
     n.parts.group.rotation.y=n.angle;
-    animateCharacter(n.parts,t,sp,0,"",dt);
+    if(ambientRun)animateCharacter(n.parts,t,sp,0,"",Math.max(dt,adt));
   });
 
   /* lingkungan hidup */
-  swayList.forEach(function(s){
+  if(ambientRun)swayList.forEach(function(s){
     if(s.axis==="swayZ")s.o.rotation.z=Math.sin(t*1.6+s.ph)*s.amp;
     else if(s.axis==="y")s.o.rotation.y=Math.sin(t*3.4+s.ph)*s.amp;
     else if(s.axis==="spin")s.o.rotation.y=t*s.amp+s.ph;
@@ -10864,11 +10904,11 @@ function animate(now){
     else if(s.axis==="flag"){s.o.rotation.y=Math.sin(t*3.1+s.ph)*s.amp;
       s.o.rotation.z=Math.sin(t*5.3+s.ph)*0.07;}
   });
-  if(smokePoints){
+  if(smokePoints&&ambientRun){
     var sPos=smokePoints.geometry.attributes.position.array;
     var sSiz=smokePoints.geometry.attributes.aSize.array;
     var sAlp=smokePoints.geometry.attributes.aAlpha.array;
-    var perSmoke=quality===0?3:5;
+    var perSmoke=quality===0?2:quality===1?3:5;
     smokeEmitters.forEach(function(e){
       for(var si2=0;si2<5;si2++){
         var idx=e.idx+si2;
@@ -10896,25 +10936,25 @@ function animate(now){
     portalFx.light.intensity=1.25+Math.sin(t*3.2)*0.3;
     portalFx.glow.material.opacity=0.55+Math.sin(t*3.2)*0.14;
     var arr=portalFx.pts.geometry.attributes.position.array;
-    for(var i=0;i<portalFx.seed.length;i++){
-      arr[i*3+1]+=dt*portalFx.seed[i];
-      arr[i*3]+=Math.sin(t*2.4+i)*dt*0.24;
+    for(var i=0;ambientRun&&i<portalFx.seed.length;i++){
+      arr[i*3+1]+=adt*portalFx.seed[i];
+      arr[i*3]+=Math.sin(t*2.4+i)*adt*0.24;
       if(arr[i*3+1]>5.2){arr[i*3+1]=0.15;arr[i*3]=(Math.random()-0.5)*3.4}
     }
-    portalFx.pts.geometry.attributes.position.needsUpdate=true;
+    if(ambientRun)portalFx.pts.geometry.attributes.position.needsUpdate=true;
   }
-  cloudList.forEach(function(c){
-    c.g.position.x+=c.speed*dt;
+  if(ambientRun)cloudList.forEach(function(c){
+    c.g.position.x+=c.speed*adt;
     if(c.g.position.x>62)c.g.position.x=-62;
   });
-  birdList.forEach(function(b){
+  if(ambientRun)birdList.forEach(function(b){
     var a=t*b.speed+b.ph;
     b.g.position.set(Math.cos(a)*b.r,b.h+Math.sin(t*1.7+b.ph)*0.7,Math.sin(a)*b.r-6);
     b.g.rotation.y=-a;
     var flap=Math.sin(t*9+b.ph)*0.65;
     b.wl.rotation.z=flap;b.wr.rotation.z=-flap;
   });
-  butterflyList.forEach(function(b){
+  if(ambientRun)butterflyList.forEach(function(b){
     b.g.position.set(b.cx+Math.sin(t*0.55+b.ph)*3.2,
       1.15+Math.sin(t*2.3+b.ph)*0.35,b.cz+Math.cos(t*0.42+b.ph)*3.2);
     b.g.rotation.y=t*0.55+b.ph;
@@ -10980,7 +11020,7 @@ function animate(now){
 
   /* cek perubahan bangunan/hero + HUD + minimap + konteks */
   checkTimer+=dt;hudTimer+=dt;
-  if(checkTimer>0.9){
+  if(checkTimer>1.5){
     checkTimer=0;
     if(buildingsSignature()!==builtSig){
       var night=(typeof isNightVillage==="function")&&isNightVillage();
@@ -10992,7 +11032,7 @@ function animate(now){
       ((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
     if(wantHero!==heroBuiltFor)buildHero();
   }
-  if(hudTimer>0.28){
+  if(hudTimer>(quality===0?0.75:quality===1?0.5:0.34)){
     hudTimer=0;updateHUD();drawMinimap();
     nearTarget=nearestTarget();
     var jb=$("jelJumpBtn"),sb=$("jelSpinBtn"),db=$("jelDashBtn");
@@ -11007,7 +11047,7 @@ function animate(now){
     var pScale=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
     for(var pm=0;pm<pointMats.length;pm++)pointMats[pm].uniforms.uScale.value=pScale;
   }
-  try{if(window.DKPoster)DKPoster.tick('jelajah',t,dt,quality)}catch(e){}
+  try{if(window.DKPoster&&(quality===2||ambientRun))DKPoster.tick('jelajah',t,Math.max(dt,adt),quality)}catch(e){}
   renderer.render(scene,camera);
 }
 
@@ -15191,16 +15231,16 @@ function applyToRecord(rec){
   if(rec.root)rec.root.visible=q>0;
   if(rec.ultraG)rec.ultraG.visible=q===2;
   if(rec.arcs)rec.arcs.visible=q===2;
-  if(rec.stars)rec.stars.geometry.setDrawRange(0,q===2?rec.starN:Math.floor(rec.starN*0.5));
-  if(rec.embers)rec.embers.geometry.setDrawRange(0,q===2?rec.emberN:Math.floor(rec.emberN*0.5));
+  if(rec.stars)rec.stars.geometry.setDrawRange(0,q===2?rec.starN:Math.floor(rec.starN*0.28));
+  if(rec.embers)rec.embers.geometry.setDrawRange(0,q===2?rec.emberN:Math.floor(rec.emberN*0.23));
   if(rec.rays)rec.rays.material.opacity=q===2?0.09:0.045;
   if(rec.fogMesh)rec.fogMesh.material.opacity=q===2?0.58:0.44;
   /* PointLight decor: NORMAL tepat 1, ULTRA maks 3 (Jelajah: portal lama
      sudah punya light sendiri, jadi decor cukup gate di NORMAL) */
   if(rec.portalLight)rec.portalLight.visible=q>0;
-  if(rec.gateLight)rec.gateLight.visible=rec.kind==="jelajah"?q>0:q===2;
+  if(rec.gateLight)rec.gateLight.visible=q===2; /* NORMAL: emissive obor cukup, 1 PointLight portal saja */
   if(rec.rimLight)rec.rimLight.visible=q===2;
-  for(var name in rec.tex)rec.tex[name].anisotropy=q===2?8:q===1?4:2;
+  for(var name in rec.tex)rec.tex[name].anisotropy=q===2?4:2;
   if(q===0){restoreSky(rec);restoreGraded();rec.enhanced.length=0;}
   else gradeSky(rec);
   /* HEMAT: matikan shadow map scene non-Jelajah (Jelajah sudah sendiri) */
@@ -15284,8 +15324,8 @@ function tick(kind,t,dt,jelajahQ){
   /* auto-drop khusus lapisan poster bila frame berat berkelanjutan */
   if(dt>0&&dt<0.25){
     rec.ema=rec.ema*0.92+(dt*1000)*0.08;
-    if(rec.ema>30&&rec.effectiveQ>0){
-      if(++rec.slowFrames>90){ /* ~1,5 dtk frame berat: turun satu tingkat */
+    if(rec.ema>27&&rec.effectiveQ>0){
+      if(++rec.slowFrames>45){ /* ~1,5 dtk frame berat: turun satu tingkat */
         rec.slowFrames=0;rec.tierDrop=Math.min(2,rec.tierDrop+1);
         applyToRecord(rec); /* effectiveQ=max(0,base-tierDrop): NORMAL->HEMAT */
         rec.ema=22;
@@ -15341,7 +15381,7 @@ function tick(kind,t,dt,jelajahQ){
   /* bara api naik & melayang (buffer tetap) */
   if(rec.embers){
     var pos=rec.emberPos,seed=rec.emberSeed;
-    var lim=rec.effectiveQ===2?rec.emberN:Math.floor(rec.emberN*0.5);
+    var lim=rec.effectiveQ===2?rec.emberN:Math.floor(rec.emberN*0.23);
     var top=5.8*S;
     for(var ei=0;ei<lim;ei++){
       var ey=pos[ei*3+1]+dt*seed[ei]*0.55*S;
