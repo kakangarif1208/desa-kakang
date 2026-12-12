@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="pemandian-air-panas-20261213">
+<meta name="dk-build" content="layar-aman-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -19501,5 +19501,89 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 
+<!-- Layar Aman: HUD portrait 320-430px, dynamic viewport + visualViewport offset -->
+<style id="dkLayarAman">
+:root{--dk-vv-l:0px;--dk-vv-r:0px;--dk-vv-t:0px;--dk-vv-b:0px;--dk-edge-l:calc(6px + env(safe-area-inset-left,0px) + var(--dk-vv-l));--dk-edge-r:calc(6px + env(safe-area-inset-right,0px) + var(--dk-vv-r));--dk-edge-t:calc(6px + env(safe-area-inset-top,0px) + var(--dk-vv-t));--dk-edge-b:calc(6px + env(safe-area-inset-bottom,0px) + var(--dk-vv-b))}
+html,body{max-width:100%;overflow-x:clip!important}
+#jelajahRoot{left:0!important;top:0!important;width:100dvw!important;height:100dvh!important;max-width:100dvw!important;overflow:hidden!important}
+#jelajahRoot .jel-hud{inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important}
+#jelPlayer{top:var(--dk-edge-t)!important;left:var(--dk-edge-l)!important;width:min(178px,52dvw)!important;max-width:calc(100dvw - 112px)!important;padding:5px 7px 5px 5px!important;gap:5px!important}
+#jelAvatar{width:34px!important;height:34px!important;font-size:19px!important}
+#jelPlayerName{font-size:12px!important;max-width:96px!important}
+#jelPlayerSub{font-size:9px!important;max-width:96px!important}
+.jel-bar{width:92px!important;height:7px!important}
+#jelRes{top:var(--dk-edge-t)!important;right:var(--dk-edge-r)!important;width:94px!important;max-width:94px!important;gap:3px!important}
+#jelRes .jel-pill{max-width:94px!important;min-height:20px!important;padding:1px 6px!important;font-size:10px!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#jelQuest{top:calc(var(--dk-edge-t) + 68px)!important;left:var(--dk-edge-l)!important;width:min(164px,48dvw)!important;max-width:calc(100dvw - 104px)!important;padding:4px 7px!important}
+#jelQuest.expanded{width:min(196px,56dvw)!important}
+#jelMinimapWrap{top:calc(var(--dk-edge-t) + 96px)!important;right:var(--dk-edge-r)!important;width:72px!important;padding:3px!important}
+#jelMinimap{width:62px!important;height:62px!important}
+#jelMinimapWrap small{font-size:7px!important}
+.jel-side{top:calc(var(--dk-edge-t) + 184px)!important;right:var(--dk-edge-r)!important;width:44px!important;gap:5px!important}
+.jel-iconbtn{width:44px!important;height:44px!important;min-height:44px!important;font-size:16px!important;border-radius:12px!important}
+.jel-iconbtn small{font-size:6.5px!important}
+#jelZoneChip{top:calc(var(--dk-edge-t) + 104px)!important;max-width:calc(100dvw - 196px)!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important;padding:2px 7px!important}
+#jelCamDock{top:calc(var(--dk-edge-t) + 132px)!important;max-width:calc(100dvw - 12px)!important}
+.jel-cambtn{width:38px!important;height:40px!important;font-size:16px!important}
+#jelCamHint{display:none!important}
+#jelJoy{left:calc(var(--dk-edge-l) + 4px)!important;bottom:calc(var(--dk-edge-b) + 66px)!important;width:96px!important;height:96px!important}
+#jelJoyKnob{width:42px!important;height:42px!important}
+#jelMoveBtns{right:var(--dk-edge-r)!important;bottom:calc(var(--dk-edge-b) + 66px)!important;grid-template-columns:repeat(2,46px)!important;gap:5px!important;width:97px!important}
+.jel-move{width:46px!important;height:46px!important;font-size:16px!important}
+.jel-move small{font-size:6.5px!important}
+#jelHotbar{bottom:var(--dk-edge-b)!important;width:208px!important;max-width:calc(100dvw - 12px)!important;gap:5px!important}
+.jel-skill{width:48px!important;height:48px!important;font-size:19px!important;border-radius:13px!important}
+.jel-skill small{font-size:7px!important}
+.jel-skill .cnt{top:-5px!important;right:-5px!important;min-width:18px!important;height:18px!important;font-size:9px!important}
+#jelActionBtn{bottom:calc(var(--dk-edge-b) + 122px)!important;width:104px!important;min-width:104px!important;max-width:calc(100dvw - 224px)!important}
+body:has(#jelajahRoot.open) #dkNpcBtn{right:var(--dk-edge-r)!important;bottom:calc(var(--dk-edge-b) + 170px)!important;width:44px!important;height:44px!important;min-height:44px!important}
+body:has(#jelajahRoot.open) #dkTasBtn{left:var(--dk-edge-l)!important;bottom:calc(var(--dk-edge-b) + 170px)!important;width:44px!important;height:44px!important;min-height:44px!important}
+body:has(#jelajahRoot.open) #dkKebunBtn{left:var(--dk-edge-l)!important;bottom:calc(var(--dk-edge-b) + 220px)!important;width:44px!important;height:44px!important;min-height:44px!important}
+body.dk-tutorial-jelajah #dkTutorialPill,body:has(#jelajahRoot.open) #dkTutorialPill{right:var(--dk-edge-r)!important;bottom:calc(var(--dk-edge-b) + 222px)!important;max-width:104px!important;min-height:40px!important;padding:6px 9px!important;font-size:12px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+body.dk-tutorial-jelajah:has(#jelajahRoot.open) .tutorial-coach{width:min(320px,calc(100dvw - 112px))!important;max-width:calc(100dvw - 112px)!important;bottom:calc(var(--dk-edge-b) + 122px)!important}
+#dkAktBtn,#dkPemandianBtn{max-width:calc(100dvw - 224px)!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;bottom:calc(var(--dk-edge-b) + 174px)!important}
+.jel-panel,#dkAktPanel,#dkKebunPanel,#dkPemandianPanel,#dkNpcPanel{width:min(560px,calc(100dvw - 12px))!important;max-width:calc(100dvw - 12px)!important;max-height:62dvh!important}
+.jel-panel{left:var(--dk-edge-l)!important;right:var(--dk-edge-r)!important;bottom:calc(var(--dk-edge-b) + 60px)!important}
+#jelChat{width:min(272px,calc(100dvw - 72px))!important;left:var(--dk-edge-l)!important;right:auto!important}
+@media(max-width:360px){
+ #jelPlayer{width:158px!important;max-width:calc(100dvw - 104px)!important}
+ #jelAvatar{width:30px!important;height:30px!important}
+ .jel-bar{width:78px!important}
+ #jelRes{width:86px!important;max-width:86px!important}
+ #jelQuest{width:146px!important}
+ #jelMinimapWrap{width:66px!important}#jelMinimap{width:56px!important;height:56px!important}
+ #jelZoneChip{max-width:calc(100dvw - 180px)!important}
+ #jelJoy{width:88px!important;height:88px!important}
+ #jelMoveBtns{grid-template-columns:repeat(2,44px)!important;width:93px!important}
+ .jel-move{width:44px!important;height:44px!important}
+ #jelHotbar{width:196px!important}.jel-skill{width:45px!important;height:45px!important}
+ #jelActionBtn{max-width:calc(100dvw - 204px)!important}
+ body.dk-tutorial-jelajah:has(#jelajahRoot.open) .tutorial-coach{width:calc(100dvw - 104px)!important;max-width:calc(100dvw - 104px)!important}
+}
+@media(max-height:680px){
+ #jelQuest{top:calc(var(--dk-edge-t) + 62px)!important}
+ #jelMinimapWrap{top:calc(var(--dk-edge-t) + 88px)!important}
+ .jel-side{top:calc(var(--dk-edge-t) + 170px)!important}
+ #jelZoneChip{top:calc(var(--dk-edge-t) + 96px)!important}
+ #jelCamDock{top:calc(var(--dk-edge-t) + 122px)!important}
+ body:has(#jelajahRoot.open) #dkKebunBtn{bottom:calc(var(--dk-edge-b) + 214px)!important}
+ body.dk-tutorial-jelajah #dkTutorialPill,body:has(#jelajahRoot.open) #dkTutorialPill{bottom:calc(var(--dk-edge-b) + 216px)!important}
+}
+</style>
+<script id="dkLayarAmanScript">
+(function(){"use strict";if(window.__dkLayarAman)return;window.__dkLayarAman=true;
+function sync(){var vv=window.visualViewport,r=document.documentElement;if(!vv||!r)return;
+ var l=Math.max(0,vv.offsetLeft||0),t=Math.max(0,vv.offsetTop||0);
+ var right=Math.max(0,(window.innerWidth||vv.width)-(l+vv.width));
+ var bottom=Math.max(0,(window.innerHeight||vv.height)-(t+vv.height));
+ r.style.setProperty("--dk-vv-l",l+"px");r.style.setProperty("--dk-vv-r",right+"px");
+ r.style.setProperty("--dk-vv-t",t+"px");r.style.setProperty("--dk-vv-b",bottom+"px");
+ window.__dkViewport={w:vv.width,h:vv.height,left:l,right:right,top:t,bottom:bottom,scale:vv.scale||1};
+}
+sync();window.addEventListener("resize",sync,{passive:true});window.addEventListener("orientationchange",function(){setTimeout(sync,60)},{passive:true});
+if(window.visualViewport){visualViewport.addEventListener("resize",sync,{passive:true});visualViewport.addEventListener("scroll",sync,{passive:true})}
+window.DKLayarAman={sync:sync,state:function(){return window.__dkViewport||null}};
+})();
+</script>
 </body>
 </html>
