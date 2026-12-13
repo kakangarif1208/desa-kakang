@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="kembali-suara-asli-20261213">
+<meta name="dk-build" content="chip-minimize-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -22303,10 +22303,24 @@ else init();
 #dkDHBossFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f59e0b);transform-origin:left center}
 #dkDHRoom{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--dk-edge-t,calc(6px + env(safe-area-inset-top,0px))) + 184px);z-index:45;display:none;background:rgba(36,16,71,.92);border:2px solid rgba(255,184,0,.85);color:#fff;border-radius:999px;padding:6px 14px;font:950 12.5px "Nunito",system-ui,sans-serif;pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
 #dkDHRoom.show{display:block}
-#dkDHClock{position:fixed;left:var(--dk-edge-l,8px);top:calc(var(--dk-edge-t,6px) + 240px);z-index:44;display:none;background:rgba(36,16,71,.88);border:1.5px solid rgba(255,184,0,.65);color:#fff;border-radius:999px;padding:5px 10px;font:950 11.5px "Nunito",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
-#dkDHClock.show{display:block}
-#dkDHStory{position:fixed;left:var(--dk-edge-l,8px);top:calc(var(--dk-edge-t,6px) + 272px);z-index:44;display:none;max-width:min(62vw,250px);background:rgba(36,16,71,.88);border:1.5px solid rgba(192,132,252,.8);color:#fff;border-radius:14px;padding:6px 10px;font:900 11px/1.35 "Nunito",system-ui,sans-serif;pointer-events:none}
-#dkDHStory.show{display:block}
+/* Chip hari/cuaca + quest cerita: ikon kecil di tepi kiri bawah kartu Tujuan,
+   ketuk untuk expand, auto-hide, preferensi tersimpan (dkChipPrefV1). */
+#dkDHClock,#dkDHStory{position:fixed;left:var(--dk-edge-l,8px);max-width:calc(100dvw - var(--dk-edge-l,8px) - var(--dk-edge-r,8px));z-index:44;display:none;align-items:center;gap:2px;background:rgba(36,16,71,.9);color:#fff;font-family:"Nunito",system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.35);box-sizing:border-box}
+#dkDHClock{top:calc(var(--dk-edge-t,6px) + 138px);border:1.5px solid rgba(255,184,0,.7);border-radius:999px}
+#dkDHStory{top:calc(var(--dk-edge-t,6px) + 186px);border:1.5px solid rgba(192,132,252,.85);border-radius:16px}
+#dkDHClock.show,#dkDHStory.show{display:flex}
+.dk-chip-icon{width:44px;height:44px;min-width:44px;border:0;background:transparent;color:#fff;font-size:20px;cursor:pointer;border-radius:999px;display:grid;place-items:center;padding:0}
+.dk-chip-text{display:none;font:900 11px/1.35 "Nunito",system-ui,sans-serif;padding:4px 2px;max-width:min(52dvw,210px);min-width:0;overflow-wrap:anywhere}
+.dk-chip-open,.dk-chip-hide{display:none;width:36px;height:44px;min-width:36px;border:0;background:transparent;color:#fde68a;font-size:15px;cursor:pointer;padding:0}
+#dkDHClock.dk-chip-open-state,#dkDHStory.dk-chip-open-state{padding-right:2px}
+#dkDHClock.dk-chip-open-state .dk-chip-text,#dkDHStory.dk-chip-open-state .dk-chip-text{display:block}
+#dkDHClock.dk-chip-open-state .dk-chip-open,#dkDHStory.dk-chip-open-state .dk-chip-open,
+#dkDHClock.dk-chip-open-state .dk-chip-hide,#dkDHStory.dk-chip-open-state .dk-chip-hide{display:block}
+.dk-chip-icon:focus-visible,.dk-chip-open:focus-visible,.dk-chip-hide:focus-visible{outline:3px solid #fde68a;outline-offset:-3px}
+body:has(#jelQuest.expanded) #dkDHClock{top:calc(var(--dk-edge-t,6px) + 272px)}
+body:has(#jelQuest.expanded) #dkDHStory{top:calc(var(--dk-edge-t,6px) + 320px)}
+body.dk-dh-expanded #dkDHClock,body.dk-dh-expanded #dkDHStory{display:none!important}
+body.vfx-hemat #dkDHClock,body.vfx-hemat #dkDHStory{box-shadow:none}
 #dkDHTint{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;transition:background 1.2s}
 #dkDHCine{position:fixed;inset:0;z-index:96;display:none;pointer-events:none;font-family:"Nunito",system-ui,sans-serif}
 #dkDHCine.show{display:block}
@@ -22323,9 +22337,9 @@ else init();
 @keyframes dkDhCook{0%{transform:translateX(-50%) translateY(14px) scale(.8);opacity:0}25%{opacity:1}55%{transform:translateX(-50%) translateY(-8px) scale(1.08) rotate(-4deg)}100%{transform:translateX(-50%) translateY(-20px) scale(1);opacity:0}}
 body.dk-dh-expanded .dk-dh-btn,body.dk-dh-expanded .dk-dh-caption{display:none!important}
 body.dk-boss-active #jelQuest,body.dk-boss-active #dkDHClock,body.dk-boss-active #dkDHStory,body.dk-boss-active .tutorial-coach{display:none!important}
-@media(max-width:430px){.dk-dh-grid{grid-template-columns:1fr 1fr}#dkDHClock{top:calc(var(--dk-edge-t,6px) + 232px)}#dkDHStory{top:calc(var(--dk-edge-t,6px) + 262px)}}
+@media(max-width:430px){.dk-dh-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:340px){.dk-dh-grid{grid-template-columns:1fr}}
-@media(max-height:680px){.dk-dh-panel{max-height:48dvh}}
+@media(max-height:680px){.dk-dh-panel{max-height:48dvh}#dkDHClock{top:calc(var(--dk-edge-t,6px) + 130px)}#dkDHStory{top:calc(var(--dk-edge-t,6px) + 178px)}body:has(#jelQuest.expanded) #dkDHClock{top:calc(var(--dk-edge-t,6px) + 264px)}body:has(#jelQuest.expanded) #dkDHStory{top:calc(var(--dk-edge-t,6px) + 312px)}}
 body.vfx-hemat .dk-dh-panel,body.vfx-hemat .dk-dh-pill,body.vfx-hemat #dkDHBoss{box-shadow:none}
 body.vfx-hemat #dkDHTint{transition:none}
 @media(prefers-reduced-motion:reduce){.dk-dh-panel{transition:none}#dkDHCookFx{animation:none}}
@@ -22335,8 +22349,8 @@ body.vfx-hemat #dkDHTint{transition:none}
 <div id="dkDHCaption" class="dk-dh-caption" role="status" aria-live="polite"></div>
 <div id="dkDHBoss" role="status" aria-label="HP Boss"><div id="dkDHBossName">👹 Raja Goblin Kristal</div><div class="dk-dh-bossbar"><i id="dkDHBossFill"></i></div></div>
 <div id="dkDHRoom" role="status"></div>
-<div id="dkDHClock" role="status"></div>
-<div id="dkDHStory" role="status"></div>
+<div id="dkDHClock" role="status"><button type="button" class="dk-chip-icon" aria-expanded="false" aria-label="Hari dan cuaca, ketuk untuk detail">☀️</button><span class="dk-chip-text"></span><button type="button" class="dk-chip-open" aria-label="Buka panel Dunia Hidup">ℹ️</button><button type="button" class="dk-chip-hide" aria-label="Minimize chip hari dan cuaca">▾</button></div>
+<div id="dkDHStory" role="status"><button type="button" class="dk-chip-icon" aria-expanded="false" aria-label="Quest cerita, ketuk untuk detail">📖</button><span class="dk-chip-text"></span><button type="button" class="dk-chip-open" aria-label="Buka Jurnal Quest Cerita">📖</button><button type="button" class="dk-chip-hide" aria-label="Minimize chip quest cerita">▾</button></div>
 <div id="dkDHTint" aria-hidden="true"></div>
 <div id="dkDHCookFx" aria-hidden="true">🍲✨</div>
 <div id="dkDHCine" aria-label="Dialog cerita"><div class="dk-dh-letter top"></div><div class="dk-dh-letter bot"></div>
@@ -22349,8 +22363,8 @@ body.vfx-hemat #dkDHTint{transition:none}
 (function(){
 "use strict";
 if(window.__dkDuniaHidup)return;window.__dkDuniaHidup=true;
-var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","kembali-suara-asli-20261213");
-window.__dkBuild="kembali-suara-asli-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","chip-minimize-20261213");
+window.__dkBuild="chip-minimize-20261213";
 function el(id){return document.getElementById(id)}
 function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
 function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
@@ -22919,8 +22933,11 @@ function storyTeleport(){if(run.active){say("⚔️ Tidak bisa teleport saat dun
 function syncStoryHud(){var e=el("dkDHStory");if(!e)return;var c=ensureCerita();
  var show=jelajahOpen()&&!authOpen()&&!run.active;
  e.classList.toggle("show",show);
- if(show)e.textContent=c.done?"🏆 Penjaga Kristal Desa":
-  "📖 "+STORY[c.step].icon+" "+STORY[c.step].title+" — "+STORY[c.step].zoneName}
+ if(show){var txt=c.done?"🏆 Penjaga Kristal Desa":
+   "📖 "+STORY[c.step].icon+" "+STORY[c.step].title+" — "+STORY[c.step].zoneName;
+  var t=e.querySelector(".dk-chip-text");if(t)t.textContent=txt;
+  var ic=e.querySelector(".dk-chip-icon");
+  if(ic){ic.textContent=c.done?"🏆":"📖";ic.setAttribute("aria-label",txt+" — ketuk untuk detail/minimize")}}}
 /* ================= masak / crafting / makan ================= */
 function cook(id,instant){if(run.active){say("⚔️ Tidak bisa masak saat dungeon berjalan.");return false}
  if(!hasOwn(FOODS,id))return false;var r=FOODS[id];
@@ -23828,7 +23845,38 @@ function syncDayVisual(){var n=duniaNow(),phase=phaseOf(n.hour),w=weatherNow();
 function syncClockHud(){var e=el("dkDHClock");if(!e)return;
  var show=jelajahOpen()&&!authOpen();
  e.classList.toggle("show",show);
- if(show)e.textContent=clockText()}
+ if(show){var txt=clockText(),t=e.querySelector(".dk-chip-text");
+  if(t)t.textContent=txt;
+  var ic=e.querySelector(".dk-chip-icon");
+  if(ic){ic.textContent=WEATHERS[weatherNow()].icon;
+   ic.setAttribute("aria-label",txt+" — ketuk untuk detail/minimize")}}}
+
+/* ================= chip hari/cuaca + cerita minimize ================= */
+var CHIP_PREF_KEY="dkChipPrefV1",CHIP_AUTO_MS=7000,chipTimers={};
+function chipPref(){try{var o=JSON.parse(localStorage.getItem(CHIP_PREF_KEY)||"{}");
+  return{clock:o.clock==="open"?"open":"min",story:o.story==="open"?"open":"min"}}
+ catch(e){return{clock:"min",story:"min"}}}
+function chipSave(key,val){try{var o=chipPref();o[key]=val;
+  localStorage.setItem(CHIP_PREF_KEY,JSON.stringify(o))}catch(e){}}
+function chipSet(key,open,save){var e=el(key==="clock"?"dkDHClock":"dkDHStory");if(!e)return;
+ e.classList.toggle("dk-chip-open-state",!!open);
+ var ic=e.querySelector(".dk-chip-icon");
+ if(ic)ic.setAttribute("aria-expanded",open?"true":"false");
+ if(save)chipSave(key,open?"open":"min");
+ clearTimeout(chipTimers[key]);
+ if(open)chipTimers[key]=setTimeout(function(){chipSet(key,false,false)},CHIP_AUTO_MS)}
+function setupChips(){var pref=chipPref();
+ [["clock","dkDHClock","dunia"],["story","dkDHStory","jurnal"]].forEach(function(cfg){
+  var key=cfg[0],e=el(cfg[1]);if(!e||e.__dkChip)return;e.__dkChip=true;
+  chipSet(key,pref[key]==="open",false);
+  var ic=e.querySelector(".dk-chip-icon"),hd=e.querySelector(".dk-chip-hide"),
+   op=e.querySelector(".dk-chip-open");
+  if(ic)ic.addEventListener("click",function(){
+   chipSet(key,!e.classList.contains("dk-chip-open-state"),true)});
+  if(hd)hd.addEventListener("click",function(ev){
+   ev.stopPropagation();chipSet(key,false,true)});
+  if(op)op.addEventListener("click",function(ev){
+   ev.stopPropagation();chipSet(key,false,true);openPanel(cfg[2])})})}
 /* ================= tombol kontekstual ================= */
 var contextAction=null;
 function syncContextBtn(){var btn=el("dkDHBtn");if(!btn)return;
@@ -24103,7 +24151,7 @@ function init(){ensureAll();
   "Kuda Kristal & Rusa Bulan mempercepat jalan nyata (turun otomatis di dungeon/pemandian/rumah). Pet mengikuti hero, bisa dielus, diberi makan, diganti nama/warna; tidak ikut PvP.");
  makePanel("rumah","🏠","Rumah Hero",
   "Interior satu ruangan: perapian, dapur crafting, kasur untuk lompat pagi, lemari storage 60 item, dekorasi di titik tetap termasuk Trofi Raja Goblin.");
- registerZones();installHooks();injectMenu();
+ registerZones();installHooks();injectMenu();setupChips();
  var btn=el("dkDHBtn");if(btn)btn.addEventListener("click",contextClick);
  var bd=el("dkDHBackdrop");if(bd)bd.addEventListener("pointerdown",function(ev){
   ev.preventDefault();Object.keys(PANELS).forEach(function(k){if(panelOpen(k))minimizePanel(k)})});
@@ -24149,6 +24197,7 @@ function init(){ensureAll();
    clock:clockText(),weather:weatherNow(),night:isNight(),festival:isFestival(),
    riding:ridingMount,insideHouse:insideHouse,
    groupVisible:!!(st3.group&&st3.group.visible)}}};
+ api.chips={set:chipSet,pref:chipPref,setup:setupChips,autoMs:CHIP_AUTO_MS};
  window.DKDuniaHidup=api;window.DKDungeon=api.dungeon;window.DKCerita=api.cerita;
  window.DKDapur=api.dapur;window.DKDunia=api.dunia;window.DKMountPet=api.mountPet;
  window.DKRumah=api.rumah;
