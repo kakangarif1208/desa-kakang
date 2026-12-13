@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="chip-minimize-20261213">
+<meta name="dk-build" content="intro-login-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -575,6 +575,84 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
 #caraMasukLain{margin-top:6px}
 #btnContinueSaved{min-height:52px;font-size:16px}
 </style>
+<!-- Intro splash Desa Kakang (original): key art sendiri og-image.jpg,
+     portal kristal CSS/SVG, logo, loading progress, ketuk untuk lewati.
+     Alur terinspirasi game mobile pada umumnya, tanpa aset/nama game lain.
+     Statis di awal body + style di head supaya tampil dari gambar pertama,
+     menutupi boot veil & login gate (tidak ada flash login), lalu hilang
+     sendiri maks ~2,5 dtk (HEMAT/reduced-motion ~0,9 dtk) atau saat diketuk. -->
+<style id="dkIntroStyle">
+#dkIntro{position:fixed;inset:0;z-index:1000;background:#120826;color:#fff;overflow:hidden;
+  font-family:"Nunito",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;cursor:pointer;
+  animation:dkIntroFailsafe .4s ease 7s forwards}
+@keyframes dkIntroFailsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+#dkIntro.dk-intro-out{opacity:0;transform:scale(1.04);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
+#dkIntro .dk-intro-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;
+  animation:dkIntroZoom 3.2s ease-out both}
+@keyframes dkIntroZoom{from{transform:scale(1.12)}to{transform:scale(1.02)}}
+#dkIntro .dk-intro-shade{position:absolute;inset:0;background:
+  radial-gradient(90% 46% at 50% 30%,transparent 40%,rgba(10,4,28,.55) 100%),
+  linear-gradient(180deg,rgba(18,8,38,.42) 0%,transparent 30%,transparent 52%,rgba(10,4,28,.88) 88%)}
+#dkIntro .dk-intro-portal{position:absolute;left:50%;top:34%;width:min(74vw,340px);aspect-ratio:1;
+  transform:translate(-50%,-50%);opacity:.9;animation:dkIntroPortalIn .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes dkIntroPortalIn{from{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(-24deg)}
+  to{opacity:.9;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+#dkIntro .dk-intro-ring{transform-origin:50% 50%;animation:dkIntroSpin 9s linear infinite}
+#dkIntro .dk-intro-ring2{transform-origin:50% 50%;animation:dkIntroSpinR 13s linear infinite}
+@keyframes dkIntroSpin{to{transform:rotate(360deg)}}
+@keyframes dkIntroSpinR{to{transform:rotate(-360deg)}}
+#dkIntro .dk-intro-core{animation:dkIntroPulse 1.6s ease-in-out infinite alternate}
+@keyframes dkIntroPulse{from{opacity:.55}to{opacity:1}}
+#dkIntro .dk-shard{position:absolute;width:10px;height:26px;pointer-events:none;
+  background:linear-gradient(180deg,#e9d5ff,#a855f7 55%,#6d28d9);
+  clip-path:polygon(50% 0,100% 32%,72% 100%,28% 100%,0 32%);
+  filter:drop-shadow(0 0 7px rgba(192,132,252,.9));animation:dkShardFloat 2.6s ease-in-out infinite alternate}
+@keyframes dkShardFloat{from{transform:translateY(9px) rotate(-5deg);opacity:.65}
+  to{transform:translateY(-11px) rotate(6deg);opacity:1}}
+#dkIntro .dk-intro-center{position:absolute;left:0;right:0;top:calc(15% + env(safe-area-inset-top,0px));
+  text-align:center;padding:0 18px;animation:dkIntroRise .7s cubic-bezier(.2,1.3,.4,1) .15s both}
+@keyframes dkIntroRise{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
+#dkIntro .dk-intro-logo{font-family:"Fredoka",system-ui,sans-serif;font-weight:700;line-height:.95;
+  font-size:clamp(44px,13.5vw,76px);letter-spacing:.02em;color:#ffd94d;
+  text-shadow:0 2px 0 #92400e,0 5px 0 rgba(0,0,0,.35),0 0 26px rgba(255,184,0,.55),0 10px 30px rgba(0,0,0,.6)}
+#dkIntro .dk-intro-logo span{color:#f3e8ff;text-shadow:0 2px 0 #5b21b6,0 5px 0 rgba(0,0,0,.35),0 0 26px rgba(168,85,247,.8),0 10px 30px rgba(0,0,0,.6)}
+#dkIntro .dk-intro-ribbon{display:inline-block;margin-top:12px;padding:7px 20px;border-radius:999px;
+  background:linear-gradient(180deg,#7c3aed,#4c1d95);border:2px solid #ffb800;color:#fff;
+  font-family:"Fredoka",system-ui,sans-serif;font-weight:600;font-size:clamp(14px,4.2vw,19px);letter-spacing:.05em;
+  box-shadow:0 6px 20px rgba(0,0,0,.5),0 0 18px rgba(147,51,234,.65)}
+#dkIntro .dk-intro-tag{margin-top:12px;font-weight:900;font-size:clamp(13px,3.8vw,16px);color:#fde68a;
+  text-shadow:0 2px 8px rgba(0,0,0,.85)}
+#dkIntro .dk-intro-bottom{position:absolute;left:0;right:0;bottom:0;
+  padding:0 26px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;
+  animation:dkIntroRise .6s ease .35s both}
+#dkIntro .dk-intro-status{font-weight:900;font-size:14px;color:#e9d5ff;text-shadow:0 2px 8px rgba(0,0,0,.9);min-height:20px}
+#dkIntro .dk-intro-bar{height:14px;margin:10px auto 0;max-width:420px;border-radius:999px;overflow:hidden;
+  background:rgba(255,255,255,.16);border:2px solid rgba(255,184,0,.75);box-shadow:0 4px 16px rgba(0,0,0,.55)}
+#dkIntro .dk-intro-fill{height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#7c3aed,#c026d3 55%,#ffb800);transition:width .12s linear}
+#dkIntro .dk-intro-meta{display:flex;justify-content:space-between;max-width:420px;margin:8px auto 0;
+  font-size:12px;font-weight:900;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.9)}
+#dkIntro .dk-intro-skip{margin-top:14px;min-height:44px;padding:9px 22px;border-radius:999px;cursor:pointer;
+  background:rgba(10,4,28,.55);border:2px solid rgba(255,255,255,.55);color:#fff;
+  font:900 14px "Nunito",system-ui,sans-serif}
+#dkIntro .dk-intro-skip:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+/* HEMAT / reduced-motion / hemat data: statis, tanpa zoom-putar-shard */
+#dkIntro.dk-intro-hemat .dk-intro-art,#dkIntro.dk-intro-hemat .dk-intro-portal,
+#dkIntro.dk-intro-hemat .dk-intro-center,#dkIntro.dk-intro-hemat .dk-intro-bottom{animation:none}
+#dkIntro.dk-intro-hemat .dk-intro-ring,#dkIntro.dk-intro-hemat .dk-intro-ring2,
+#dkIntro.dk-intro-hemat .dk-intro-core{animation:none}
+#dkIntro.dk-intro-hemat .dk-shard{display:none}
+#dkIntro.dk-intro-hemat .dk-intro-fill{transition:none}
+#dkIntro.dk-intro-noart .dk-intro-art{display:none}
+#dkIntro.dk-intro-noart{background:radial-gradient(90% 55% at 50% 32%,#4c1d95 0%,#241047 55%,#120826 100%)}
+@media (prefers-reduced-motion: reduce){
+  #dkIntro .dk-intro-art,#dkIntro .dk-intro-portal,#dkIntro .dk-intro-center,#dkIntro .dk-intro-bottom,
+  #dkIntro .dk-intro-ring,#dkIntro .dk-intro-ring2,#dkIntro .dk-intro-core{animation:none}
+  #dkIntro .dk-shard{display:none}
+}
+@media (max-height:560px){#dkIntro .dk-intro-center{top:6%}#dkIntro .dk-intro-portal{top:30%;width:min(58vw,240px)}}
+</style>
+<noscript><style>#dkIntro{display:none}</style></noscript>
 </head>
 <body>
 <div id="bootVeil" style="position:fixed;inset:0;z-index:999;background:#171038;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif">
@@ -584,6 +662,119 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
     <p id="bootMsg" style="font-weight:700;font-size:14px;line-height:1.55;opacity:.9">Sebentar ya, desamu lagi disiapkan. Kalau layar ini tidak berubah, berarti ada yang macet pas memuat — tombol bantuan muncul sendiri sebentar lagi.</p>
   </div>
 </div>
+<div id="dkIntro" role="dialog" aria-label="Pembuka Desa Kakang: Rise of the Crystal Portal. Ketuk untuk lewati ke login.">
+  <img class="dk-intro-art" id="dkIntroArt" data-src="og-image.jpg" alt="" aria-hidden="true" fetchpriority="high">
+  <div class="dk-intro-shade" aria-hidden="true"></div>
+  <svg class="dk-intro-portal" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="dkPortalCore" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f5d0fe" stop-opacity=".95"/>
+        <stop offset="45%" stop-color="#c026d3" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#6d28d9" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle class="dk-intro-core" cx="100" cy="100" r="62" fill="url(#dkPortalCore)"/>
+    <g class="dk-intro-ring" fill="none" stroke="#ffb800" stroke-width="3">
+      <circle cx="100" cy="100" r="88" stroke-dasharray="26 14" opacity=".95"/>
+      <path d="M100 4 L110 22 L100 34 L90 22 Z" fill="#c084fc" stroke="none"/>
+      <path d="M100 196 L110 178 L100 166 L90 178 Z" fill="#c084fc" stroke="none"/>
+      <path d="M4 100 L22 90 L34 100 L22 110 Z" fill="#c084fc" stroke="none"/>
+      <path d="M196 100 L178 90 L166 100 L178 110 Z" fill="#c084fc" stroke="none"/>
+    </g>
+    <g class="dk-intro-ring2" fill="none" stroke="#e9d5ff" stroke-width="2">
+      <circle cx="100" cy="100" r="74" stroke-dasharray="4 10" opacity=".85"/>
+      <circle cx="100" cy="100" r="54" stroke="#a855f7" stroke-dasharray="40 18" opacity=".8"/>
+    </g>
+    <path d="M100 66 L116 100 L100 140 L84 100 Z" fill="#e9d5ff" opacity=".92"/>
+    <path d="M100 66 L116 100 L100 108 L84 100 Z" fill="#a855f7"/>
+  </svg>
+  <i class="dk-shard" style="left:12%;top:44%" aria-hidden="true"></i>
+  <i class="dk-shard" style="left:20%;top:58%;animation-delay:.5s;width:7px;height:18px" aria-hidden="true"></i>
+  <i class="dk-shard" style="right:12%;top:46%;animation-delay:.25s" aria-hidden="true"></i>
+  <i class="dk-shard" style="right:21%;top:60%;animation-delay:.8s;width:7px;height:18px" aria-hidden="true"></i>
+  <i class="dk-shard" style="left:46%;top:64%;animation-delay:.4s;width:8px;height:20px" aria-hidden="true"></i>
+  <div class="dk-intro-center">
+    <div class="dk-intro-logo">DESA<br><span>KAKANG</span></div>
+    <div class="dk-intro-ribbon">🔮 Rise of the Crystal Portal</div>
+    <div class="dk-intro-tag">Bangun desa. Kuasai portal. Taklukkan PvP.</div>
+  </div>
+  <div class="dk-intro-bottom">
+    <div class="dk-intro-status" id="dkIntroStatus">Menyiapkan desa…</div>
+    <div class="dk-intro-bar" role="progressbar" aria-label="Memuat game" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dkIntroBar">
+      <div class="dk-intro-fill" id="dkIntroFill"></div>
+    </div>
+    <div class="dk-intro-meta"><span>Desa Kakang</span><span id="dkIntroPct">0%</span></div>
+    <button type="button" class="dk-intro-skip" id="dkIntroSkip">Ketuk untuk lewati ›</button>
+  </div>
+</div>
+<script id="dkIntroScript">
+(function(){
+"use strict";
+if(window.__dkIntro)return;window.__dkIntro=true;
+var root=document.getElementById("dkIntro");
+if(!root)return;
+var fill=document.getElementById("dkIntroFill"),bar=document.getElementById("dkIntroBar"),
+    pctEl=document.getElementById("dkIntroPct"),statusEl=document.getElementById("dkIntroStatus"),
+    art=document.getElementById("dkIntroArt"),skipBtn=document.getElementById("dkIntroSkip");
+/* HEMAT sejak detik pertama: reduced-motion, hemat data, HP pas-pasan.
+   body.vfx-hemat baru dipasang belakangan oleh VFX, jadi deteksi sendiri. */
+var reduced=false,saveData=false,weak=false;
+try{reduced=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){}
+try{saveData=!!(navigator.connection&&navigator.connection.saveData)}catch(e){}
+try{weak=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||
+         (navigator.deviceMemory&&navigator.deviceMemory<=2)}catch(e){}
+var hemat=reduced||saveData||weak;
+if(hemat)root.classList.add("dk-intro-hemat");
+/* Key art sendiri (og-image.jpg, sudah ada di repo & ter-cache).
+   Hemat data: jangan unduh gambar, cukup gradasi + portal SVG. */
+if(saveData){root.classList.add("dk-intro-noart")}
+else if(art){
+  art.onerror=function(){root.classList.add("dk-intro-noart")};
+  art.src=art.getAttribute("data-src");
+  if(document.body)document.body.classList.add("dk-art-ok");
+}
+var DUR=hemat?900:2500,CAP=6000,start=Date.now(),done=false,skipped=false,timer=null;
+var STATUSES=[[0,"Menyiapkan desa…"],[35,"Membuka portal kristal…"],
+              [65,"Memanggil naga penjaga…"],[92,"Hampir siap, Ketua…"],[100,"Selamat datang di Desa Kakang!"]];
+function statusFor(p){var s=STATUSES[0][1];for(var i=0;i<STATUSES.length;i++)if(p>=STATUSES[i][0])s=STATUSES[i][1];return s}
+function render(p){
+  p=Math.max(0,Math.min(100,Math.round(p)));
+  if(fill)fill.style.width=p+"%";
+  if(pctEl)pctEl.textContent=p+"%";
+  if(bar)bar.setAttribute("aria-valuenow",String(p));
+  if(statusEl)statusEl.textContent=statusFor(p);
+  return p;
+}
+function dismiss(bySkip){
+  if(done)return;done=true;skipped=!!bySkip;
+  if(timer){clearInterval(timer);timer=null}
+  render(100);
+  root.classList.add("dk-intro-out");
+  root.setAttribute("aria-hidden","true");
+  setTimeout(function(){if(root.parentNode)root.parentNode.removeChild(root)},hemat?60:300);
+}
+function tick(){
+  var el=Date.now()-start,booted=!!window.__gameBooted;
+  /* Bar jujur: mentok 92% selama game belum boot; selesai saat boot +
+     durasi intro tercapai. Login gate di bawah sudah siap, jadi intro
+     tidak pernah menahan login lebih dari DUR (tap = langsung lewati).
+     Boot macet: CAP membuka boot veil + tombol bantuan watchdog. */
+  var p=booted?Math.min(100,el/DUR*100):Math.min(92,el/DUR*100);
+  render(p);
+  if((booted&&el>=DUR)||el>=CAP)dismiss(false);
+}
+timer=setInterval(tick,50);tick();
+root.addEventListener("click",function(){dismiss(true)});
+if(skipBtn)skipBtn.addEventListener("click",function(e){if(e&&e.stopPropagation)e.stopPropagation();dismiss(true)});
+document.addEventListener("keydown",function(e){
+  if(done)return;
+  if(e.key==="Escape"||e.key==="Enter"||e.key===" "){dismiss(true)}
+});
+window.DKIntro={skip:function(){dismiss(true)},
+  state:function(){return{done:done,skipped:skipped,hemat:hemat,reduced:reduced,
+    saveData:saveData,duration:DUR,present:!!document.getElementById("dkIntro")}}};
+})();
+</script>
 <div class="app">
   <!-- HUD -->
   <header class="hud">
@@ -24205,5 +24396,512 @@ function init(){ensureAll();
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
+<!-- Identitas tamu jelas + login rapi + admin tersembunyi.
+     Main Sekarang = Tamu Online BARU terpisah (nama acak Tamu-XXXX),
+     prompt nama/hero pertama kali bisa dilewati, HUD tamu bukan pemilik,
+     akun lama tidak diubah, S.identity ikut save/cloud/Save Code. -->
+<style id="dkNamaTamuStyle">
+.auth-overlay{padding:calc(10px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px));box-sizing:border-box}
+.auth-card{max-width:min(420px,calc(100dvw - 20px));max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.auth-card .btn{min-height:52px}
+.dk-login-choices{display:grid;gap:7px;margin:12px 0 2px;text-align:left}
+.dk-login-choice{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,184,0,.45);border-radius:13px;padding:8px 11px;font-size:12.5px;font-weight:750;line-height:1.45}
+.dk-login-choice b{color:#fde68a}
+.dk-login-note{font-size:12px;font-weight:750;line-height:1.5;opacity:.92;margin:7px 0 0;text-align:left}
+#dkGuestPrompt{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));background:rgba(8,3,24,.62);box-sizing:border-box;font-family:"Nunito",system-ui,sans-serif}
+#dkGuestPrompt.open{display:flex}
+.dk-gp-card{width:min(430px,calc(100dvw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(165deg,#3b1d5e,#170b33);color:#fff;border:2px solid rgba(255,184,0,.9);border-radius:22px;padding:18px;box-shadow:0 22px 54px rgba(0,0,0,.6);box-sizing:border-box}
+.dk-gp-card h3{margin:0 0 6px;font-size:20px}
+.dk-gp-card p{margin:0 0 12px;font-size:13px;font-weight:750;line-height:1.55;color:#e9d5ff}
+.dk-gp-card label{display:block;font-size:12.5px;font-weight:950;color:#fde68a;margin:10px 0 6px}
+#dkGuestNameInput{width:100%;min-height:52px;border-radius:13px;border:2px solid rgba(255,184,0,.65);background:rgba(255,255,255,.1);color:#fff;font:900 16px "Nunito",system-ui,sans-serif;padding:10px 12px;box-sizing:border-box}
+.dk-gp-heroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px}
+.dk-gp-hero{min-height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:950 12px "Nunito",system-ui,sans-serif;cursor:pointer;padding:7px 4px}
+.dk-gp-hero span{display:block;font-size:24px;line-height:1.15}
+.dk-gp-hero.selected{border-color:#ffb800;background:rgba(255,184,0,.2)}
+.dk-gp-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.dk-gp-actions button{min-height:54px;border-radius:14px;border:0;font:950 14px "Nunito",system-ui,sans-serif;cursor:pointer}
+#dkGuestSaveBtn{background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff}
+#dkGuestSkipBtn{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.35)}
+#dkGuestPromptErr{display:none;color:#fecaca;font-size:12.5px;font-weight:850;margin-top:9px}
+#dkGuestPromptErr.show{display:block}
+body.vfx-hemat .dk-gp-card{box-shadow:none}
+@media(max-width:360px){.dk-gp-actions{grid-template-columns:1fr}.auth-card{padding:18px 14px 16px}}
+</style>
+<div id="dkGuestPrompt" role="dialog" aria-modal="true" aria-labelledby="dkGuestPromptTitle">
+  <div class="dk-gp-card">
+    <h3 id="dkGuestPromptTitle">👀 Halo, <span id="dkGuestPromptName">Tamu-0000</span>!</h3>
+    <p>Ini <b>akun tamu barumu sendiri</b> di HP/browser ini. Progresnya <b>terpisah</b> dari akun pemilik dan temanmu — kamu tidak masuk ke akun orang lain. Nanti bisa upgrade ke email supaya tidak hilang saat ganti HP.</p>
+    <label for="dkGuestNameInput">Nama pemainmu (boleh diganti)</label>
+    <input id="dkGuestNameInput" type="text" maxlength="20" autocomplete="nickname" placeholder="cth: Tamu-4821">
+    <label>Pilih hero pertamamu</label>
+    <div class="dk-gp-heroes" id="dkGuestHeroes"></div>
+    <div id="dkGuestPromptErr" role="alert"></div>
+    <div class="dk-gp-actions">
+      <button type="button" id="dkGuestSkipBtn">Lewati Dulu</button>
+      <button type="button" id="dkGuestSaveBtn">✅ Simpan &amp; Main</button>
+    </div>
+  </div>
+</div>
+<script id="dkNamaTamuScript">
+(function(){
+"use strict";
+if(window.__dkNamaTamu)return;window.__dkNamaTamu=true;
+var meta=document.querySelector('meta[name="dk-build"]');
+if(meta)meta.setAttribute("content","nama-tamu-20261213");
+window.__dkBuild="nama-tamu-20261213";
+function el(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+var PENDING_KEY="dkGuestSignupPendingV1",PROMPT_KEY="dkGuestPromptPendingV1";
+var pendingName="",selectedHero="justin",promptUid="",adminRevealed=false,logoTaps=[],lastHudKey="";
+
+function randomGuestName(){
+  var n;
+  try{var a=new Uint32Array(1);crypto.getRandomValues(a);n=1000+(a[0]%9000)}
+  catch(e){n=1000+Math.floor(Math.random()*9000)}
+  return "Tamu-"+n;
+}
+function validGuestName(v){return /^Tamu-\d{4}$/.test(String(v||""))}
+function sanitizeName(v){
+  v=String(v||"").trim().replace(/\s+/g," ").slice(0,20);
+  return /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,18}[A-Za-z0-9]$/.test(v)?v:"";
+}
+function sanitizeIdentity(raw){
+  var d={v:1,guestId:"",displayName:"",prompted:false,heroChosen:false,createdAt:0};
+  if(!plain(raw))return d;
+  if(validGuestName(raw.guestId))d.guestId=raw.guestId;
+  d.displayName=sanitizeName(raw.displayName);
+  d.prompted=!!raw.prompted;d.heroChosen=!!raw.heroChosen;
+  var t=Number(raw.createdAt)||0;d.createdAt=(t>0&&t<Date.now()+86400000)?t:0;
+  return d;
+}
+function ensureIdentity(){
+  if(typeof S==="undefined")return sanitizeIdentity(null);
+  S.identity=sanitizeIdentity(S.identity);
+  return S.identity;
+}
+function onlineUser(){return (typeof onlineState!=="undefined"&&onlineState&&onlineState.user)||null}
+function onlineProfile(){return (typeof onlineState!=="undefined"&&onlineState&&onlineState.profile)||null}
+function isAnon(user){
+  user=user||onlineUser();
+  if(typeof onlineIsAnonymous==="function")try{return onlineIsAnonymous(user)}catch(e){}
+  return !!(user&&(user.is_anonymous||!user.email));
+}
+function storeGet(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}}
+function storeSet(k,v){try{if(v)sessionStorage.setItem(k,v);else sessionStorage.removeItem(k)}catch(e){}}
+function localGet(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
+function localSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+
+/* ---------- save/cloud/Save Code: S.identity aditif ---------- */
+function installSaveHooks(){
+  if(typeof window.authSerialize==="function"&&!window.authSerialize.__dkNamaTamu){
+    var ser=window.authSerialize;
+    var wrappedSer=function(){var d=ser.apply(this,arguments);
+      try{d.identity=JSON.parse(JSON.stringify(ensureIdentity()))}catch(e){}
+      return d};
+    wrappedSer.__dkNamaTamu=true;window.authSerialize=wrappedSer;
+  }
+  if(typeof window.authApply==="function"&&!window.authApply.__dkNamaTamu){
+    var app=window.authApply;
+    var wrappedApp=function(data){var r=app.apply(this,arguments);
+      try{if(typeof S!=="undefined")S.identity=sanitizeIdentity(data&&data.identity)}catch(e){}
+      lastHudKey="";syncHud(true);return r};
+    wrappedApp.__dkNamaTamu=true;window.authApply=wrappedApp;
+  }
+}
+
+/* ---------- username tamu acak + akun lama tidak diubah ---------- */
+function installOnlineHooks(){
+  if(typeof window.onlineSuggestUsername==="function"&&!window.onlineSuggestUsername.__dkNamaTamu){
+    var origSuggest=window.onlineSuggestUsername;
+    var wrappedSuggest=function(){
+      if(isAnon()){
+        if(!validGuestName(pendingName))pendingName=storeGet(PENDING_KEY);
+        if(!validGuestName(pendingName)){pendingName=randomGuestName();storeSet(PENDING_KEY,pendingName)}
+        return pendingName;
+      }
+      return origSuggest.apply(this,arguments);
+    };
+    wrappedSuggest.__dkNamaTamu=true;window.onlineSuggestUsername=wrappedSuggest;
+  }
+  if(typeof window.onlineEnsureProfile==="function"&&!window.onlineEnsureProfile.__dkNamaTamu){
+    var origEnsure=window.onlineEnsureProfile;
+    var wrappedEnsure=async function(manual){
+      var user=onlineUser();
+      /* Otomatis setelah login: profil lama dikembalikan apa adanya,
+         tidak di-PATCH username/display_name/hero. Manual tetap bisa. */
+      if(user&&!manual){
+        var existing=onlineProfile();
+        if(!existing&&typeof onlineFetchProfile==="function"){
+          try{existing=await onlineFetchProfile()}catch(e){}
+        }
+        if(existing){
+          if(typeof cloudAutoOnProfileReady==="function")try{cloudAutoOnProfileReady()}catch(e){}
+          return existing;
+        }
+      }
+      var input=el("onlineUsername");
+      var autoGuest=isAnon(user)&&input&&validGuestName(input.value.trim()||pendingName);
+      var attempt=0;
+      while(true){
+        try{
+          var profile=await origEnsure.apply(this,arguments);
+          if(isAnon(user)&&profile){
+            var id=ensureIdentity();
+            if(validGuestName(profile.username))id.guestId=profile.username;
+            if(!id.displayName)id.displayName=id.guestId||sanitizeName(profile.display_name);
+            if(!id.createdAt)id.createdAt=Date.now();
+            /* display_name profil baru = nama tamu, bukan nama lokal pemilik */
+            if(profile.display_name!==id.displayName&&typeof onlineFetch==="function"){
+              try{
+                var rows=await onlineFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(user.id),
+                  {method:"PATCH",body:{display_name:id.displayName},
+                   headers:{"Prefer":"return=representation"}});
+                if(rows&&rows.length&&typeof onlineState!=="undefined")onlineState.profile=rows[0];
+                profile=(typeof onlineState!=="undefined"&&onlineState.profile)||profile;
+              }catch(e){}
+            }
+            storeSet(PENDING_KEY,"");pendingName="";
+            syncHud(true);
+          }
+          return profile;
+        }catch(e){
+          var msg=String(e&&e.message||e||"");
+          if(autoGuest&&attempt<5&&/sudah dipakai|duplicate|unique|409/i.test(msg)){
+            attempt++;pendingName=randomGuestName();storeSet(PENDING_KEY,pendingName);
+            if(input)input.value=pendingName;
+            continue;
+          }
+          throw e;
+        }
+      }
+    };
+    wrappedEnsure.__dkNamaTamu=true;window.onlineEnsureProfile=wrappedEnsure;
+  }
+  if(typeof window.onlineGuestLogin==="function"&&!window.onlineGuestLogin.__dkNamaTamu){
+    var origGuest=window.onlineGuestLogin;
+    var wrappedGuest=function(){
+      if(!onlineUser()){
+        pendingName=randomGuestName();storeSet(PENDING_KEY,pendingName);
+        var input=el("onlineUsername");
+        /* Hanya isi bila kosong / sisa saran generik lama; username manual dihormati. */
+        if(input&&(!input.value.trim()||input.value.trim()==="PemainDesa"))input.value=pendingName;
+      }
+      return origGuest.apply(this,arguments);
+    };
+    wrappedGuest.__dkNamaTamu=true;window.onlineGuestLogin=wrappedGuest;
+  }
+  if(typeof window.onlineLogout==="function"&&!window.onlineLogout.__dkNamaTamu){
+    var origLogout=window.onlineLogout;
+    var wrappedLogout=function(){
+      var r=origLogout.apply(this,arguments);
+      setTimeout(function(){lastHudKey="";syncHud(true)},600);
+      return r;
+    };
+    wrappedLogout.__dkNamaTamu=true;window.onlineLogout=wrappedLogout;
+  }
+}
+
+/* ---------- prompt nama + hero pertama kali (bisa dilewati) ---------- */
+function heroList(){
+  if(typeof HEROES==="undefined")return[{id:"justin",name:"Justin",icon:"⭐"}];
+  return Object.keys(HEROES).map(function(k){
+    return{id:k,name:HEROES[k].name,icon:HEROES[k].icon||"⭐"}});
+}
+function renderHeroChoices(){
+  var box=el("dkGuestHeroes");if(!box)return;
+  box.innerHTML="";
+  heroList().forEach(function(h){
+    var b=document.createElement("button");
+    b.type="button";b.className="dk-gp-hero"+(selectedHero===h.id?" selected":"");
+    b.setAttribute("aria-pressed",selectedHero===h.id?"true":"false");
+    b.innerHTML="<span>"+esc(h.icon)+"</span>"+esc(h.name);
+    b.onclick=function(){selectedHero=h.id;renderHeroChoices()};
+    box.appendChild(b);
+  });
+}
+function guestDisplayName(){
+  var id=ensureIdentity(),p=onlineProfile();
+  return id.displayName||id.guestId||
+    (p&&validGuestName(p.username)?p.username:"")||
+    (p&&sanitizeName(p.display_name)&&p.display_name!=="PemainDesa"?sanitizeName(p.display_name):"")||
+    (p&&p.username?"@"+p.username:"Tamu Online");
+}
+function showPrompt(uid){
+  var id=ensureIdentity();
+  if(!id.guestId&&validGuestName(onlineProfile()&&onlineProfile().username))
+    id.guestId=onlineProfile().username;
+  if(!id.displayName)id.displayName=id.guestId||guestDisplayName();
+  promptUid=uid||"";
+  selectedHero=(typeof S!=="undefined"&&S.hero)||"justin";
+  var nameEl=el("dkGuestPromptName");if(nameEl)nameEl.textContent=id.displayName;
+  var input=el("dkGuestNameInput");if(input)input.value=id.displayName;
+  var err=el("dkGuestPromptErr");if(err){err.textContent="";err.classList.remove("show")}
+  renderHeroChoices();
+  var modal=el("dkGuestPrompt");if(modal)modal.classList.add("open");
+  setTimeout(function(){if(input){input.focus();input.select()}},80);
+}
+function closePrompt(){
+  var modal=el("dkGuestPrompt");if(modal)modal.classList.remove("open");
+  if(promptUid)localSet(PROMPT_KEY+"_"+promptUid,"");
+  promptUid="";
+}
+async function finishPrompt(save){
+  var id=ensureIdentity();
+  if(save){
+    var input=el("dkGuestNameInput");
+    var name=sanitizeName(input&&input.value);
+    if(!name){
+      var err=el("dkGuestPromptErr");
+      if(err){err.textContent="Nama harus 3–20 karakter: huruf, angka, spasi, titik, strip, atau garis bawah.";
+        err.classList.add("show")}
+      return;
+    }
+    id.displayName=name;
+    if(typeof S!=="undefined"&&typeof HEROES!=="undefined"&&HEROES[selectedHero]){
+      S.hero=selectedHero;id.heroChosen=true;
+      try{if(typeof applyHeroStats==="function")applyHeroStats()}catch(e){}
+      try{if(typeof renderProfile==="function")renderProfile()}catch(e){}
+      try{if(typeof render==="function")render()}catch(e){}
+    }
+  }else if(!id.displayName){
+    id.displayName=id.guestId||guestDisplayName();
+  }
+  id.prompted=true;
+  closePrompt();syncHud(true);
+  /* Simpan display_name + hero ke profil tamu sendiri (RLS own-row). */
+  var user=onlineUser();
+  if(user&&isAnon(user)&&typeof onlineFetch==="function"){
+    try{
+      var rows=await onlineFetch("/rest/v1/profiles?id=eq."+encodeURIComponent(user.id),
+        {method:"PATCH",body:{display_name:id.displayName,hero_id:(typeof S!=="undefined"?S.hero:null)},
+         headers:{"Prefer":"return=representation"}});
+      if(rows&&rows.length&&typeof onlineState!=="undefined")onlineState.profile=rows[0];
+    }catch(e){}
+  }
+  try{if(typeof authSaveNow==="function")authSaveNow(false)}catch(e){}
+  if(typeof toast==="function")toast(save?
+    "👋 Halo, "+id.displayName+"! Ini akun tamu barumu sendiri, progresnya terpisah.":
+    "👀 Kamu main sebagai "+id.displayName+" — akun tamu terpisah, bukan akun pemilik.");
+  syncHud(true);
+}
+function maybePrompt(){
+  var user=onlineUser();
+  if(!user||!isAnon(user))return;
+  if(typeof onlineState!=="undefined"&&onlineState.busy)return;
+  var gate=el("authOverlay");
+  if(gate&&gate.classList.contains("open"))return;
+  if(!window.__dkLoginEntered)return;
+  var modal=el("dkGuestPrompt");
+  if(modal&&modal.classList.contains("open"))return;
+  var pendingFor=localGet(PROMPT_KEY+"_"+user.id);
+  var signupPending=storeGet(PENDING_KEY);
+  var id=ensureIdentity();
+  /* Baru daftar di sesi ini: tandai prompt untuk uid ini. */
+  if(signupPending&&!pendingFor&&!id.prompted){
+    localSet(PROMPT_KEY+"_"+user.id,"1");pendingFor="1";
+  }
+  if(pendingFor&&!id.prompted)showPrompt(user.id);
+}
+
+/* ---------- HUD: tamu/email jelas, bukan pemilik default ---------- */
+function currentIdentity(){
+  var user=onlineUser(),p=onlineProfile();
+  var localName=(typeof authCurrent!=="undefined"&&authCurrent&&authCurrent.name)||"";
+  if(user&&isAnon(user)){
+    var name=guestDisplayName();
+    return{kind:"guest",name:name,village:"Desa "+name.replace(/^@/,""),
+      sub:"👀 Tamu Online • akun terpisah"};
+  }
+  if(user&&!isAnon(user)){
+    var ename=(p&&sanitizeName(p.display_name))||(p&&p.username)||
+      (user.email?user.email.split("@")[0]:"Pemain Email");
+    return{kind:"email",name:ename,village:"Desa "+ename.replace(/^@/,""),
+      sub:"🌐 Akun Email • akunmu sendiri"};
+  }
+  if(localName)return{kind:"local",name:localName,village:"Desa "+localName,sub:"👤 Akun Lokal • HP ini"};
+  if(window.__dkLoginEntered)
+    return{kind:"localguest",name:"Tamu Lokal",village:"Desa Tamu Lokal",
+      sub:"👀 Tamu Lokal • tanpa cloud"};
+  return null;
+}
+function syncHud(force){
+  var ident=currentIdentity();
+  if(!ident)return;
+  var hero=(typeof getHero==="function")?getHero():{name:"Justin"};
+  var level=(typeof S!=="undefined"&&S.level)||1;
+  var sub=ident.sub+" • Hero "+hero.name+" • Lv "+level;
+  var key=ident.kind+"|"+ident.name+"|"+sub;
+  if(!force&&key===lastHudKey)return;
+  lastHudKey=key;
+  window.__myVillage=ident.village;
+  [["hudPlayerName",ident.name],["jelPlayerName",ident.name],
+   ["profileName",ident.village],["pickerName",ident.village],
+   ["boardVillageName",ident.village],
+   ["btnPlayer",(ident.kind==="guest"||ident.kind==="localguest"?"👀 ":"👤 ")+ident.name],
+   ["clanMyName","⭐ "+ident.name+" (KAMU)"],
+   ["jelPlayerSub",sub]].forEach(function(pair){
+    var n=el(pair[0]);if(n&&n.textContent!==pair[1])n.textContent=pair[1];
+  });
+  var as=el("accountStatus");
+  if(as&&ident.kind==="guest")
+    as.innerHTML="Masuk sebagai <b>"+esc(ident.name)+"</b> (Tamu Online). Ini <b>akun tamu terpisah</b> di HP/browser ini, bukan akun pemilik atau temanmu. Upgrade ke email agar progres tidak hilang saat ganti HP.";
+  else if(as&&ident.kind==="email")
+    as.innerHTML="Masuk sebagai <b>"+esc(ident.name)+"</b> (Akun Email). Progres cloud ini milik akun emailmu sendiri.";
+}
+
+/* ---------- kata-kata login rapi & sederhana ---------- */
+function setText(node,text){if(node&&node.textContent!==text)node.textContent=text}
+function polishLogin(){
+  var card=document.querySelector("#authOverlay .auth-card");
+  if(card){
+    var intro=card.querySelectorAll(":scope > p");
+    if(intro.length>1)setText(intro[1],
+      "Pilih cara masuk. Setiap cara punya progres sendiri-sendiri.");
+  }
+  var note=document.querySelector(".auth-main-note");
+  if(note)note.innerHTML="👀 <b>Tamu Online baru</b> — akun tamu terpisah khusus HP/browser ini, namanya acak seperti <b>Tamu-4821</b>. Bukan akun pemilik/teman. Bisa cloud-save; upgrade ke email biar tidak hilang.";
+  var cont=document.querySelector("#authContinueBox > div");
+  setText(cont,"👋 Akun lokal terakhir di HP ini");
+  setText(el("tabLogin"),"🔑 Masuk Lokal");
+  setText(el("tabRegister"),"📝 Daftar Lokal");
+  var cara=el("caraMasukLain");
+  if(cara&&!el("dkLoginChoices")){
+    var choices=document.createElement("div");
+    choices.id="dkLoginChoices";choices.className="dk-login-choices";
+    choices.innerHTML=
+      '<div class="dk-login-choice">🌐 <b>Masuk Email</b> — akunmu sendiri, bisa pindah HP.</div>'+
+      '<div class="dk-login-choice">📝 <b>Daftar</b> — buat akun baru (email atau lokal).</div>'+
+      '<div class="dk-login-choice">👤 <b>Akun Lokal (nama+PIN)</b> — hanya di HP ini.</div>'+
+      '<div class="dk-login-choice">👀 <b>Tamu Lokal</b> — main di HP ini saja, tanpa cloud.</div>';
+    cara.insertBefore(choices,cara.firstChild);
+  }
+  cara&&cara.querySelectorAll(".online-divider").forEach(function(d){
+    if(/ATAU ONLINE/.test(d.textContent))setText(d,"AKUN ONLINE — EMAIL");
+  });
+  cara&&cara.querySelectorAll("button").forEach(function(b){
+    if(/Main sebagai Tamu Lokal/.test(b.textContent))
+      setText(b,"👀 Tamu Lokal — HP Ini Saja");
+    if(/Daftar \/ Masuk Email/.test(b.textContent))
+      setText(b,"📧 Masuk / Daftar Email — Akunku Sendiri");
+  });
+  var authNote=document.querySelector(".auth-note");
+  if(authNote)authNote.innerHTML="🔒 PIN lokal hanya untuk HP ini, bukan password email. Jangan bagikan PIN/password ke siapa pun.";
+  /* Kartu Akun Online */
+  var oc=el("onlineCard");
+  if(oc){
+    var h=oc.querySelector("h3");setText(h,"🌐 Akun Online");
+    var p=oc.querySelector(":scope > p");
+    if(p)p.innerHTML="<b>Tamu Online</b> = akun tamu baru terpisah. <b>Masuk Email</b> = akunmu sendiri, bisa pindah HP. <b>Daftar Email</b> = buat akun email baru.";
+    oc.querySelectorAll("button").forEach(function(b){
+      var t=b.textContent.trim();
+      if(t==="👀 Tamu Online")setText(b,"👀 Buat Tamu Online Baru");
+      else if(t==="📝 Daftar Email")setText(b,"📝 Daftar Email Baru");
+      else if(t==="🔑 Masuk Email")setText(b,"🔑 Masuk Email — Akunku");
+    });
+  }
+  /* Admin: bahasa sederhana (tombolnya sendiri disembunyikan di bawah) */
+  var admBox=el("admLoginBox");
+  if(admBox){
+    var ap=admBox.querySelector("p");
+    if(ap)ap.innerHTML="🛠️ Hanya untuk <b>email pemilik</b> yang diizinkan server. Tamu dan akun lokal tidak bisa masuk. Pemain biasa tidak perlu membuka ini.";
+  }
+  hideAdminToggle();
+}
+
+/* ---------- admin tersembunyi: ketuk logo 5x ---------- */
+function hideAdminToggle(){
+  var t=el("btnAdmUjiToggle"),box=el("admLoginBox");
+  if(!t)return;
+  var boxOpen=box&&box.style.display!=="none";
+  t.style.display=(adminRevealed||boxOpen)?"":"none";
+  var div=t.parentNode&&t.parentNode.querySelector(".online-divider");
+  if(div)div.style.display=(adminRevealed||boxOpen)?"":"none";
+}
+function revealAdmin(){
+  adminRevealed=true;hideAdminToggle();
+  if(typeof toggleCaraMasukLain==="function")toggleCaraMasukLain(true);
+  var t=el("btnAdmUjiToggle");
+  if(t)setTimeout(function(){t.scrollIntoView({behavior:"smooth",block:"center"})},80);
+  if(typeof toast==="function")toast("🛠️ Menu pemilik dibuka. Login Admin tetap diverifikasi server, khusus email pemilik.");
+}
+function installLogoTap(){
+  var logo=document.querySelector("#authOverlay .auth-logo");
+  if(!logo||logo.__dkAdminTap)return;
+  logo.__dkAdminTap=true;logo.style.cursor="pointer";
+  logo.setAttribute("aria-hidden","true");
+  logo.addEventListener("click",function(){
+    var now=Date.now();
+    logoTaps=logoTaps.filter(function(t){return now-t<3000});
+    logoTaps.push(now);
+    if(logoTaps.length>=5){logoTaps=[];revealAdmin()}
+  });
+}
+
+function init(){
+  ensureIdentity();
+  installSaveHooks();installOnlineHooks();
+  polishLogin();installLogoTap();syncHud(true);
+  var saveBtn=el("dkGuestSaveBtn"),skipBtn=el("dkGuestSkipBtn");
+  if(saveBtn)saveBtn.onclick=function(){finishPrompt(true)};
+  if(skipBtn)skipBtn.onclick=function(){finishPrompt(false)};
+  var input=el("dkGuestNameInput");
+  if(input)input.addEventListener("keydown",function(e){
+    if(e.key==="Enter")finishPrompt(true)});
+  document.addEventListener("keydown",function(e){
+    var modal=el("dkGuestPrompt");
+    if(e.key==="Escape"&&modal&&modal.classList.contains("open"))finishPrompt(false);
+  });
+  setInterval(function(){
+    if(document.hidden)return;
+    polishLogin();installLogoTap();maybePrompt();syncHud(false);
+  },700);
+  window.DKGuestIdentity={
+    randomGuestName:randomGuestName,sanitizeName:sanitizeName,
+    sanitizeIdentity:sanitizeIdentity,ensure:ensureIdentity,
+    displayName:guestDisplayName,current:currentIdentity,
+    showPrompt:showPrompt,finishPrompt:finishPrompt,syncHud:syncHud,
+    revealAdmin:revealAdmin,
+    state:function(){return{identity:ensureIdentity(),current:currentIdentity(),
+      adminRevealed:adminRevealed,
+      promptOpen:!!(el("dkGuestPrompt")&&el("dkGuestPrompt").classList.contains("open"))}}
+  };
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
+
+<!-- Login rapi berkey-art: latar + banner kartu memakai key art sendiri
+     (og-image.jpg, ter-cache dari intro). Hanya bila intro mengizinkan
+     gambar (body.dk-art-ok; hemat data tidak mengunduh). Isi/kata login,
+     nama tamu, dan admin tersembunyi ketuk logo 5x tidak diubah. -->
+<style id="dkIntroLoginStyle">
+body.dk-art-ok .auth-overlay{
+  background:
+    linear-gradient(180deg,rgba(18,8,38,.55) 0%,rgba(18,8,38,.72) 55%,rgba(10,4,28,.92) 100%),
+    url("og-image.jpg") center 38%/cover no-repeat,
+    radial-gradient(90% 42% at 50% -4%,rgba(168,85,247,.42),transparent 62%),
+    linear-gradient(180deg,#241047,#120826)}
+body.dk-art-ok .auth-card::before{content:"";display:block;height:clamp(96px,24vw,132px);
+  margin:-22px -20px 10px;border-radius:21px 21px 0 0;
+  background:url("og-image.jpg") center 76%/cover no-repeat;
+  box-shadow:inset 0 -34px 30px -18px rgba(10,4,28,.85),inset 0 0 0 1px rgba(255,184,0,.35)}
+body.dk-art-ok .auth-card .auth-logo{margin-top:-34px;position:relative;font-size:44px}
+@media(max-width:360px){
+  body.dk-art-ok .auth-card::before{margin:-18px -14px 8px;height:92px}
+}
+body.vfx-hemat.dk-art-ok .auth-card::before{box-shadow:none}
+</style>
+<script id="dkIntroLoginScript">
+(function(){
+"use strict";
+var meta=document.querySelector('meta[name="dk-build"]');
+if(meta)meta.setAttribute("content","intro-login-20261213");
+window.__dkBuild="intro-login-20261213";
+})();
+</script>
+
 </body>
 </html>
