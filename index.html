@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="suara-npc-asli-20261213">
+<meta name="dk-build" content="kota-toko-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -20699,10 +20699,13 @@ var ZONES={
   bass:[0,-4,3,-2],pad:[[0,3,7,12],[-4,0,3,8],[3,7,10,15],[-2,2,5,10]]},
  portal:{label:"🌀 Jalan Portal",base:164.81,tempo:96,wave:"triangle",amb:"shimmer",ambGain:0.02,
   mel:[12,15,19,24,19,15,12,15,10,12,15,19,15,12,10,7,12,15,19,24,27,24,19,15,19,15,12,10,12,0,0,0],
-  bass:[0,-2,3,5],pad:[[0,3,7,12],[-2,2,5,10],[3,7,10,15],[5,8,12,17]]}
+  bass:[0,-2,3,5],pad:[[0,3,7,12],[-2,2,5,10],[3,7,10,15],[5,8,12,17]]},
+ kota:{label:"🏪 Kota Kecil",base:293.66,tempo:128,wave:"triangle",amb:"wind",ambGain:0.014,
+  mel:[12,16,19,24,19,21,19,16,17,19,21,24,21,19,16,14,12,16,19,24,26,24,21,19,17,16,14,12,14,16,0,0],
+  bass:[0,7,5,7],pad:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[5,9,12,17]]}
 };
 var ZONE_MAP={desa:"desa",gerbang:"desa",luar:"desa",bunga:"farm",danau:"danau",
- hutan:"hutan",portalroad:"portal",pemandian:"pemandian"};
+ hutan:"hutan",portalroad:"portal",pemandian:"pemandian",kota:"kota"};
 /* ===== profil suara NPC (pitch dasar Hz) ===== */
 var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05,p:1.15,rt:0.98},
  "Pak Tani":{f:235,w:"square",r:0.9,p:0.65,rt:0.9},
@@ -20710,7 +20713,9 @@ var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05,p:1.15,rt:0.98},
  "Dodi":{f:330,w:"square",r:1.1,p:0.9,rt:1.05},
  "Mbak Tirta":{f:560,w:"triangle",r:1,p:1.1,rt:1},
  "Bu Laras":{f:475,w:"triangle",r:0.95,p:1,rt:0.94},
- "Ketua":{f:300,w:"triangle",r:1,p:0.8,rt:1}};
+ "Ketua":{f:300,w:"triangle",r:1,p:0.8,rt:1},
+ "Bu Rani":{f:540,w:"triangle",r:1.02,p:1.08,rt:0.99},"Pak Bimo":{f:265,w:"square",r:0.94,p:0.72,rt:0.93},
+ "Mbak Lila":{f:700,w:"triangle",r:1.12,p:1.28,rt:1.06},"Pak Darto":{f:295,w:"square",r:0.97,p:0.78,rt:0.95}};
 function voiceProfile(name){
  if(VOICES[name])return VOICES[name];
  var h=0,s=String(name||"Warga");for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%997;
@@ -21250,5 +21255,857 @@ function init(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
+<!-- Kota Kecil + Toko original Desa Kakang: zona pasar timur Gerbang Utara,
+     4 pedagang NPC, toko benih/pakan/alat/ramuan/outfit, jual hasil,
+     quest pedagang. Aditif: state S.kota, tanpa aset/renderer/light baru. -->
+<style id="dkKotaStyle">
+#dkKotaBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 174px);z-index:45;display:none;min-height:48px;max-width:min(86vw,340px);border-radius:99px;border:2px solid #ffb800;background:linear-gradient(160deg,#b45309,#7c2d12);color:#fff;font:950 13px "Nunito",system-ui,sans-serif;padding:9px 16px;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dkKotaBtn.show{display:block}
+#dkKotaCaption{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 232px);z-index:46;display:none;max-width:min(88vw,360px);background:rgba(36,16,71,.94);border:2px solid rgba(255,184,0,.8);color:#fff;border-radius:16px;padding:9px 13px;font:800 12.5px/1.45 "Nunito",system-ui,sans-serif;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.45);pointer-events:none}
+#dkKotaCaption.show{display:block}
+#dkKotaCaption b{color:#fde68a}
+#dkKotaBackdrop{position:fixed;inset:0;z-index:14;display:none;background:rgba(8,3,24,.18);touch-action:none}
+#dkKotaBackdrop.show{display:block}
+#dkKotaPanel{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 58px);z-index:94;width:min(560px,calc(100dvw - 16px));max-height:min(52dvh,540px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(165deg,#3b1d5e,#170b33);color:#fff;border:2px solid rgba(255,184,0,.9);border-radius:20px;padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;font-family:"Nunito",system-ui,sans-serif;box-sizing:border-box}
+#dkKotaPanel.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%) translateY(var(--dk-drag-y,0px))}
+#dkKotaPanel.dk-kota-minimized{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-50%) translateY(28px)}
+#dkKotaPanel.dk-dragging{transition:none}
+#dkKotaPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 56px);z-index:97;display:none;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;width:min(240px,calc(100dvw - 24px));min-height:46px;border:2px solid #ffb800;border-radius:999px;background:linear-gradient(160deg,rgba(180,83,9,.97),rgba(59,29,94,.97));box-shadow:0 10px 24px rgba(0,0,0,.45);overflow:hidden}
+#dkKotaPill.show{display:grid}
+#dkKotaPillMain{min-width:0;min-height:44px;border:0;background:transparent;color:#fff;font:950 12.5px "Nunito",system-ui,sans-serif;cursor:pointer;padding:6px 4px 6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#dkKotaPillClose{width:44px;min-height:44px;border:0;border-left:1.5px solid rgba(255,184,0,.55);background:rgba(190,18,60,.45);color:#fff;font:950 16px "Nunito",system-ui,sans-serif;cursor:pointer;padding:0}
+.dk-kota-head{display:flex;align-items:center;gap:10px}
+.dk-kota-head h3{margin:0;font-size:18px;font-weight:950}
+.dk-kota-head .gold{margin-left:auto;background:rgba(255,184,0,.16);border:1.5px solid rgba(255,184,0,.7);border-radius:999px;padding:6px 11px;font-weight:950;font-size:13px;color:#fde68a;white-space:nowrap}
+#dkKotaSub{margin:8px 0 4px;font-size:12.5px;line-height:1.55;color:#e9d5ff;font-weight:700}
+#dkKotaSub.dk-explain-hidden{display:none}
+.dk-kota-merchants{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 8px}
+.dk-kota-merchant{min-height:52px;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font:900 11px/1.3 "Nunito",system-ui,sans-serif;cursor:pointer;padding:6px 2px}
+.dk-kota-merchant small{display:block;color:#fde68a;font-weight:800;font-size:9.5px}
+.dk-kota-merchant.active{border-color:#ffb800;background:rgba(255,184,0,.18)}
+#dkKotaDialog{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,184,0,.5);border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.5;font-weight:750}
+#dkKotaDialog b{color:#fde68a}
+.dk-kota-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.dk-kota-tab{min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font:950 11.5px "Nunito",system-ui,sans-serif;cursor:pointer;padding:4px 2px}
+.dk-kota-tab.active{border-color:#ffb800;background:linear-gradient(160deg,#b45309,#92400e)}
+.dk-kota-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dk-kota-card{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.dk-kota-card .ico{font-size:26px;line-height:1}
+.dk-kota-card b{font-size:13px}
+.dk-kota-card small{color:#e9d5ff;font-weight:700;line-height:1.4;font-size:11px;flex:1}
+.dk-kota-buy{min-height:44px;border-radius:12px;border:0;background:linear-gradient(160deg,#f59e0b,#b45309);color:#fff;font:950 12.5px "Nunito",system-ui,sans-serif;cursor:pointer;padding:6px 8px}
+.dk-kota-buy:disabled{opacity:.45;cursor:default}
+.dk-kota-buy.alt{background:linear-gradient(160deg,#7c3aed,#4c1d95)}
+.dk-kota-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:7px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 10px;margin-bottom:7px}
+.dk-kota-row b{font-size:13px;display:block}
+.dk-kota-row small{color:#e9d5ff;font-weight:700;font-size:11px}
+.dk-kota-row .dk-kota-buy{min-width:64px}
+.dk-kota-sec{margin:14px 0 8px;font-size:14px;font-weight:950;color:#fde68a}
+.dk-kota-empty{color:#e9d5ff;font-weight:750;font-size:12.5px;line-height:1.55;background:rgba(255,255,255,.06);border-radius:14px;padding:11px}
+.dk-kota-buffs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dk-kota-buff{background:rgba(45,212,191,.16);border:1.5px solid rgba(45,212,191,.65);color:#99f6e4;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:900}
+body.dk-kota-expanded #dkTutorialPill,body.dk-kota-expanded .tutorial-coach,body.dk-kota-expanded #dkNpcBtn,body.dk-kota-expanded #dkSocialJoinBtn,body.dk-kota-expanded #dkSocialCaption,body.dk-kota-expanded #dkAktBtn,body.dk-kota-expanded #dkPemandianBtn,body.dk-kota-expanded #dkFarmNpcBtn,body.dk-kota-expanded #dkKebunBtn,body.dk-kota-expanded #dkKotaBtn,body.dk-kota-expanded #dkKotaCaption{display:none!important}
+@media(max-width:430px){.dk-kota-grid{grid-template-columns:1fr 1fr}.dk-kota-merchant{font-size:10px}.dk-kota-tab{font-size:10.5px}}
+@media(max-width:340px){.dk-kota-grid{grid-template-columns:1fr}.dk-kota-merchants{grid-template-columns:repeat(2,1fr)}}
+@media(max-height:680px){#dkKotaPanel{max-height:48dvh}}
+body.vfx-hemat #dkKotaPanel,body.vfx-hemat #dkKotaPill{box-shadow:none}
+@media(prefers-reduced-motion:reduce){#dkKotaPanel{transition:none}}
+</style>
+<button id="dkKotaBtn" type="button">🏪 Buka Toko Kota</button>
+<div id="dkKotaCaption" role="status" aria-live="polite"></div>
+<div id="dkKotaBackdrop" aria-hidden="true"></div>
+<div id="dkKotaPill"><button id="dkKotaPillMain" type="button">🏪 Kota Kecil ▴</button><button id="dkKotaPillClose" type="button" aria-label="Tutup Kota Kecil">✕</button></div>
+<section id="dkKotaPanel" aria-label="Kota Kecil dan Toko">
+ <div class="dk-panel-tools" id="dkKotaTools">
+  <button type="button" class="dk-panel-minbtn" id="dkKotaMin" aria-label="Minimize Kota Kecil" title="Minimize">▾</button>
+  <button type="button" class="dk-panel-handle" id="dkKotaHandle" aria-label="Geser ke bawah atau ketuk untuk minimize Kota Kecil"><i></i><small>Geser turun / ketuk • minimize</small></button>
+  <button type="button" class="dk-panel-closebtn" id="dkKotaClose" aria-label="Tutup Kota Kecil" title="Tutup">✕</button>
+ </div>
+ <div class="dk-kota-head"><span style="font-size:30px">🏪</span><h3>Kota Kecil</h3><span class="gold" id="dkKotaGold">🪙 0</span></div>
+ <button type="button" class="dk-panel-explain-toggle" id="dkKotaExplainBtn" aria-expanded="false">ℹ️ Penjelasan ▸</button>
+ <p id="dkKotaSub" class="dk-explain-hidden">Pasar kecil di timur Gerbang Utara. Bu Rani jual benih &amp; pakan, Pak Bimo alat &amp; ramuan, Mbak Lila outfit, Pak Darto membeli hasil kebun, ikan, bunga, dan kristal. Stok toko terbatas tiap hari. Benih langsung masuk tas Kebun Santai; pakan bisa dipakai dari sini untuk hewan kebun.</p>
+ <div class="dk-kota-merchants" id="dkKotaMerchants"></div>
+ <div id="dkKotaDialog"></div>
+ <div class="dk-kota-buffs" id="dkKotaBuffs"></div>
+ <div class="dk-kota-tabs" id="dkKotaTabs">
+  <button type="button" class="dk-kota-tab" data-dkkota-tab="benih">🌱 Benih &amp; Pakan</button>
+  <button type="button" class="dk-kota-tab" data-dkkota-tab="alat">🔨 Alat &amp; Ramuan</button>
+  <button type="button" class="dk-kota-tab" data-dkkota-tab="outfit">👗 Outfit</button>
+  <button type="button" class="dk-kota-tab" data-dkkota-tab="jual">🧺 Jual Hasil</button>
+ </div>
+ <div id="dkKotaBody"></div>
+ <h4 class="dk-kota-sec">📜 Misi Pedagang</h4>
+ <div id="dkKotaQuests"></div>
+</section>
+<script id="dkKotaScript">
+(function(){
+"use strict";
+if(window.__dkKota)return;window.__dkKota=true;
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","kota-toko-20261213");
+/* ===== zona: timur Gerbang Utara, dalam batas dunia existing ===== */
+var ZONE={id:"kota",name:"Kota Kecil",icon:"🏪",x:25,z:-22,tx:20.6,tz:-22,r:8,color:"#f59e0b",
+ npc:"Bu Rani",quest:"Belanja benih, alat, dan outfit; jual hasil ke Pak Darto.",
+ desc:"Pasar kecil timur Gerbang Utara: benih, alat, outfit, pembeli hasil."};
+function el(id){return document.getElementById(id)}
+function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
+function clampTs(v){v=Number(v)||0;return (v>0&&v<Date.now()+86400000*2)?v:0}
+function todayKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function say(m){if(typeof toast==="function")toast(m)}
+function sound(n){try{if(typeof AudioSys!=="undefined"&&AudioSys.play)AudioSys.play(n)}catch(e){}}
+function refresh(){try{if(typeof updateHUD==="function")updateHUD()}catch(e){}
+ try{if(typeof render==="function")render()}catch(e){}
+ try{if(typeof window.authSaveNow==="function")window.authSaveNow()}catch(e){}}
+/* ===== katalog (harga jual = harga existing kebun/aktivitas: anti arbitrase) ===== */
+var SEEDS={lobak:{icon:"🥕",name:"Benih Lobak Kristal",price:12,stock:10},
+ tomat:{icon:"🍅",name:"Benih Tomat Ungu",price:22,stock:8},
+ stroberi:{icon:"🍓",name:"Benih Stroberi Bulan",price:30,stock:6},
+ labu:{icon:"🎃",name:"Benih Labu Emas",price:42,stock:5}};
+var PAKAN={icon:"🌾",name:"Pakan Hewan Desa",price:6,stock:12};
+var TOOLS={cangkul:{icon:"⛏️",name:"Cangkul Pasar",prices:[150,400,900],
+  desc:["Bonus jual hasil +4% emas ke Pak Darto.","Bonus jual hasil +8% emas ke Pak Darto.","Bonus jual hasil +12% emas ke Pak Darto."]},
+ penyiram:{icon:"🪣",name:"Penyiram Kristal",prices:[120,350,800],
+  desc:["Siram Semua dari toko: boost tumbuh +25%.","Siram Semua dari toko: boost tumbuh +30%.","Siram Semua dari toko: boost tumbuh +35%."]}};
+var POTIONS={cepat:{icon:"⚡",name:"Ramuan Cepat",price:60,stock:3,dur:180000,cool:300000,
+  desc:"Lari +20% selama 3 menit di Mode Jelajah."},
+ semangat:{icon:"⭐",name:"Ramuan Semangat",price:80,stock:2,dur:300000,cool:600000,
+  desc:"+25 XP langsung dan Semangat Pasar 5 menit."},
+ segar:{icon:"🍵",name:"Teh Segar Kota",price:50,stock:3,dur:300000,cool:600000,
+  desc:"+15 elixir dan rasa segar 5 menit."}};
+var OUTFITS={topi:{icon:"👒",name:"Topi Pasar Emas",price:120,desc:"Topi jerami pita emas, terlihat di Mode Jelajah."},
+ syal:{icon:"🧣",name:"Syal Kristal Ungu",price:200,desc:"Syal ungu berkilau melingkar di leher hero."},
+ jubah:{icon:"🧥",name:"Jubah Pedagang Kota",price:450,desc:"Jubah cokelat-ungu khas pedagang Kota Kecil."},
+ mahkota:{icon:"🌿",name:"Mahkota Daun Bulan",price:700,desc:"Mahkota daun bercahaya untuk pelanggan setia."}};
+var PRODUCE_FALLBACK={lobak:{icon:"🥕",name:"Lobak Kristal",sell:{gold:28}},
+ tomat:{icon:"🍅",name:"Tomat Ungu",sell:{gold:55,elixir:8}},
+ stroberi:{icon:"🍓",name:"Stroberi Bulan",sell:{gold:85,elixir:12}},
+ labu:{icon:"🎃",name:"Labu Emas",sell:{gold:120,elixir:20}},
+ telur:{icon:"🥚",name:"Telur Ayam Desa",sell:{gold:22}},
+ susu:{icon:"🥛",name:"Susu Sapi Kristal",sell:{gold:48,elixir:10}},
+ wol:{icon:"🧶",name:"Wol Kambing Bulan",sell:{gold:42,elixir:8}}};
+var ACT_FALLBACK={ikan_mas:{icon:"🐠",name:"Ikan Mas Kristal",sell:{gold:18}},
+ ikan_kristal:{icon:"🐟",name:"Ikan Kristal Ungu",sell:{gold:45,elixir:10}},
+ ikan_bulan:{icon:"🌙",name:"Ikan Bulan Perak",sell:{gold:110,elixir:25}},
+ ikan_naga:{icon:"🐲",name:"Ikan Naga Emas",sell:{gold:260,gems:1}},
+ bunga_pink:{icon:"🌸",name:"Bunga Kristal Pink",sell:{elixir:16}},
+ bunga_bulan:{icon:"🌼",name:"Bunga Bulan",sell:{elixir:42,gold:8}},
+ bunga_emas:{icon:"🌻",name:"Bunga Emas Desa",sell:{elixir:95,gold:25}},
+ kristal_ungu:{icon:"🔮",name:"Kristal Ungu",sell:{elixir:22,gold:8}},
+ kristal_bintang:{icon:"💎",name:"Kristal Bintang",sell:{elixir:80,gold:40}},
+ serpihan_portal:{icon:"🌀",name:"Serpihan Portal",sell:{gold:60,elixir:20}}};
+var MERCHANTS=[
+ {id:"rani",name:"Bu Rani",role:"Benih & Pakan",icon:"🌱",tab:"benih",x:20.8,z:-20.6,
+  dress:0x16a34a,accent:0xfacc15,hair:0x3f2a1d,skin:0xf2c49b,hijab:0x15803d,
+  line:"Selamat datang di Kota Kecil! Benih segar dan pakan hewan ada di lapak saya. Tanam yang rajin ya, nanti hasilnya bisa dijual ke Pak Darto."},
+ {id:"bimo",name:"Pak Bimo",role:"Alat & Ramuan",icon:"🔨",tab:"alat",x:28.6,z:-20.4,
+  dress:0x92400e,accent:0xf59e0b,hair:0x1f2937,skin:0xd99e6a,pants:0x44403c,
+  line:"Alat bagus bikin kerja ringan. Cangkul saya menambah harga jual hasil, penyiram kristal menyiram semua tanaman sekaligus. Ramuannya juga manjur!"},
+ {id:"lila",name:"Mbak Lila",role:"Outfit",icon:"👗",tab:"outfit",x:28.6,z:-24.6,
+  dress:0xdb2777,accent:0xfde68a,hair:0x581c87,skin:0xf6cfae,
+  line:"Halo, pelanggan modis! Outfit kota saya langsung terlihat saat kamu menjelajah. Pilih yang paling cocok dengan gayamu ya."},
+ {id:"darto",name:"Pak Darto",role:"Pembeli Hasil",icon:"🧺",tab:"jual",x:21.2,z:-24.8,
+  dress:0x0f766e,accent:0xfacc15,hair:0x374151,skin:0xc98a5a,pants:0x334155,
+  line:"Bawa hasil kebun, telur, susu, wol, ikan, bunga, atau kristalmu ke sini. Harga adil, langsung dibayar tunai!"}];
+var QUESTS=[
+ {id:"kunjung",icon:"🏪",name:"Jalan-jalan ke Kota",desc:"Kunjungi Kota Kecil di timur Gerbang Utara.",target:1,reward:{gold:50,xp:10},stat:"visited"},
+ {id:"beli1",icon:"🛍️",name:"Belanja Pertama",desc:"Beli 1 barang apa pun di toko kota.",target:1,reward:{gold:40},stat:"buys"},
+ {id:"jual1",icon:"🧺",name:"Jual Hasil Pertama",desc:"Jual 1 hasil ke Pak Darto.",target:1,reward:{gold:40,elixir:5},stat:"sells"},
+ {id:"setia",icon:"🤝",name:"Pedagang Setia",desc:"Lakukan 10 transaksi beli/jual di Kota Kecil.",target:10,reward:{gold:150,gems:2,xp:30},stat:"tx"},
+ {id:"gaya",icon:"👗",name:"Pelanggan Bergaya",desc:"Miliki 2 outfit Kota Kecil.",target:2,reward:{gold:100,xp:15},stat:"outfits"}];
+/* ===== state aditif S.kota ===== */
+function defaultState(){return {v:1,visited:0,buys:0,sells:0,soldItems:0,spent:0,earned:0,
+ pakan:0,tools:{cangkul:0,penyiram:0},potions:{cepat:0,semangat:0,segar:0},
+ buffs:{cepat:0,semangat:0,segar:0},cool:{cepat:0,semangat:0,segar:0},
+ outfits:[],outfit:"",stockDay:"",stock:{},quests:{},relations:{rani:0,bimo:0,lila:0,darto:0}}}
+function sanitize(raw){
+ var out=defaultState();if(!plain(raw))return out;
+ ["visited","buys","sells","soldItems","spent","earned","pakan"].forEach(function(k){out[k]=clampInt(raw[k],1000000)});
+ if(plain(raw.tools))Object.keys(TOOLS).forEach(function(k){out.tools[k]=Math.min(3,clampInt(raw.tools[k],3))});
+ if(plain(raw.potions))Object.keys(POTIONS).forEach(function(k){out.potions[k]=clampInt(raw.potions[k],999)});
+ if(plain(raw.buffs))Object.keys(POTIONS).forEach(function(k){out.buffs[k]=clampTs(raw.buffs[k])});
+ if(plain(raw.cool))Object.keys(POTIONS).forEach(function(k){out.cool[k]=clampTs(raw.cool[k])});
+ if(Array.isArray(raw.outfits))raw.outfits.forEach(function(id){if(OUTFITS[id]&&out.outfits.indexOf(id)<0)out.outfits.push(id)});
+ if(OUTFITS[raw.outfit]&&out.outfits.indexOf(raw.outfit)>=0)out.outfit=raw.outfit;
+ if(typeof raw.stockDay==="string")out.stockDay=raw.stockDay.slice(0,20);
+ if(plain(raw.stock))Object.keys(raw.stock).slice(0,40).forEach(function(k){
+  if(/^[a-z_]{1,24}$/.test(k))out.stock[k]=clampInt(raw.stock[k],999)});
+ if(plain(raw.quests))QUESTS.forEach(function(q){if(raw.quests[q.id])out.quests[q.id]=true});
+ if(plain(raw.relations))Object.keys(out.relations).forEach(function(k){out.relations[k]=clampInt(raw.relations[k],1000)});
+ return out;
+}
+function ensure(){if(typeof S==="undefined")return defaultState();S.kota=sanitize(S.kota);return S.kota}
+function stockLeft(key,cap){var st=ensure();if(st.stockDay!==todayKey()){st.stockDay=todayKey();st.stock={}}
+ return Math.max(0,cap-(st.stock[key]||0))}
+function useStock(key){var st=ensure();if(st.stockDay!==todayKey()){st.stockDay=todayKey();st.stock={}}
+ st.stock[key]=(st.stock[key]||0)+1}
+function questStat(st,key){if(key==="tx")return st.buys+st.sells;
+ if(key==="outfits")return st.outfits.length;return st[key]||0}
+function rewardText(r){var a=[];if(r.gold)a.push("🪙"+r.gold);if(r.elixir)a.push("🧪"+r.elixir);
+ if(r.gems)a.push("💎"+r.gems);if(r.xp)a.push("⭐"+r.xp+" XP");return a.join(" + ")}
+/* ===== konteks jelajah ===== */
+function ctx(){try{return window.Jelajah&&Jelajah.fishingContext?Jelajah.fishingContext():null}catch(e){return null}}
+function jelajahOpen(){var r=el("jelajahRoot");return !!(r&&r.classList.contains("open"))}
+function authOpen(){var a=el("authOverlay");return !!(a&&a.classList.contains("open"))}
+function panelOpen(){var p=el("dkKotaPanel");return !!(p&&p.classList.contains("open")&&!p.classList.contains("dk-kota-minimized"))}
+function heroDistTo(x,z){var c=ctx();if(!c||!c.heroPos)return 1e9;return Math.hypot(c.heroPos.x-x,c.heroPos.z-z)}
+function inKota(){return heroDistTo(ZONE.x,ZONE.z)<=10}
+function hemat(c){return !c||c.quality===0||document.body.classList.contains("vfx-hemat")}
+function speak(name,text){try{if(window.DKAudio&&DKAudio.speak)return DKAudio.speak(name,text)}catch(e){}return false}
+/* ===== ekonomi ===== */
+function payGold(price){if(typeof S==="undefined")return false;
+ if((S.gold|0)<price){say("🪙 Emas belum cukup. Perlu "+price+" emas — jual hasil ke Pak Darto dulu ya!");sound("error");return false}
+ S.gold-=price;return true}
+function afterTx(merchantId){var st=ensure();if(merchantId&&st.relations[merchantId]!=null)
+ st.relations[merchantId]=Math.min(1000,st.relations[merchantId]+1);
+ refresh();renderPanel();checkQuestToast()}
+var questToasted={};
+function checkQuestToast(){var st=ensure();QUESTS.forEach(function(q){
+ if(!st.quests[q.id]&&questStat(st,q.stat)>=q.target&&!questToasted[q.id]){
+  questToasted[q.id]=true;say(q.icon+" Misi selesai: "+q.name+" — klaim hadiahnya di panel Kota Kecil!");sound("pop")}})}
+function buySeed(id){var it=SEEDS[id];if(!it)return;
+ if(stockLeft("seed_"+id,it.stock)<=0){say("🌱 Stok "+it.name+" habis hari ini. Besok pagi ada lagi ya!");return}
+ if(!payGold(it.price))return;useStock("seed_"+id);
+ var st=ensure();st.buys++;st.spent+=it.price;
+ try{if(window.DKKebun&&DKKebun.ensure){var k=DKKebun.ensure();k.seeds[id]=(k.seeds[id]||0)+1}
+  else if(typeof S!=="undefined"&&S.kebun){S.kebun.seeds=S.kebun.seeds||{};S.kebun.seeds[id]=(S.kebun.seeds[id]||0)+1}}catch(e){}
+ say(it.icon+" "+it.name+" masuk tas Kebun Santai.");sound("coin");afterTx("rani")}
+function buyPakan(){if(stockLeft("pakan",PAKAN.stock)<=0){say("🌾 Stok pakan habis hari ini.");return}
+ if(!payGold(PAKAN.price))return;useStock("pakan");
+ var st=ensure();st.pakan++;st.buys++;st.spent+=PAKAN.price;
+ say("🌾 Pakan ditambah. Pakai tombol Beri Pakan di tab ini untuk hewan kebun.");sound("coin");afterTx("rani")}
+function feedWithPakan(animalId){var st=ensure();
+ if(st.pakan<=0){say("🌾 Pakan kosong — beli dulu dari Bu Rani.");return}
+ var animals=(window.DKKebun&&DKKebun.animals)||{ayam:{icon:"🐔",name:"Ayam Desa",wait:45000},
+  sapi:{icon:"🐄",name:"Sapi Kristal",wait:90000},kambing:{icon:"🐐",name:"Kambing Bulan",wait:75000}};
+ var a=animals[animalId];if(!a)return;
+ try{var k=window.DKKebun?DKKebun.ensure():(typeof S!=="undefined"?S.kebun:null);
+  if(!k||!k.animals||!k.animals[animalId]){say("🌾 Kebun Santai belum siap.");return}
+  var x=k.animals[animalId];
+  if(x.fedDay===todayKey()){say(a.icon+" "+a.name+" sudah diberi makan hari ini.");return}
+  st.pakan--;x.fedDay=todayKey();x.readyAt=Date.now()+a.wait;
+  if(k.stats)k.stats.feed=(k.stats.feed||0)+1;
+  say(a.icon+" "+a.name+" diberi pakan kota. Hasilnya sebentar lagi.");sound("pop");
+  try{if(window.DKFarmAnim)DKFarmAnim.animal("feed",animalId)}catch(e){}
+ }catch(e){return}
+ refresh();renderPanel()}
+function buyTool(id){var t=TOOLS[id],st=ensure(),tier=st.tools[id];
+ if(tier>=3){say(t.icon+" "+t.name+" sudah tingkat tertinggi.");return}
+ var price=t.prices[tier];if(!payGold(price))return;
+ st.tools[id]=tier+1;st.buys++;st.spent+=price;
+ say(t.icon+" "+t.name+" tingkat "+(tier+1)+"! "+t.desc[tier]);sound("coin");afterTx("bimo")}
+function siramSemua(){var st=ensure(),tier=st.tools.penyiram;
+ if(tier<=0){say("🪣 Beli Penyiram Kristal dulu dari Pak Bimo.");return}
+ var crops=(window.DKKebun&&DKKebun.crops)||{};
+ var n=0;try{var k=window.DKKebun?DKKebun.ensure():(typeof S!=="undefined"?S.kebun:null);
+  if(!k||!Array.isArray(k.plots)){say("🌾 Kebun Santai belum siap.");return}
+  k.plots.forEach(function(p){if(p&&p.crop&&crops[p.crop]&&p.wateredDay!==todayKey()){
+   p.wateredDay=todayKey();p.boost=(p.boost||0)+Math.floor(crops[p.crop].grow*(0.2+0.05*tier));n++;
+   if(k.stats)k.stats.water=(k.stats.water||0)+1}});
+ }catch(e){return}
+ if(!n){say("💧 Semua tanaman sudah disiram hari ini (atau belum ada yang ditanam).");return}
+ say("💧 "+n+" tanaman disiram sekaligus pakai Penyiram Kristal tingkat "+tier+"!");sound("splash");
+ refresh();renderPanel()}
+function buyPotion(id){var p=POTIONS[id];if(!p)return;
+ if(stockLeft("pot_"+id,p.stock)<=0){say(p.icon+" Stok "+p.name+" habis hari ini.");return}
+ if(!payGold(p.price))return;useStock("pot_"+id);
+ var st=ensure();st.potions[id]++;st.buys++;st.spent+=p.price;
+ say(p.icon+" "+p.name+" masuk tas. Ketuk Pakai saat dibutuhkan.");sound("coin");afterTx("bimo")}
+function usePotion(id){var p=POTIONS[id],st=ensure();if(!p)return;
+ if(st.potions[id]<=0){say(p.icon+" "+p.name+" kosong — beli dari Pak Bimo.");return}
+ var now=Date.now();
+ if(st.buffs[id]>now){say(p.icon+" Efek "+p.name+" masih aktif.");return}
+ if(st.cool[id]>now){say(p.icon+" Tunggu "+Math.ceil((st.cool[id]-now)/1000)+" detik lagi sebelum memakai "+p.name+".");return}
+ st.potions[id]--;st.buffs[id]=now+p.dur;st.cool[id]=now+p.cool;
+ if(id==="semangat"&&typeof addXP==="function")addXP(25);
+ if(id==="segar"&&typeof S!=="undefined")S.elixir=(S.elixir|0)+15;
+ say(p.icon+" "+p.name+" dipakai! "+p.desc);sound("pop");refresh();renderPanel()}
+function buyOutfit(id){var o=OUTFITS[id],st=ensure();if(!o)return;
+ if(st.outfits.indexOf(id)>=0){equipOutfit(id);return}
+ if(!payGold(o.price))return;
+ st.outfits.push(id);st.outfit=id;st.buys++;st.spent+=o.price;
+ say(o.icon+" "+o.name+" dibeli dan langsung dipakai di Mode Jelajah!");sound("coin");
+ syncOutfit3D(true);afterTx("lila")}
+function equipOutfit(id){var st=ensure();
+ if(id&&st.outfits.indexOf(id)<0)return;
+ st.outfit=(st.outfit===id)?"":id;
+ say(id?(st.outfit?OUTFITS[id].icon+" "+OUTFITS[id].name+" dipakai.":"👗 Outfit dilepas."):"👗 Outfit dilepas.");
+ sound("pop");syncOutfit3D(true);refresh();renderPanel()}
+function sellCatalog(){var out=[];
+ var produce=(window.DKKebun&&DKKebun.produce)||PRODUCE_FALLBACK;
+ var act=(window.DKAktivitas&&DKAktivitas.items)||ACT_FALLBACK;
+ var kebun=null,aktiv=null;
+ try{kebun=window.DKKebun?DKKebun.ensure():(typeof S!=="undefined"?S.kebun:null)}catch(e){}
+ try{aktiv=window.DKAktivitas?DKAktivitas.ensure():(typeof S!=="undefined"?S.aktivitas:null)}catch(e){}
+ Object.keys(produce).forEach(function(id){var n=kebun&&kebun.produce?clampInt(kebun.produce[id],9999):0;
+  if(n>0)out.push({src:"kebun",id:id,icon:produce[id].icon,name:produce[id].name,sell:produce[id].sell,count:n})});
+ Object.keys(act).forEach(function(id){var n=aktiv&&aktiv.inv?clampInt(aktiv.inv[id],9999):0;
+  if(n>0)out.push({src:"aktivitas",id:id,icon:act[id].icon,name:act[id].name,sell:act[id].sell,count:n})});
+ return out}
+function sellValue(sell,n){var st=ensure(),bonus=1+0.04*st.tools.cangkul;
+ return {gold:Math.floor((sell.gold||0)*n*bonus),elixir:(sell.elixir||0)*n,gems:(sell.gems||0)*n}}
+var pendingConfirm={key:"",until:0};
+function doSell(src,id,all){
+ var rows=sellCatalog().filter(function(r){return r.src===src&&r.id===id});
+ if(!rows.length)return;var row=rows[0],n=all?row.count:1;
+ var val=sellValue(row.sell,n),key=src+":"+id+":"+(all?"all":"one");
+ if(all&&(val.gold>=500||n>=20)&&!(pendingConfirm.key===key&&pendingConfirm.until>Date.now())){
+  pendingConfirm={key:key,until:Date.now()+6000};
+  say("🧺 Yakin jual semua "+n+" "+row.name+" seharga "+rewardText(val)+"? Ketuk Jual Semua sekali lagi untuk konfirmasi.");
+  renderPanel();return}
+ pendingConfirm={key:"",until:0};
+ try{if(src==="kebun"){var k=window.DKKebun?DKKebun.ensure():S.kebun;
+   if(!k.produce||(k.produce[id]|0)<n)return;k.produce[id]-=n;if(k.produce[id]<=0)delete k.produce[id];
+   if(k.stats)k.stats.sold=(k.stats.sold||0)+n}
+  else{var a=window.DKAktivitas?DKAktivitas.ensure():S.aktivitas;
+   if(!a.inv||(a.inv[id]|0)<n)return;a.inv[id]-=n;if(a.inv[id]<=0)delete a.inv[id]}}catch(e){return}
+ if(typeof S!=="undefined"){S.gold=(S.gold|0)+val.gold;S.elixir=(S.elixir|0)+val.elixir;S.gems=(S.gems|0)+val.gems}
+ var st=ensure();st.sells++;st.soldItems+=n;st.earned+=val.gold;
+ say("🧺 "+n+" "+row.name+" terjual ke Pak Darto: "+rewardText(val)+".");sound("coin");afterTx("darto")}
+function claimQuest(id){var st=ensure(),q=QUESTS.filter(function(x){return x.id===id})[0];
+ if(!q||st.quests[id]||questStat(st,q.stat)<q.target)return;
+ st.quests[id]=true;
+ if(typeof S!=="undefined"){S.gold=(S.gold|0)+(q.reward.gold||0);
+  S.elixir=(S.elixir|0)+(q.reward.elixir||0);S.gems=(S.gems|0)+(q.reward.gems||0)}
+ if(q.reward.xp&&typeof addXP==="function")addXP(q.reward.xp);
+ say(q.icon+" Misi "+q.name+" diklaim: "+rewardText(q.reward));sound("coin");refresh();renderPanel()}
+/* ===== panel ===== */
+var ui={tab:"benih",merchant:"rani"};
+function merchantById(id){return MERCHANTS.filter(function(m){return m.id===id})[0]||MERCHANTS[0]}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function card(icon,name,desc,btnLabel,disabled,action,alt){
+ return '<div class="dk-kota-card"><span class="ico">'+icon+'</span><b>'+esc(name)+'</b><small>'+desc+
+ '</small><button type="button" class="dk-kota-buy'+(alt?" alt":"")+'" data-dkkota-act="'+action+'"'+
+ (disabled?" disabled":"")+'>'+btnLabel+'</button></div>'}
+function renderBody(){
+ var st=ensure(),body=el("dkKotaBody");if(!body)return;var h="";
+ if(ui.tab==="benih"){
+  h='<div class="dk-kota-grid">';
+  Object.keys(SEEDS).forEach(function(id){var it=SEEDS[id],left=stockLeft("seed_"+id,it.stock);
+   var owned=0;try{var k=window.DKKebun?DKKebun.ensure():null;owned=k&&k.seeds?(k.seeds[id]|0):0}catch(e){}
+   h+=card(it.icon,it.name,"Punya: "+owned+" benih • Stok hari ini: "+left,"Beli 🪙"+it.price,left<=0,"seed:"+id)});
+  h+=card(PAKAN.icon,PAKAN.name,"Punya: "+st.pakan+" pakan • Stok hari ini: "+stockLeft("pakan",PAKAN.stock),
+   "Beli 🪙"+PAKAN.price,stockLeft("pakan",PAKAN.stock)<=0,"pakan");
+  h+='</div><h4 class="dk-kota-sec">🌾 Beri Pakan Hewan Kebun</h4>';
+  var animals=(window.DKKebun&&DKKebun.animals)||{ayam:{icon:"🐔",name:"Ayam Desa"},
+   sapi:{icon:"🐄",name:"Sapi Kristal"},kambing:{icon:"🐐",name:"Kambing Bulan"}};
+  var kebun=null;try{kebun=window.DKKebun?DKKebun.ensure():null}catch(e){}
+  Object.keys(animals).forEach(function(id){var a=animals[id];
+   var fed=kebun&&kebun.animals&&kebun.animals[id]&&kebun.animals[id].fedDay===todayKey();
+   h+='<div class="dk-kota-row"><div><b>'+a.icon+" "+esc(a.name)+'</b><small>'+
+    (fed?"Sudah diberi makan hari ini":"Belum diberi makan • pakan punya: "+st.pakan)+
+    '</small></div><button type="button" class="dk-kota-buy" data-dkkota-act="feed:'+id+'"'+
+    ((fed||st.pakan<=0)?" disabled":"")+'>Beri Pakan</button></div>'});
+ }else if(ui.tab==="alat"){
+  h='<div class="dk-kota-grid">';
+  Object.keys(TOOLS).forEach(function(id){var t=TOOLS[id],tier=st.tools[id];
+   h+=card(t.icon,t.name+" • Tingkat "+tier+"/3",
+    tier>=3?"Sudah tingkat tertinggi. "+t.desc[2]:t.desc[tier],
+    tier>=3?"Maksimal":"Naik Tingkat 🪙"+t.prices[tier],tier>=3,"tool:"+id)});
+  h+=card("💧","Siram Semua Tanaman","Penyiram tingkat "+st.tools.penyiram+
+   " menyiram semua tanaman kebun yang belum disiram hari ini.",
+   "Siram Semua",st.tools.penyiram<=0,"siram",true);
+  Object.keys(POTIONS).forEach(function(id){var p=POTIONS[id];
+   h+=card(p.icon,p.name,p.desc+" Punya: "+st.potions[id]+" • Stok hari ini: "+stockLeft("pot_"+id,p.stock),
+    "Beli 🪙"+p.price,stockLeft("pot_"+id,p.stock)<=0,"potion:"+id)});
+  h+='</div><h4 class="dk-kota-sec">🧪 Pakai Ramuan</h4>';
+  Object.keys(POTIONS).forEach(function(id){var p=POTIONS[id],now=Date.now();
+   var label=st.buffs[id]>now?"Aktif "+Math.ceil((st.buffs[id]-now)/1000)+" dtk":
+    (st.cool[id]>now?"Tunggu "+Math.ceil((st.cool[id]-now)/1000)+" dtk":"Pakai");
+   h+='<div class="dk-kota-row"><div><b>'+p.icon+" "+esc(p.name)+'</b><small>Punya: '+
+    st.potions[id]+" • "+esc(p.desc)+'</small></div><button type="button" class="dk-kota-buy alt" data-dkkota-act="use:'+
+    id+'"'+((st.potions[id]<=0||st.buffs[id]>now||st.cool[id]>now)?" disabled":"")+'>'+label+'</button></div>'});
+ }else if(ui.tab==="outfit"){
+  h='<div class="dk-kota-grid">';
+  Object.keys(OUTFITS).forEach(function(id){var o=OUTFITS[id],owned=st.outfits.indexOf(id)>=0;
+   h+=card(o.icon,o.name,o.desc+(owned?(st.outfit===id?" • Sedang dipakai":" • Sudah punya"):""),
+    owned?(st.outfit===id?"Lepas":"Pakai"):"Beli 🪙"+o.price,false,"outfit:"+id,owned)});
+  h+='</div><p class="dk-kota-empty" style="margin-top:8px">Outfit kota dipakai di atas Wardrobe Hero dan terlihat saat Mode Jelajah. Ketuk lagi untuk melepas.</p>';
+ }else{
+  var rows=sellCatalog();
+  if(!rows.length)h='<div class="dk-kota-empty">Tas hasilmu masih kosong. Panen di Kebun Santai, kumpulkan telur/susu/wol, memancing di Danau Kristal, atau cari bunga &amp; kristal — lalu jual ke Pak Darto di sini.</div>';
+  rows.forEach(function(r){var one=sellValue(r.sell,1),all=sellValue(r.sell,r.count);
+   var confirm=pendingConfirm.key===r.src+":"+r.id+":all"&&pendingConfirm.until>Date.now();
+   h+='<div class="dk-kota-row"><div><b>'+r.icon+" "+esc(r.name)+" ×"+r.count+'</b><small>Satu: '+
+    rewardText(one)+" • Semua: "+rewardText(all)+
+    (st.tools.cangkul?" • termasuk bonus cangkul +"+(4*st.tools.cangkul)+"%":"")+
+    '</small></div><button type="button" class="dk-kota-buy" data-dkkota-act="sell:'+r.src+":"+r.id+
+    '">Jual 1</button><button type="button" class="dk-kota-buy alt" data-dkkota-act="sellall:'+r.src+":"+r.id+
+    '">'+(confirm?"Yakin? Ketuk Lagi":"Jual Semua")+'</button></div>'});
+ }
+ body.innerHTML=h;
+ body.querySelectorAll("[data-dkkota-act]").forEach(function(b){
+  b.addEventListener("click",function(){handleAction(b.getAttribute("data-dkkota-act"))})});
+}
+function handleAction(act){var p=String(act||"").split(":");
+ if(p[0]==="seed")buySeed(p[1]);else if(p[0]==="pakan")buyPakan();
+ else if(p[0]==="feed")feedWithPakan(p[1]);else if(p[0]==="tool")buyTool(p[1]);
+ else if(p[0]==="siram")siramSemua();else if(p[0]==="potion")buyPotion(p[1]);
+ else if(p[0]==="use")usePotion(p[1]);else if(p[0]==="outfit")buyOutfit(p[1]);
+ else if(p[0]==="sell")doSell(p[1],p[2],false);else if(p[0]==="sellall")doSell(p[1],p[2],true)}
+function renderPanel(){
+ var p=el("dkKotaPanel");if(!p)return;var st=ensure();
+ var gold=el("dkKotaGold");if(gold)gold.textContent="🪙 "+(typeof S!=="undefined"?(S.gold|0):0);
+ var box=el("dkKotaMerchants");
+ if(box&&!box.children.length){MERCHANTS.forEach(function(m){
+  var b=document.createElement("button");b.type="button";b.className="dk-kota-merchant";
+  b.dataset.dkMerchant=m.id;b.innerHTML=m.icon+" "+esc(m.name)+"<small>"+esc(m.role)+"</small>";
+  b.addEventListener("click",function(){selectMerchant(m.id,true)});box.appendChild(b)})}
+ if(box)box.querySelectorAll("[data-dk-merchant]").forEach(function(b){
+  b.classList.toggle("active",b.dataset.dkMerchant===ui.merchant)});
+ document.querySelectorAll("[data-dkkota-tab]").forEach(function(b){
+  b.classList.toggle("active",b.getAttribute("data-dkkota-tab")===ui.tab)});
+ var m=merchantById(ui.merchant),dlg=el("dkKotaDialog");
+ if(dlg)dlg.innerHTML="<b>"+m.icon+" "+esc(m.name)+":</b> "+esc(m.line);
+ var buffs=el("dkKotaBuffs"),now=Date.now(),bh="";
+ Object.keys(POTIONS).forEach(function(id){if(st.buffs[id]>now)
+  bh+='<span class="dk-kota-buff">'+POTIONS[id].icon+" "+esc(POTIONS[id].name)+" • "+
+   Math.ceil((st.buffs[id]-now)/60000)+" mnt</span>"});
+ if(buffs)buffs.innerHTML=bh;
+ renderBody();
+ var qbox=el("dkKotaQuests"),qh="";
+ QUESTS.forEach(function(q){var cur=Math.min(questStat(st,q.stat),q.target),done=cur>=q.target;
+  qh+='<div class="dk-kota-row"><div><b>'+q.icon+" "+esc(q.name)+" ("+cur+"/"+q.target+")</b><small>"+
+   esc(q.desc)+" Hadiah: "+rewardText(q.reward)+'</small></div>'+
+   (st.quests[q.id]?'<span class="dk-kota-buff">✅ Diklaim</span>':
+    '<button type="button" class="dk-kota-buy" data-dkkota-quest="'+q.id+'"'+(done?"":" disabled")+'>Klaim</button>')+"</div>"});
+ if(qbox){qbox.innerHTML=qh;qbox.querySelectorAll("[data-dkkota-quest]").forEach(function(b){
+  b.addEventListener("click",function(){claimQuest(b.getAttribute("data-dkkota-quest"))})})}
+}
+function selectMerchant(id,talk){var m=merchantById(id);ui.merchant=m.id;ui.tab=m.tab;
+ renderPanel();if(talk)speak(m.name,m.line)}
+function syncChrome(){
+ var p=el("dkKotaPanel"),pill=el("dkKotaPill"),bd=el("dkKotaBackdrop");
+ var open=p&&p.classList.contains("open"),min=p&&p.classList.contains("dk-kota-minimized");
+ if(pill)pill.classList.toggle("show",!!(open&&min&&!authOpen()));
+ if(bd)bd.classList.toggle("show",!!(open&&!min&&!authOpen()));
+ document.body.classList.toggle("dk-kota-expanded",!!(open&&!min));
+}
+function openPanel(tab,merchantId){
+ if(authOpen())return;
+ try{if(window.DKPanelMinimize)DKPanelMinimize.minimizeAll()}catch(e){}
+ if(merchantId)ui.merchant=merchantId;
+ if(tab)ui.tab=tab;else if(merchantId)ui.tab=merchantById(merchantId).tab;
+ var p=el("dkKotaPanel");if(!p)return;
+ p.classList.add("open");p.classList.remove("dk-kota-minimized");
+ p.style.setProperty("--dk-drag-y","0px");p.scrollTop=0;
+ renderPanel();syncChrome();sound("pop");
+ var m=merchantById(ui.merchant);speak(m.name,m.line);
+}
+function minimizePanel(){var p=el("dkKotaPanel");if(!p||!p.classList.contains("open"))return;
+ p.classList.add("dk-kota-minimized");p.style.setProperty("--dk-drag-y","0px");syncChrome()}
+function closePanel(){var p=el("dkKotaPanel");if(!p)return;
+ p.classList.remove("open","dk-kota-minimized");syncChrome()}
+function nearestMerchant(){var best=null,bd=1e9;
+ MERCHANTS.forEach(function(m){var d=heroDistTo(m.x,m.z);if(d<bd){bd=d;best=m}});
+ return bd<=4.6?best:null}
+function syncBtn(){
+ var btn=el("dkKotaBtn");if(!btn)return;
+ var show=jelajahOpen()&&!authOpen()&&!panelOpen()&&inKota();
+ btn.classList.toggle("show",show);
+ if(show){var m=nearestMerchant();
+  var label=m?("💬 "+m.name+" — "+m.role):"🏪 Buka Toko Kota";
+  if(btn.textContent!==label)btn.textContent=label;
+  btn.dataset.dkMerchant=m?m.id:""}}
+/* ===== 3D kota prosedural ===== */
+var st3={scene:null,group:null,raf:0,last:0,merchants:[],fountain:null,bunting:null,
+ outfitGroup:null,outfitHero:null,outfitId:"__none",chatAt:0,chatStep:0,chatPair:null,wasInKota:false};
+var COLLIDERS=[{x:25,z:-22.4,r:1.25},{x:29.6,z:-20.2,r:2.0},{x:29.6,z:-24.8,r:2.0},
+ {x:25.2,z:-27.2,r:2.1},{x:20.4,z:-27.0,r:1.8},{x:20.8,z:-20.2,r:1.15},{x:21.2,z:-25.4,r:1.15},
+ {x:19.6,z:-22.6,r:0.45},{x:27.8,z:-22.4,r:0.45}];
+function mat(color,opts){opts=opts||{};return new THREE.MeshLambertMaterial({color:color,
+ emissive:opts.emissive||0x000000,transparent:!!opts.transparent,opacity:opts.opacity==null?1:opts.opacity,
+ side:opts.double?THREE.DoubleSide:THREE.FrontSide})}
+var MATS={},GEOS={};
+function M(color){if(!MATS[color])MATS[color]=mat(color);return MATS[color]}
+function mesh(parent,geo,material,x,y,z,shadow){var m=new THREE.Mesh(geo,material);
+ m.position.set(x||0,y||0,z||0);m.castShadow=!!shadow;m.receiveShadow=true;parent.add(m);return m}
+function box(parent,w,h,d,material,x,y,z,shadow){
+ var key="b"+w+"_"+h+"_"+d;if(!GEOS[key])GEOS[key]=new THREE.BoxGeometry(w,h,d);
+ return mesh(parent,GEOS[key],material,x,y,z,shadow)}
+function cyl(parent,rt,rb,h,material,x,y,z,seg){
+ var key="c"+rt+"_"+rb+"_"+h+"_"+(seg||10);
+ if(!GEOS[key])GEOS[key]=new THREE.CylinderGeometry(rt,rb,h,seg||10);
+ return mesh(parent,GEOS[key],material,x,y,z,false)}
+function sph(parent,r,material,x,y,z,sx,sy,sz){
+ var key="s"+r;if(!GEOS[key])GEOS[key]=new THREE.SphereGeometry(r,12,9);
+ var m=mesh(parent,GEOS[key],material,x,y,z,false);m.scale.set(sx||1,sy||1,sz||1);return m}
+function cone(parent,r,h,material,x,y,z,seg){
+ var key="k"+r+"_"+h+"_"+(seg||10);
+ if(!GEOS[key])GEOS[key]=new THREE.ConeGeometry(r,h,seg||10);
+ return mesh(parent,GEOS[key],material,x,y,z,false)}
+function textSprite(text,scale,bg){
+ var cv=document.createElement("canvas");cv.width=320;cv.height=84;
+ var g=cv.getContext("2d");g.fillStyle=bg||"rgba(59,29,94,.9)";
+ g.beginPath();if(g.roundRect)g.roundRect(6,10,308,64,18);else g.rect(6,10,308,64);g.fill();
+ g.strokeStyle="#ffb800";g.lineWidth=4;g.stroke();g.fillStyle="#fff";
+ g.font="900 30px Nunito,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";
+ g.fillText(text,160,43);
+ var tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;
+ var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sp.scale.set(scale||2,(scale||2)*0.26,1);return sp}
+function shophouse(parent,x,z,rotY,wall,roof,sign,hem){
+ var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;parent.add(g);
+ box(g,3.6,2.6,3.0,M(wall),0,1.3,0,true);
+ box(g,3.9,0.28,3.3,M(0x6b4423),0,2.72,0);
+ var r=cone(g,2.9,1.5,M(roof),0,3.6,0,4);r.rotation.y=Math.PI/4;r.scale.set(1.15,1,0.95);
+ box(g,0.95,1.7,0.12,M(0x4a2c14),-0.8,0.85,1.53);
+ box(g,1.15,0.95,0.1,mat(0xfde68a,{emissive:0xb45309}),0.85,1.55,1.53);
+ box(g,1.3,0.14,0.7,M(roof),0.85,2.18,1.8);
+ var s=textSprite(sign,2.5);s.position.set(0,3.05,1.75);g.add(s);
+ if(!hem){box(g,0.5,0.5,0.5,M(0x9a6b3f),-1.55,0.25,1.75);
+  cyl(g,0.3,0.34,0.62,M(0x7c4a21),1.6,0.31,1.75,9)}
+ return g}
+function stall(parent,x,z,rotY,color,sign,hem){
+ var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotY;parent.add(g);
+ box(g,2.4,0.18,1.2,M(0x8a5a2b),0,0.95,0,true);
+ box(g,2.4,0.75,1.05,M(0x6b4423),0,0.48,0);
+ [[-1.1,-0.5],[1.1,-0.5],[-1.1,0.5],[1.1,0.5]].forEach(function(p){
+  cyl(g,0.06,0.06,2.3,M(0x5b3418),p[0],1.15,p[1],7)});
+ var awn=box(g,2.8,0.1,1.7,M(color),0,2.38,0);awn.rotation.x=0.16;
+ for(var i=0;i<4;i++)box(g,0.34,0.11,1.72,M(i%2?0xfff7ed:color),-1.02+i*0.68,2.4,0);
+ var s=textSprite(sign,2.1);s.position.set(0,2.85,0.4);g.add(s);
+ if(!hem){[-0.8,-0.25,0.3,0.85].forEach(function(px,i){
+  sph(g,0.17,M([0xf59e0b,0x22c55e,0xec4899,0xfacc15][i]),px,1.2,0.15)});
+  box(g,0.55,0.55,0.55,M(0x9a6b3f),-1.55,0.28,0.4);
+  cyl(g,0.3,0.34,0.62,M(0x7c4a21),1.55,0.31,0.4,9)}
+ return g}
+function lamp(parent,x,z,hem){
+ var g=new THREE.Group();g.position.set(x,0,z);parent.add(g);
+ cyl(g,0.07,0.1,2.5,M(0x374151),0,1.25,0,8);
+ sph(g,0.24,mat(0xfde68a,{emissive:0xd97706}),0,2.62,0);
+ cone(g,0.42,0.34,M(0x4c1d95),0,2.95,0,8);
+ if(!hem){var glow=new THREE.Sprite(new THREE.SpriteMaterial({color:0xfbbf24,
+  transparent:true,opacity:0.28,depthWrite:false}));
+  glow.scale.set(1.7,1.7,1);glow.position.y=2.62;g.add(glow)}
+ return g}
+function buildPerson(def){
+ var g=new THREE.Group(),legs=[],arms=[];
+ var hips=new THREE.Group();hips.position.y=0.78;g.add(hips);
+ var torso=cyl(hips,0.28,0.38,0.78,M(def.dress),0,0.34,0,12);torso.scale.z=0.74;
+ box(hips,0.54,0.14,0.36,M(def.accent),0,0.62,0);
+ if(!def.pants){var skirt=cone(hips,0.44,0.62,M(def.dress),0,-0.18,0,12);skirt.scale.z=0.8}
+ var head=new THREE.Group();head.position.y=1.0;hips.add(head);
+ sph(head,0.29,M(def.skin),0,0,0,0.92,1.05,0.95);
+ sph(head,0.035,M(0x111827),0.1,0.03,0.26);sph(head,0.035,M(0x111827),-0.1,0.03,0.26);
+ sph(head,0.05,M(0xf9a8d4),0.16,-0.06,0.23,1,0.7,0.5);
+ sph(head,0.05,M(0xf9a8d4),-0.16,-0.06,0.23,1,0.7,0.5);
+ if(def.hijab){var hj=sph(head,0.35,M(def.hijab),0,0.06,-0.05,1,1.14,1);hj.scale.z=0.94;
+  box(hips,0.56,0.6,0.14,M(def.hijab),0,0.4,-0.25)}
+ else{sph(head,0.31,M(def.hair),0,0.15,-0.05,0.97,0.64,0.97);
+  if(!def.pants)sph(head,0.16,M(def.hair),0,0.34,-0.2)}
+ [-1,1].forEach(function(s){
+  var arm=new THREE.Group();arm.position.set(s*0.37,0.62,0);hips.add(arm);
+  cyl(arm,0.1,0.085,0.34,M(def.dress),0,-0.15,0,9);
+  cyl(arm,0.075,0.065,0.32,M(def.skin),0,-0.46,0,9);
+  sph(arm,0.085,M(def.skin),0,-0.64,0);arms.push(arm);
+  var leg=new THREE.Group();leg.position.set(s*0.16,0.78,0);g.add(leg);
+  cyl(leg,0.11,0.09,0.7,M(def.pants||0x5b3418),0,-0.35,0,9);
+  box(leg,0.18,0.09,0.28,M(0x44403c),0,-0.74,0.05);legs.push(leg)});
+ var label=textSprite(def.icon+" "+def.name,2.0);label.position.y=2.32;g.add(label);
+ var bang=textSprite("!",0.55,"rgba(245,158,11,.95)");bang.position.set(0.66,2.32,0);g.add(bang);
+ g.userData={hips:hips,head:head,arms:arms,legs:legs,bang:bang};
+ return g}
+function disposeGroup(g){if(!g)return;
+ g.traverse(function(o){
+  if(o.geometry&&o.geometry.dispose)o.geometry.dispose();
+  if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+   if(m.map&&m.map.dispose)m.map.dispose();if(m.dispose)m.dispose()})}});
+ if(g.parent)g.parent.remove(g)}
+function buildTown(c){
+ disposeGroup(st3.group);MATS={};GEOS={};st3.merchants=[];
+ var hem=hemat(c),g=new THREE.Group();g.name="dkKotaKecil";
+ g.position.set(0,0,0);c.scene.add(g);st3.group=g;st3.scene=c.scene;
+ /* plaza + jalan */
+ var plaza=mesh(g,new THREE.CircleGeometry(6.4,28),M(0xb08968),25,0.035,-22.6,false);
+ plaza.rotation.x=-Math.PI/2;
+ var plaza2=mesh(g,new THREE.CircleGeometry(4.6,24),M(0xc4a484),25,0.045,-22.6,false);
+ plaza2.rotation.x=-Math.PI/2;
+ var road=mesh(g,new THREE.PlaneGeometry(9,3.0),M(0xd8c2a4),16.5,0.03,-22,false);
+ road.rotation.x=-Math.PI/2;
+ var road2=mesh(g,new THREE.PlaneGeometry(3.0,7),M(0xd8c2a4),25,0.03,-25.8,false);
+ road2.rotation.x=-Math.PI/2;
+ /* air mancur plaza */
+ var f=new THREE.Group();f.position.set(25,0,-22.4);g.add(f);st3.fountain=f;
+ cyl(f,1.25,1.4,0.42,M(0x8d8577),0,0.21,0,16);
+ var water=cyl(f,1.08,1.08,0.1,mat(0x38bdf8,{emissive:0x0369a1,transparent:true,opacity:0.9}),0,0.44,0,16);
+ cyl(f,0.16,0.24,0.95,M(0xa8a29e),0,0.75,0,10);
+ var jet=cone(f,0.34,0.85,mat(0x7dd3fc,{emissive:0x0284c7,transparent:true,opacity:0.75}),0,1.55,0,10);
+ f.userData={water:water,jet:jet};
+ sph(f,0.2,mat(0xfbbf24,{emissive:0xb45309}),0,2.05,0);
+ /* ruko + lapak */
+ shophouse(g,29.6,-20.2,-Math.PI/2,0xfde8d7,0xb45309,"🔨 Alat Pak Bimo",hem);
+ shophouse(g,29.6,-24.8,-Math.PI/2,0xfce7f3,0xdb2777,"👗 Outfit Lila",hem);
+ shophouse(g,25.2,-27.6,0,0xe0e7ff,0x4c1d95,"🏪 Kota Kecil",hem);
+ shophouse(g,20.4,-27.4,0.35,0xdcfce7,0x15803d,"🌾 Gudang Panen",hem);
+ stall(g,20.8,-19.9,0.5,0x16a34a,"🌱 Benih Bu Rani",hem);
+ stall(g,21.2,-25.7,-0.4,0x0f766e,"🧺 Pak Darto",hem);
+ /* papan pengumuman */
+ var board=new THREE.Group();board.position.set(22.6,0,-20.1);board.rotation.y=0.4;g.add(board);
+ box(board,0.14,1.7,0.14,M(0x6b4423),-0.75,0.85,0);box(board,0.14,1.7,0.14,M(0x6b4423),0.75,0.85,0);
+ box(board,1.9,1.15,0.12,M(0x8a5a2b),0,1.55,0);
+ box(board,1.65,0.9,0.05,M(0xfff7ed),0,1.55,0.08);
+ var bs=textSprite("📜 Misi Kota",1.7);bs.position.set(0,2.45,0.1);board.add(bs);
+ /* gerbang masuk kota */
+ [[19.6,-20.4],[19.6,-23.6]].forEach(function(p){
+  cyl(g,0.16,0.2,3.1,M(0x6b4423),p[0],1.55,p[1],9);
+  sph(g,0.26,mat(0xfbbf24,{emissive:0xb45309}),p[0],3.25,p[1])});
+ var beam=box(g,0.18,0.3,3.6,M(0x92400e),19.6,3.0,-22);
+ var gs=textSprite("🏪 Kota Kecil",2.6);gs.position.set(19.6,3.65,-22);g.add(gs);
+ /* lampu + peti/tong instanced */
+ [[22.4,-20.3],[27.8,-20.6],[22.4,-25.2],[27.8,-25.0],[25,-19.9]].forEach(function(p){lamp(g,p[0],p[1],hem)});
+ if(!hem&&typeof THREE.InstancedMesh==="function"){
+  var dummy=new THREE.Object3D();
+  var crates=new THREE.InstancedMesh(new THREE.BoxGeometry(0.55,0.55,0.55),M(0x9a6b3f),8);
+  [[27.6,-18.9],[28.2,-18.9],[27.9,-19.5],[22.9,-26.6],[23.5,-26.6],[19.9,-23.9],[30.9,-22.6],[24.1,-19.6]]
+   .forEach(function(p,i){dummy.position.set(p[0],0.28,p[1]);dummy.rotation.set(0,i*0.7,0);
+    dummy.updateMatrix();crates.setMatrixAt(i,dummy.matrix)});
+  crates.receiveShadow=true;g.add(crates);
+  var barrels=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3,0.34,0.62,9),M(0x7c4a21),6);
+  [[28.8,-18.9],[21.8,-26.8],[30.9,-21.4],[19.9,-20.1],[26.8,-26.7],[23.2,-19.7]]
+   .forEach(function(p,i){dummy.position.set(p[0],0.31,p[1]);dummy.rotation.set(0,0,0);
+    dummy.updateMatrix();barrels.setMatrixAt(i,dummy.matrix)});
+  barrels.receiveShadow=true;g.add(barrels);
+  /* bunting bendera plaza */
+  var bunt=new THREE.Group();g.add(bunt);st3.bunting=bunt;
+  var cols=[0xef4444,0xf59e0b,0x22c55e,0x38bdf8,0xa855f7];
+  for(var i=0;i<14;i++){var t=i/13,x=22.4+t*5.4,z=-20.3-Math.sin(t*Math.PI)*0.9;
+   var flag=cone(bunt,0.22,0.42,M(cols[i%5]),x,3.05-Math.sin(t*Math.PI)*0.35,z,4);
+   flag.rotation.x=Math.PI}
+ }else st3.bunting=null;
+ /* pedagang */
+ MERCHANTS.forEach(function(m,i){
+  var person=buildPerson(m);person.position.set(m.x,0,m.z);
+  person.rotation.y=Math.atan2(ZONE.x-m.x,ZONE.z-m.z);g.add(person);
+  st3.merchants.push({def:m,g:person,home:{x:m.x,z:m.z},phase:i*1.7,
+   wp:[{x:m.x,z:m.z},{x:m.x+(i%2?0.9:-0.9),z:m.z+(i<2?0.7:-0.7)}],wi:0,wait:2+i*1.3})});
+ syncOutfit3D(true);
+}
+function ensureScene(){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return null;
+ if(!st3.group||st3.scene!==c.scene)buildTown(c);return c}
+/* outfit overlay di hero */
+function syncOutfit3D(force){
+ var c=ctx();if(!c||!c.heroGroup||typeof THREE==="undefined")return;
+ var st=ensure(),id=st.outfit||"";
+ if(!force&&st3.outfitHero===c.heroGroup&&st3.outfitId===id)return;
+ if(st3.outfitGroup)disposeGroup(st3.outfitGroup);
+ st3.outfitGroup=null;st3.outfitHero=c.heroGroup;st3.outfitId=id;
+ if(!id||!OUTFITS[id])return;
+ var g=new THREE.Group();g.name="dkKotaOutfit";c.heroGroup.add(g);st3.outfitGroup=g;
+ if(id==="topi"){cyl(g,0.52,0.56,0.07,mat(0xfacc15),0,2.02,0,16);
+  cone(g,0.34,0.34,mat(0xfde68a),0,2.2,0,14);
+  var band=mesh(g,new THREE.TorusGeometry(0.35,0.05,8,18),mat(0xb45309),0,2.06,0,false);
+  band.rotation.x=Math.PI/2}
+ else if(id==="syal"){var sc=mesh(g,new THREE.TorusGeometry(0.34,0.13,9,20),
+   mat(0x7c3aed,{emissive:0x4c1d95}),0,1.58,0,false);sc.rotation.x=Math.PI/2.15;
+  box(g,0.3,0.62,0.08,mat(0x8b5cf6),0.22,1.18,0.3)}
+ else if(id==="jubah"){var cape=box(g,0.95,1.35,0.09,mat(0x6d28d9),0,1.05,-0.42);
+  cape.rotation.x=0.1;box(g,0.95,0.16,0.1,mat(0xf59e0b),0,1.72,-0.4);
+  var clasp=mesh(g,new THREE.TorusGeometry(0.36,0.06,8,18),mat(0xf59e0b),0,1.66,0,false);
+  clasp.rotation.x=Math.PI/2.2}
+ else if(id==="mahkota"){var cr=mesh(g,new THREE.TorusGeometry(0.34,0.07,8,20),
+   mat(0x22c55e,{emissive:0x14532d}),0,2.08,0,false);cr.rotation.x=Math.PI/2.1;
+  for(var i=0;i<7;i++){var a=i/7*Math.PI*2;
+   cone(g,0.09,0.3,mat(0x4ade80,{emissive:0x166534}),
+    Math.cos(a)*0.34,2.22,Math.sin(a)*0.34,6)}}
+}
+/* obrolan antar pedagang: caption + TTS dekat, cooldown */
+var CHATS=[
+ [{m:"rani",t:"Pak Darto, lobak panen minggu ini bagus-bagus lho."},
+  {m:"darto",t:"Siap, Bu Rani. Saya beli harga adil, pelanggan senang semua."}],
+ [{m:"bimo",t:"Mbak Lila, topi pasar barumu laris manis ya."},
+  {m:"lila",t:"Iya Pak Bimo, hero desa sekarang makin bergaya!"}],
+ [{m:"lila",t:"Bu Rani, bunga di lapakmu segar sekali pagi ini."},
+  {m:"rani",t:"Terima kasih, Mbak. Benihnya dari kebun Desa Kakang sendiri."}],
+ [{m:"darto",t:"Pak Bimo, cangkul barumu bikin hasil jual makin untung."},
+  {m:"bimo",t:"Betul Pak Darto, alat bagus memang investasi terbaik."}]];
+function showCaption(name,text,ms){var cap=el("dkKotaCaption");if(!cap)return;
+ cap.innerHTML="<b>"+esc(name)+":</b> "+esc(text);cap.classList.add("show");
+ clearTimeout(showCaption._t);showCaption._t=setTimeout(function(){cap.classList.remove("show")},ms||4200)}
+function merchantChatTick(now){
+ if(!inKota()||panelOpen()||authOpen())return;
+ if(!st3.chatAt)st3.chatAt=now+25000;
+ if(now<st3.chatAt)return;
+ var pair=CHATS[Math.floor(Math.random()*CHATS.length)];
+ st3.chatAt=now+(hemat(ctx())?90000:60000)+Math.random()*30000;
+ pair.forEach(function(line,i){setTimeout(function(){
+  if(!inKota()||panelOpen()||authOpen()||document.hidden)return;
+  var m=merchantById(line.m);showCaption(m.name,line.t,4600);
+  if(heroDistTo(m.x,m.z)<10)speak(m.name,line.t)},i*4800)});
+}
+/* loop 3D: hanya saat Jelajah & dekat kota */
+function tick(ts){
+ st3.raf=0;
+ if(document.hidden||!jelajahOpen()||authOpen())return;
+ var c=ensureScene();if(!c)return;
+ var dist=heroDistTo(ZONE.x,ZONE.z);
+ if(st3.group)st3.group.visible=dist<30;
+ if(dist>=30){st3.last=0;return}
+ var dt=Math.min(0.05,st3.last?(ts-st3.last)/1000:0.016);st3.last=ts;
+ var t=ts/1000,hem=hemat(c);
+ /* collider hero: dorong keluar lingkaran bangunan/lapak/air mancur */
+ var hp=c.heroPos;
+ if(hp&&dist<13){COLLIDERS.forEach(function(col){
+  var dx=hp.x-col.x,dz=hp.z-col.z,d=Math.hypot(dx,dz),min=col.r+0.45;
+  if(d>0.001&&d<min){hp.x=col.x+dx/d*min;hp.z=col.z+dz/d*min}
+  else if(d<=0.001)hp.x=col.x+min})}
+ if(st3.fountain&&!hem){var u=st3.fountain.userData;
+  if(u.jet)u.jet.scale.set(1+Math.sin(t*6)*0.12,1+Math.sin(t*7.3)*0.15,1+Math.cos(t*6)*0.12);
+  if(u.water)u.water.rotation.y=t*0.4}
+ if(st3.bunting&&!hem)st3.bunting.rotation.z=Math.sin(t*1.4)*0.012;
+ st3.merchants.forEach(function(n,i){
+  var u=n.g.userData,near=heroDistTo(n.def.x,n.def.z)<3.2;
+  if(u.bang)u.bang.visible=near&&!panelOpen();
+  var moving=false;
+  if(near){n.g.rotation.y=Math.atan2(hp.x-n.g.position.x,hp.z-n.g.position.z)}
+  else if(!hem||i%2===0){
+   n.wait-=dt;
+   if(n.wait<=0){var target=n.wp[n.wi];
+    var dx=target.x-n.g.position.x,dz=target.z-n.g.position.z,d=Math.hypot(dx,dz);
+    if(d<0.12){n.wi=(n.wi+1)%n.wp.length;n.wait=2.5+((i*37)%3)}
+    else{var sp=0.55;n.g.position.x+=dx/d*sp*dt;n.g.position.z+=dz/d*sp*dt;
+     n.g.rotation.y=Math.atan2(dx,dz);moving=true}}}
+  var ph=t*(moving?7:2)+n.phase;
+  u.hips.position.y=0.78+(moving?Math.abs(Math.sin(ph))*0.05:Math.sin(ph)*0.015);
+  u.legs[0].rotation.x=moving?Math.sin(ph)*0.55:0;
+  u.legs[1].rotation.x=moving?-Math.sin(ph)*0.55:0;
+  if(near){u.arms[0].rotation.x=-0.5+Math.sin(t*3+n.phase)*0.18;
+   u.arms[1].rotation.x=-0.5+Math.cos(t*3+n.phase)*0.18}
+  else if(moving){u.arms[0].rotation.x=-Math.sin(ph)*0.5;u.arms[1].rotation.x=Math.sin(ph)*0.5}
+  else{u.arms[0].rotation.x=-0.85+Math.sin(t*2.2+n.phase)*0.28; /* bekerja di lapak */
+   u.arms[1].rotation.x=-0.85+Math.cos(t*2.2+n.phase)*0.28}
+  u.head.rotation.y=Math.sin(t*0.8+n.phase)*0.16});
+ syncOutfit3D(false);
+ st3.raf=requestAnimationFrame(tick);
+}
+function ensureLoop(){if(!st3.raf&&jelajahOpen()&&!document.hidden)
+ st3.raf=requestAnimationFrame(tick)}
+/* ===== simpan: akun lokal + cloud + Save Code (pola modul jelajah) ===== */
+function installHooks(){
+ if(typeof window.authSerialize==="function"&&!window.authSerialize.__dkKota){
+  var _ser=window.authSerialize;
+  var ser=function(){var d=_ser.apply(this,arguments);
+   try{d.kota=JSON.parse(JSON.stringify(ensure()))}catch(e){}return d};
+  ser.__dkKota=true;window.authSerialize=ser}
+ if(typeof window.authApply==="function"&&!window.authApply.__dkKota){
+  var _apply=window.authApply;
+  var app=function(data){var r=_apply.apply(this,arguments);
+   try{if(typeof S!=="undefined")S.kota=sanitize(data&&data.kota);
+    questToasted={};syncOutfit3D(true);if(panelOpen())renderPanel()}catch(e){}return r};
+  app.__dkKota=true;window.authApply=app}
+ if(typeof window.exportSave==="function"&&!window.exportSave.__dkKota){
+  var _exp=window.exportSave;
+  var exp=function(){var r=_exp.apply(this,arguments);
+   try{var ta=el("saveCode");
+    var data=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));
+    data.kota=ensure();
+    ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(data))))}catch(e){}
+   return r};
+  exp.__dkKota=true;window.exportSave=exp}
+ if(typeof window.importSave==="function"&&!window.importSave.__dkKota){
+  var _imp=window.importSave;
+  var imp=function(){var incoming=null,before=null;
+   try{before=S.buildings;
+    var data=JSON.parse(decodeURIComponent(escape(atob(el("saveCode").value.trim()))));
+    if(data&&data.kota)incoming=sanitize(data.kota)}catch(e){}
+   var r=_imp.apply(this,arguments);
+   try{if(incoming&&S.buildings!==before){S.kota=incoming;questToasted={};syncOutfit3D(true)}}catch(e){}
+   return r};
+  imp.__dkKota=true;window.importSave=imp}
+ /* ramuan cepat: kalikan speedMul pemandian (0 saat berendam tetap 0) */
+ try{if(window.DKPemandian&&DKPemandian.speedMul&&!DKPemandian.speedMul.__dkKota){
+  var _sm=DKPemandian.speedMul;
+  var sm=function(){var base=_sm.apply(this,arguments);
+   return base*(ensure().buffs.cepat>Date.now()?1.2:1)};
+  sm.__dkKota=true;DKPemandian.speedMul=sm}}catch(e){}
+}
+function injectMenuEntry(){
+ var grid=document.querySelector("#dkGroupDesa .dk-grid");
+ if(grid&&!grid.querySelector("[data-dk-kota]")){
+  var b=document.createElement("button");b.className="dk-feature";
+  b.setAttribute("data-dk-kota","1");
+  b.innerHTML="<span>🏪</span>Kota Kecil<small>Toko & jual hasil</small>";
+  b.onclick=function(){var m=el("dkMenuSheet");if(m)m.classList.remove("open");openPanel()};
+  grid.appendChild(b)}
+}
+function registerZone(){
+ try{if(window.Jelajah&&Array.isArray(Jelajah.zones)&&
+  !Jelajah.zones.some(function(z){return z.id==="kota"}))Jelajah.zones.push(ZONE)}catch(e){}
+}
+function poll(){
+ registerZone();installHooks();injectMenuEntry();
+ if(jelajahOpen()&&!authOpen()){
+  ensureLoop();
+  var inside=inKota();
+  if(inside&&!st3.wasInKota){var st=ensure();
+   if(!st.visited){st.visited=1;say("🏪 Selamat datang di Kota Kecil! Ketuk tombol toko untuk belanja atau jual hasil.");
+    checkQuestToast();refresh()}
+   else st.visited=Math.min(1000000,st.visited+1)}
+  st3.wasInKota=inside;
+  merchantChatTick(Date.now());
+ }else st3.wasInKota=false;
+ syncBtn();syncChrome();
+ if(panelOpen()&&poll._sec!==Math.floor(Date.now()/1000)){poll._sec=Math.floor(Date.now()/1000);
+  var _st=ensure(),_now=Date.now();
+  if(Object.keys(POTIONS).some(function(k){return _st.buffs[k]>_now||_st.cool[k]>_now})||
+   pendingConfirm.until>_now)renderPanel()}
+}
+function init(){
+ ensure();registerZone();installHooks();injectMenuEntry();renderPanel();syncChrome();
+ el("dkKotaBtn").addEventListener("click",function(){
+  var id=el("dkKotaBtn").dataset.dkMerchant;
+  openPanel(id?merchantById(id).tab:undefined,id||undefined)});
+ el("dkKotaClose").addEventListener("click",closePanel);
+ el("dkKotaMin").addEventListener("click",minimizePanel);
+ el("dkKotaPillMain").addEventListener("click",function(){openPanel()});
+ el("dkKotaPillClose").addEventListener("click",closePanel);
+ el("dkKotaBackdrop").addEventListener("pointerdown",function(ev){ev.preventDefault();minimizePanel()});
+ el("dkKotaExplainBtn").addEventListener("click",function(){
+  var sub=el("dkKotaSub"),hidden=sub.classList.toggle("dk-explain-hidden");
+  this.textContent=hidden?"ℹ️ Penjelasan ▸":"ℹ️ Penjelasan ▾";
+  this.setAttribute("aria-expanded",hidden?"false":"true")});
+ document.querySelectorAll("[data-dkkota-tab]").forEach(function(b){
+  b.addEventListener("click",function(){ui.tab=b.getAttribute("data-dkkota-tab");
+   var m=MERCHANTS.filter(function(x){return x.tab===ui.tab})[0];
+   if(m)ui.merchant=m.id;renderPanel()})});
+ /* drag header ke bawah untuk minimize (pola panel-minimize) */
+ var tools=el("dkKotaTools"),panel=el("dkKotaPanel"),drag=null;
+ tools.addEventListener("pointerdown",function(ev){
+  if(ev.target.closest(".dk-panel-minbtn,.dk-panel-closebtn"))return;
+  drag={y:ev.clientY,dy:0,moved:false,id:ev.pointerId};
+  try{tools.setPointerCapture(ev.pointerId)}catch(e){}});
+ tools.addEventListener("pointermove",function(ev){
+  if(!drag||ev.pointerId!==drag.id)return;
+  drag.dy=Math.max(0,ev.clientY-drag.y);
+  if(drag.dy>6){drag.moved=true;panel.classList.add("dk-dragging");
+   panel.style.setProperty("--dk-drag-y",Math.min(120,drag.dy)+"px");ev.preventDefault()}});
+ function dragEnd(ev){if(!drag||ev.pointerId!==drag.id)return;
+  var dy=drag.dy,moved=drag.moved;drag=null;
+  panel.classList.remove("dk-dragging");panel.style.setProperty("--dk-drag-y","0px");
+  if(dy>=56)minimizePanel();
+  else if(!moved&&ev.type==="pointerup"&&ev.target.closest(".dk-panel-handle"))minimizePanel()}
+ tools.addEventListener("pointerup",dragEnd);
+ tools.addEventListener("pointercancel",dragEnd);
+ el("dkKotaHandle").addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();minimizePanel()}});
+ document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"&&panelOpen()){ev.preventDefault();minimizePanel()}},true);
+ setInterval(function(){if(!document.hidden)poll()},600);
+ poll();
+ window.DKKota={ensure:ensure,sanitize:sanitize,open:openPanel,close:closePanel,
+  minimize:minimizePanel,zone:ZONE,merchants:MERCHANTS,quests:QUESTS,
+  seeds:SEEDS,tools:TOOLS,potions:POTIONS,outfits:OUTFITS,
+  sellCatalog:sellCatalog,sellValue:sellValue,
+  buySeed:buySeed,buyPakan:buyPakan,feedWithPakan:feedWithPakan,buyTool:buyTool,
+  siramSemua:siramSemua,buyPotion:buyPotion,usePotion:usePotion,
+  buyOutfit:buyOutfit,equipOutfit:equipOutfit,doSell:doSell,claimQuest:claimQuest,
+  state:function(){return {inKota:inKota(),panelOpen:panelOpen(),
+   groupVisible:!!(st3.group&&st3.group.visible),
+   merchants:st3.merchants.length,colliders:COLLIDERS.length}}};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+
 </body>
 </html>
