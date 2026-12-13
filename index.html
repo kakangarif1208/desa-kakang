@@ -664,7 +664,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
   </div>
 </div>
 <div id="dkIntro" role="dialog" aria-label="Pembuka Desa Kakang: Rise of the Crystal Portal. Ketuk untuk lewati ke login.">
-  <img class="dk-intro-art" id="dkIntroArt" data-src="og-image.jpg" alt="" aria-hidden="true" fetchpriority="high">
+  <img class="dk-intro-art" id="dkIntroArt" data-src="og-image.jpg" alt="" aria-hidden="true" fetchpriority="low" decoding="async">
   <div class="dk-intro-shade" aria-hidden="true"></div>
   <svg class="dk-intro-portal" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
     <defs>
@@ -732,10 +732,11 @@ if(hemat)root.classList.add("dk-intro-hemat");
 if(saveData){root.classList.add("dk-intro-noart")}
 else if(art){
   art.onerror=function(){root.classList.add("dk-intro-noart")};
-  art.src=art.getAttribute("data-src");
+  var loadArt=function(){if(!done)art.src=art.getAttribute("data-src")};
+  if(window.requestIdleCallback)requestIdleCallback(loadArt,{timeout:600});else setTimeout(loadArt,120);
   if(document.body)document.body.classList.add("dk-art-ok");
 }
-var DUR=hemat?900:2500,CAP=6000,start=Date.now(),done=false,skipped=false,timer=null;
+var DUR=hemat?800:2000,CAP=6000,start=Date.now(),done=false,skipped=false,timer=null;
 var STATUSES=[[0,"Menyiapkan desa…"],[35,"Membuka portal kristal…"],
               [65,"Memanggil naga penjaga…"],[92,"Hampir siap, Ketua…"],[100,"Selamat datang di Desa Kakang!"]];
 function statusFor(p){var s=STATUSES[0][1];for(var i=0;i<STATUSES.length;i++)if(p>=STATUSES[i][0])s=STATUSES[i][1];return s}
@@ -765,7 +766,7 @@ function tick(){
   render(p);
   if((booted&&el>=DUR)||el>=CAP)dismiss(false);
 }
-timer=setInterval(tick,50);tick();
+timer=setInterval(tick,100);tick();
 root.addEventListener("click",function(){dismiss(true)});
 if(skipBtn)skipBtn.addEventListener("click",function(e){if(e&&e.stopPropagation)e.stopPropagation();dismiss(true)});
 document.addEventListener("keydown",function(e){
@@ -5537,7 +5538,7 @@ var VFX = (function(){
       if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
     }
     resize();
-    function add(p){ if(parts.length>520) parts.splice(0, parts.length-520); parts.push(p); }
+    function add(p){ var cap=quality==='hemat'?160:quality==='normal'?300:520; if(parts.length>cap) parts.splice(0, parts.length-cap); parts.push(p); }
     function burst(x,y,opt){
       if(!settings.particles) return;
       opt = opt||{};
@@ -5605,7 +5606,7 @@ var VFX = (function(){
     }
     function ambientTick(){
       if(!settings.ambient || !settings.particles) return;
-      if(parts.length>(quality==='ultra'?240:quality==='normal'?90:0)) return;
+      if(parts.length>(quality==='ultra'?140:quality==='normal'?40:0)) return;
       resize();
       // debu / serbuk sari melayang siang hari
       add({x:Math.random()*cv.width,y:cv.height+6,vx:(Math.random()-0.5)*0.35,vy:-(0.22+Math.random()*0.4),life:0,max:5.5,size:1.4+Math.random()*1.8,color:'rgba(255,255,210,0.85)',grav:0,drag:1,shape:'circle',rot:0,vr:0,glow:false,fadePow:0.4});
@@ -5626,7 +5627,7 @@ var VFX = (function(){
       requestAnimationFrame(draw);
       frameN++;
       if(frameN%45===1) resize();
-      if(now-lastAmbient>260){ lastAmbient=now; ambientTick(); }
+      if(now-lastAmbient>520){ lastAmbient=now; ambientTick(); }
       ctx.clearRect(0,0,cv.width,cv.height);
       // rings (shockwave ala Godot)
       for(var ri=rings.length-1;ri>=0;ri--){ var rg=rings[ri]; rg.life+=1/60; var rp=rg.life/rg.max; if(rp>=1){rings.splice(ri,1);continue;} rg.r=6+(rg.maxR-6)* (1-Math.pow(1-rp,3)); ctx.beginPath(); ctx.arc(rg.x,rg.y,rg.r,0,6.283); ctx.strokeStyle=rg.color; ctx.globalAlpha=0.9*(1-rp); ctx.lineWidth=rg.width*(1-rp)+1; ctx.stroke(); ctx.globalAlpha=1; }
@@ -5715,8 +5716,8 @@ var VFX = (function(){
       document.body.classList.toggle('vfx-normal', q==='normal');
       ['hemat','normal','ultra'].forEach(function(k){ var b=$('q'+k.charAt(0).toUpperCase()+k.slice(1)); if(b) b.classList.toggle('active', k===q); });
       // kualitas sekarang juga mengatur berat render 3D: resolusi layar & ukuran peta bayangan
-      var pr = q==='ultra'?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.25:1.5) : q==='normal'?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.0:1.2) : 0.85;
-      var sh = q==='ultra'?1024 : q==='normal'?768 : 512;
+      var pr = q==='ultra'?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?1.25:1.5) : q==='normal'?(((window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760)?0.9:1.1) : 0.75;
+      var sh = q==='ultra'?1024 : q==='normal'?512 : 384;
       window.__perfPR=pr; window.__perfShadow=sh; // dipakai scene yang baru dibuat belakangan (arena)
       if(window.__villagePerfApply) window.__villagePerfApply(pr,sh);
       if(window.__battlePerfApply) window.__battlePerfApply(pr,sh);
@@ -5819,9 +5820,9 @@ var VFX = (function(){
         var d=now-ftLast; ftLast=now;
         if(document.hidden||d<=0||d>250) return;
         ftN++; ftSum+=d;
-        if(ftN>=45){
+        if(ftN>=30){
           var avg=ftSum/ftN; ftN=0; ftSum=0;
-          if(avg>22 && !userPicked && quality!=='hemat'){
+          if(avg>19.5 && !userPicked && quality!=='hemat'){
             api.setQuality(quality==='ultra'?'normal':'hemat', true);
             if(typeof toast==='function') toast('⚡ Game terasa berat di HP ini — kualitas diturunkan otomatis biar lancar. Bisa diganti lagi di panel EFEK VISUAL.');
           }
@@ -5831,7 +5832,7 @@ var VFX = (function(){
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', hook); else hook();
   // ledakan pembuka biar user langsung lihat efeknya
-  setTimeout(function(){ try{ ensure(); if(villageSys) villageSys.fireworks(); }catch(e){} }, 900);
+  setTimeout(function(){ try{ if(quality!=='ultra')return; ensure(); if(villageSys) villageSys.fireworks(); }catch(e){} }, 900);
   return api;
 })();
 </script>
@@ -11307,13 +11308,13 @@ function animate(now){
      1,2 dtk -> PR 1.1/0.95/0.85 + shadow 512; masih berat -> HEMAT. */
   if(rawMs>0&&rawMs<250)frameMsEMA=frameMsEMA*0.88+rawMs*0.12;
   fpsEMA=1000/Math.max(frameMsEMA,1);
-  if(quality>0&&frameMsEMA>24){
+  if(quality>0&&frameMsEMA>20){
     if(!perfSlowSince)perfSlowSince=now;
-    else if(now-perfSlowSince>(frameMsEMA>36?650:1200)){
+    else if(now-perfSlowSince>(frameMsEMA>32?450:800)){
       perfSlowSince=0;frameMsEMA=20;
       if(quality===1&&perfStep<2){
         perfStep++;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfStep===1?0.95:0.85));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfStep===1?0.85:0.75));
         if(perfStep===2&&sunLight&&sunLight.shadow.mapSize.x>512){
           sunLight.shadow.mapSize.set(512,512);
           if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
@@ -11499,7 +11500,7 @@ function animate(now){
     }
     n.parts.group.position.set(n.pos.x,0,n.pos.z);
     n.parts.group.rotation.y=n.angle;
-    if(ambientRun)animateCharacter(n.parts,t,sp,0,"",Math.max(dt,adt));
+    if(ambientRun&&Math.hypot(n.pos.x-heroPos.x,n.pos.z-heroPos.z)<28)animateCharacter(n.parts,t,sp,0,"",Math.max(dt,adt)); /* NPC jauh: pose dilewati */
   });
 
   /* lingkungan hidup */
@@ -11657,7 +11658,7 @@ function animate(now){
       ((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
     if(wantHero!==heroBuiltFor)buildHero();
   }
-  if(hudTimer>(quality===0?0.75:quality===1?0.5:0.34)){
+  if(hudTimer>(quality===0?1.0:quality===1?0.65:0.34)){
     hudTimer=0;updateHUD();drawMinimap();updateZoneChip();
     nearTarget=nearestTarget();
     var jb=$("jelJumpBtn"),sb=$("jelSpinBtn"),db=$("jelDashBtn");
@@ -23910,7 +23911,7 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
   var w=rm.x2-rm.x1,d=rm.z2-rm.z1,cx=(rm.x1+rm.x2)/2,cz=(rm.z1+rm.z2)/2;
   box(arena,w+1.2,0.14,d+1.2,floorMats[i],cx,0.02,cz);
   /* garis ubin hemat: normal tiap 4, HEMAT tiap 8 */
-  var step=hem?8:4,gx,gz;
+  var step=hem?10:6,gx,gz;
   for(gx=rm.x1+step;gx<rm.x2;gx+=step)box(arena,0.09,0.16,d,M(0x5b5178),gx,0.04,cz);
   for(gz=rm.z1+step;gz<rm.z2;gz+=step)box(arena,w,0.16,0.09,M(0x5b5178),cx,0.04,gz);
   var ring=mesh(arena,new THREE.RingGeometry(i===2?3.4:2.5,i===2?3.8:2.85,36),
@@ -23952,7 +23953,7 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
   /* kristal + obor dinding; HEMAT separuh, tanpa light baru */
   var decorX=[rm.x1+1.2,rm.x2-1.2];
   decorX.forEach(function(dx,j){[rm.z1+2.2,cz,rm.z2-2.2].forEach(function(dz,k){
-   if(hem&&(j+k)%2)return;
+   if(hem?(j+k)%3!==0:k===1)return; /* performa: dekor dungeon dikurangi */
    cone(arena,0.34,1.7,crystalMat,dx,0.85,dz,7);
    cyl(arena,0.06,0.08,1.25,M(0x6b4423),dx+(dx<0?0.75:-0.75),0.62,dz+1.1,7);
    var fl=cone(arena,0.19,0.52,mat(0xf59e0b,{emissive:0xb45309}),
@@ -23967,11 +23968,11 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
   wallRun(0.6,8.6,cor.x1-0.3,cz,1.5);wallRun(0.6,8.6,cor.x2+0.3,cz,1.5);
   [-3.4,3.4].forEach(function(dx){cyl(arena,0.3,0.4,3.1,stoneDark,dx,1.55,cz,9);
    cone(arena,0.36,0.95,crystalMat,dx,3.55,cz,7)});
-  if(!hem)[cor.z1+1.6,cor.z2-1.6].forEach(function(dz){
+  if(false)[cor.z1+1.6,cor.z2-1.6].forEach /* performa: kristal koridor mati */(function(dz){
    cone(arena,0.28,1.35,crystalMat,-3.5,0.67,dz,7);
    cone(arena,0.28,1.35,crystalMat,3.5,0.67,dz,7)});
   var door=new THREE.Group();door.position.set(0,0,cor.z2-0.4);arena.add(door);
-  for(var bx2=-2.75;bx2<=2.76;bx2+=0.55)
+  for(var bx2=-2.75;bx2<=2.76;bx2+=0.79)
    cyl(door,0.07,0.07,2.9,M(0x9a8fb0),bx2,1.45,0,6);
   box(door,6.2,0.32,0.18,trim,0,2.95,0);
   box(door,6.2,0.22,0.16,M(0x78716c),0,0.35,0);
@@ -24000,6 +24001,7 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
  sph(chest,0.21,mat(0xfde68a,{emissive:0xb45309}),0,1.12,0);
  var cl=textSprite("🎁 Peti Harta",2.1);cl.position.y=1.85;chest.add(cl);
  chest.visible=!!run.chestReady;st3.chest=chest;
+ arena.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false}}); /* performa: dungeon tanpa shadow pass */
  /* ---- rumah hero: eksterior desa + interior ---- */
  var house=new THREE.Group();house.position.set(HOUSE_OUT.x,0,HOUSE_OUT.z);g.add(house);st3.houseGroup=house;
  box(house,4.4,2.7,3.6,M(0xfde8d7),0,1.35,0);
@@ -24195,7 +24197,7 @@ function syncWeather3D(){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined"
  if(st3.weatherPts){disposeGroup(st3.weatherPts);st3.weatherPts=null}
  st3.weatherKind=kind;
  if(kind==="cerah"||kind==="berawan"||hem&&kind==="angin")return;
- var n=hem?90:320,pos=new Float32Array(n*3);
+ var n=hem?45:150,pos=new Float32Array(n*3);
  for(var i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*26;
   pos[i*3+1]=Math.random()*9;pos[i*3+2]=(Math.random()-0.5)*26}
  var geo=new THREE.BufferGeometry();
@@ -24293,6 +24295,7 @@ function contextClick(){if(contextAction==="loot")claimLoot();
 /* ================= tick bersama ================= */
 function tick(ts){st3.raf=0;
  if(document.hidden||!jelajahOpen()||authOpen())return;
+ if(hemat()&&!run.active&&(st3._skip=(st3._skip||0)+1)%2){st3.raf=requestAnimationFrame(tick);return} /* HEMAT: update dunia 30fps */
  var c=ensureScene();if(!c)return;
  var dt=Math.min(0.05,st3.last?(ts-st3.last)/1000:0.016);st3.last=ts;
  var t=ts/1000,p=c.heroPos;
@@ -25360,5 +25363,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else init();
 })();
 </script>
-<script id="dkDungeonPintuScript">window.__dkBuild="dungeon-pintu-20261213";var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","dungeon-pintu-20261213");</script></body>
+<script id="dkDungeonPintuScript">window.__dkBuild="performa-ringan-20261213";var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","performa-ringan-20261213");</script></body>
 </html>
