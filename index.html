@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="kamera-minimize-20261213">
+<meta name="dk-build" content="dunia-hidup-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -20702,10 +20702,22 @@ var ZONES={
   bass:[0,-2,3,5],pad:[[0,3,7,12],[-2,2,5,10],[3,7,10,15],[5,8,12,17]]},
  kota:{label:"🏪 Kota Kecil",base:293.66,tempo:128,wave:"triangle",amb:"wind",ambGain:0.014,
   mel:[12,16,19,24,19,21,19,16,17,19,21,24,21,19,16,14,12,16,19,24,26,24,21,19,17,16,14,12,14,16,0,0],
-  bass:[0,7,5,7],pad:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[5,9,12,17]]}
+  bass:[0,7,5,7],pad:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[5,9,12,17]]},
+ dungeon:{label:"⚔️ Dungeon Kristal",base:146.83,tempo:104,wave:"sawtooth",amb:"shimmer",ambGain:0.016,
+  mel:[12,0,15,0,14,0,12,0,10,0,12,0,15,14,12,0,12,0,15,0,18,0,15,14,12,0,10,9,10,0,0,0],
+  bass:[0,0,-2,3],pad:[[0,3,7,12],[0,3,7,12],[-2,2,5,10],[3,6,10,15]]},
+ boss:{label:"👹 Raja Goblin Kristal",base:130.81,tempo:132,wave:"sawtooth",amb:"shimmer",ambGain:0.02,
+  mel:[12,12,0,15,12,0,18,15,14,14,0,12,10,0,12,0,12,12,0,15,19,18,15,14,12,10,9,10,12,0,12,0],
+  bass:[0,0,6,5],pad:[[0,3,6,12],[0,3,6,12],[6,9,12,18],[5,8,11,17]]},
+ rumah:{label:"🏠 Rumah Hero",base:261.63,tempo:84,wave:"sine",amb:"wind",ambGain:0.01,
+  mel:[12,0,16,0,19,0,16,0,14,0,12,0,9,0,12,0,12,0,16,0,21,0,19,16,14,0,12,0,0,0,0,0],
+  bass:[0,5,-3,7],pad:[[0,4,7,12],[5,9,12,17],[-3,0,4,9],[7,11,14,19]]},
+ festival:{label:"🎪 Festival Panen Emas",base:329.63,tempo:140,wave:"triangle",amb:"wind",ambGain:0.016,
+  mel:[12,16,19,24,21,19,16,19,12,16,19,24,26,24,21,19,17,19,21,24,21,19,16,14,12,14,16,19,16,0,12,0],
+  bass:[0,7,5,7],pad:[[0,4,7,12],[7,11,14,19],[5,9,12,17],[7,11,14,19]]}
 };
 var ZONE_MAP={desa:"desa",gerbang:"desa",luar:"desa",bunga:"farm",danau:"danau",
- hutan:"hutan",portalroad:"portal",pemandian:"pemandian",kota:"kota"};
+ hutan:"hutan",portalroad:"portal",pemandian:"pemandian",kota:"kota",dungeon:"dungeon",rumah:"rumah"};
 /* ===== profil suara NPC (pitch dasar Hz) ===== */
 var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05,p:1.15,rt:0.98},
  "Pak Tani":{f:235,w:"square",r:0.9,p:0.65,rt:0.9},
@@ -20715,7 +20727,8 @@ var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05,p:1.15,rt:0.98},
  "Bu Laras":{f:475,w:"triangle",r:0.95,p:1,rt:0.94},
  "Ketua":{f:300,w:"triangle",r:1,p:0.8,rt:1},
  "Bu Rani":{f:540,w:"triangle",r:1.02,p:1.08,rt:0.99},"Pak Bimo":{f:265,w:"square",r:0.94,p:0.72,rt:0.93},
- "Mbak Lila":{f:700,w:"triangle",r:1.12,p:1.28,rt:1.06},"Pak Darto":{f:295,w:"square",r:0.97,p:0.78,rt:0.95}};
+ "Mbak Lila":{f:700,w:"triangle",r:1.12,p:1.28,rt:1.06},"Pak Darto":{f:295,w:"square",r:0.97,p:0.78,rt:0.95},
+ "Raja Goblin Kristal":{f:150,w:"sawtooth",r:0.82,p:0.42,rt:0.86}};
 function voiceProfile(name){
  if(VOICES[name])return VOICES[name];
  var h=0,s=String(name||"Warga");for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%997;
@@ -20793,6 +20806,8 @@ function scheduleStep(step,t){
  if(!hem&&m&&idx%8===4)note(freq(z.base,m-12),t,0.4,"sine",0.02);
  if(z.birds&&!hem&&idx===6&&Math.random()<0.55)birdChirp(t+0.1);
  if(st.zone==="portal"&&!hem&&idx%16===8)note(freq(z.base,31),t,1.8,"sine",0.018);
+ if((st.zone==="dungeon"||st.zone==="boss")&&idx%4===0)note(freq(z.base,-24),t,0.22,"square",st.zone==="boss"?0.09:0.06);
+ if(st.zone==="festival"&&idx%8===4)note(freq(z.base,24),t,0.3,"triangle",0.045);
 }
 function scheduler(){
  if(!st.ctx||!st.started||document.hidden)return;
@@ -21106,6 +21121,9 @@ function setVoiceMode(mode,announce){
 /* ===== zona & ducking (poll ringan) ===== */
 function currentZoneKey(){
  try{
+  if(window.__dkZoneOverride&&ZONES[window.__dkZoneOverride])return window.__dkZoneOverride;
+  if(window.DKDuniaHidup&&DKDuniaHidup.dunia&&DKDuniaHidup.dunia.isFestival&&
+   DKDuniaHidup.dunia.isFestival())return "festival";
   var root=el("jelajahRoot");
   if(root&&root.classList.contains("open")&&window.Jelajah&&Jelajah.zoneAt){
    var z=Jelajah.zoneAt();return ZONE_MAP[z&&z.id]||"desa";
@@ -22228,6 +22246,1905 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
+})();
+</script>
+<!-- Dunia Hidup original Desa Kakang: Dungeon/Boss + Quest Cerita Berantai
+     + Masak/Crafting + Siang-Malam/Cuaca/Festival/NPC Tidur + Mount/Pet
+     + Rumah Hero. Aditif: S.dungeon/S.cerita/S.dapur/S.dunia/S.mountPet/
+     S.rumah, tanpa aset/renderer/light/URL baru. -->
+<style id="dkDuniaHidupStyle">
+.dk-dh-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 292px);z-index:47;display:none;min-height:48px;max-width:min(88vw,350px);border-radius:99px;border:2px solid #ffb800;background:linear-gradient(160deg,#7c2d12,#4c1d95);color:#fff;font:950 13px "Nunito",system-ui,sans-serif;padding:9px 16px;box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-dh-btn.show{display:block}
+.dk-dh-caption{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 348px);z-index:48;display:none;max-width:min(88vw,360px);background:rgba(36,16,71,.95);border:2px solid rgba(255,184,0,.85);color:#fff;border-radius:16px;padding:9px 13px;font:800 12.5px/1.45 "Nunito",system-ui,sans-serif;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.45);pointer-events:none}
+.dk-dh-caption.show{display:block}.dk-dh-caption b{color:#fde68a}
+#dkDHBackdrop{position:fixed;inset:0;z-index:14;display:none;background:rgba(8,3,24,.18);touch-action:none}
+#dkDHBackdrop.show{display:block}
+.dk-dh-panel{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 58px);z-index:95;width:min(560px,calc(100dvw - 16px));max-height:min(54dvh,560px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(165deg,#3b1d5e,#170b33);color:#fff;border:2px solid rgba(255,184,0,.9);border-radius:20px;padding:14px;box-shadow:0 18px 44px rgba(0,0,0,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s;font-family:"Nunito",system-ui,sans-serif;box-sizing:border-box}
+.dk-dh-panel.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%) translateY(var(--dk-drag-y,0px))}
+.dk-dh-panel.dk-dh-minimized{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-50%) translateY(28px)}
+.dk-dh-panel.dk-dragging{transition:none}
+.dk-dh-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 56px);z-index:97;display:none;grid-template-columns:minmax(0,1fr) 44px;width:min(250px,calc(100dvw - 24px));min-height:46px;border:2px solid #ffb800;border-radius:999px;background:linear-gradient(160deg,rgba(124,45,18,.97),rgba(59,29,94,.97));box-shadow:0 10px 24px rgba(0,0,0,.45);overflow:hidden}
+.dk-dh-pill.show{display:grid}
+.dk-dh-pill-main{min-height:44px;border:0;background:transparent;color:#fff;font:950 12.5px "Nunito",system-ui,sans-serif;cursor:pointer;padding:6px 4px 6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.dk-dh-pill-close{width:44px;min-height:44px;border:0;border-left:1.5px solid rgba(255,184,0,.55);background:rgba(190,18,60,.45);color:#fff;font:950 16px "Nunito",system-ui,sans-serif;cursor:pointer}
+.dk-dh-head{display:flex;align-items:center;gap:10px}.dk-dh-head h3{margin:0;font-size:18px;font-weight:950}
+.dk-dh-head .gold{margin-left:auto;background:rgba(255,184,0,.16);border:1.5px solid rgba(255,184,0,.7);border-radius:999px;padding:6px 11px;font-weight:950;font-size:13px;color:#fde68a;white-space:nowrap}
+.dk-dh-explain{margin:8px 0 4px;font-size:12.5px;line-height:1.55;color:#e9d5ff;font-weight:700}
+.dk-dh-explain.dk-explain-hidden{display:none}
+.dk-dh-sec{margin:14px 0 8px;font-size:14px;font-weight:950;color:#fde68a}
+.dk-dh-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:14px;padding:9px 11px;margin-bottom:7px}
+.dk-dh-row b{font-size:13px;display:block}.dk-dh-row small{color:#e9d5ff;font-weight:700;font-size:11px;line-height:1.45;display:block}
+.dk-dh-act{min-height:44px;min-width:64px;border-radius:12px;border:0;background:linear-gradient(160deg,#f59e0b,#b45309);color:#fff;font:950 12.5px "Nunito",system-ui,sans-serif;cursor:pointer;padding:6px 10px}
+.dk-dh-act.alt{background:linear-gradient(160deg,#7c3aed,#4c1d95)}
+.dk-dh-act:disabled{opacity:.45;cursor:default}
+.dk-dh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dk-dh-card{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:4px}
+.dk-dh-card .ico{font-size:26px;line-height:1}.dk-dh-card b{font-size:13px}
+.dk-dh-card small{color:#e9d5ff;font-weight:700;line-height:1.4;font-size:11px;flex:1}
+.dk-dh-card.active{border-color:#ffb800;background:rgba(255,184,0,.16)}
+.dk-dh-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin:10px 0}
+.dk-dh-tab{min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font:950 11.5px "Nunito",system-ui,sans-serif;cursor:pointer;padding:4px 2px}
+.dk-dh-tab.active{border-color:#ffb800;background:linear-gradient(160deg,#b45309,#92400e)}
+.dk-dh-empty{color:#e9d5ff;font-weight:750;font-size:12.5px;line-height:1.55;background:rgba(255,255,255,.06);border-radius:14px;padding:11px}
+.dk-dh-input{width:100%;min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.6);background:rgba(255,255,255,.1);color:#fff;font:900 14px "Nunito",system-ui,sans-serif;padding:8px 11px;box-sizing:border-box}
+#dkDHBoss{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--dk-edge-t,calc(6px + env(safe-area-inset-top,0px))) + 184px);z-index:46;display:none;width:min(72vw,320px);background:rgba(36,8,24,.92);border:2px solid #ef4444;border-radius:16px;padding:7px 12px 9px;color:#fff;font-family:"Nunito",system-ui,sans-serif;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.5);pointer-events:none;box-sizing:border-box}
+#dkDHBoss.show{display:block}
+#dkDHBossName{font:950 13px "Nunito",system-ui,sans-serif;color:#fecaca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-dh-bossbar{height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
+#dkDHBossFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f59e0b);transform-origin:left center}
+#dkDHRoom{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--dk-edge-t,calc(6px + env(safe-area-inset-top,0px))) + 184px);z-index:45;display:none;background:rgba(36,16,71,.92);border:2px solid rgba(255,184,0,.85);color:#fff;border-radius:999px;padding:6px 14px;font:950 12.5px "Nunito",system-ui,sans-serif;pointer-events:none;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
+#dkDHRoom.show{display:block}
+#dkDHClock{position:fixed;left:var(--dk-edge-l,8px);top:calc(var(--dk-edge-t,6px) + 240px);z-index:44;display:none;background:rgba(36,16,71,.88);border:1.5px solid rgba(255,184,0,.65);color:#fff;border-radius:999px;padding:5px 10px;font:950 11.5px "Nunito",system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+#dkDHClock.show{display:block}
+#dkDHStory{position:fixed;left:var(--dk-edge-l,8px);top:calc(var(--dk-edge-t,6px) + 272px);z-index:44;display:none;max-width:min(62vw,250px);background:rgba(36,16,71,.88);border:1.5px solid rgba(192,132,252,.8);color:#fff;border-radius:14px;padding:6px 10px;font:900 11px/1.35 "Nunito",system-ui,sans-serif;pointer-events:none}
+#dkDHStory.show{display:block}
+#dkDHTint{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;transition:background 1.2s}
+#dkDHCine{position:fixed;inset:0;z-index:96;display:none;pointer-events:none;font-family:"Nunito",system-ui,sans-serif}
+#dkDHCine.show{display:block}
+.dk-dh-letter{position:absolute;left:0;right:0;height:7dvh;background:rgba(5,2,16,.92)}
+.dk-dh-letter.top{top:0}.dk-dh-letter.bot{bottom:0}
+#dkDHCineBox{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(7dvh + 12px);width:min(520px,calc(100dvw - 20px));background:rgba(36,16,71,.96);border:2px solid rgba(255,184,0,.9);border-radius:18px;color:#fff;padding:13px 15px;pointer-events:auto;box-sizing:border-box;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+#dkDHCineName{font-weight:950;color:#fde68a;font-size:14px}
+#dkDHCineText{font-weight:750;font-size:14px;line-height:1.55;margin:5px 0 10px}
+.dk-dh-cine-btns{display:flex;gap:8px;justify-content:flex-end}
+#dkDHSleep{position:fixed;inset:0;z-index:98;display:none;background:#0b0620;color:#fff;place-items:center;text-align:center;font:950 20px/1.6 "Nunito",system-ui,sans-serif;padding:24px;box-sizing:border-box}
+#dkDHSleep.show{display:grid}
+#dkDHCookFx{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dk-edge-b,6px) + 240px);z-index:48;display:none;font-size:54px;pointer-events:none;animation:dkDhCook 1.6s ease-in-out}
+#dkDHCookFx.show{display:block}
+@keyframes dkDhCook{0%{transform:translateX(-50%) translateY(14px) scale(.8);opacity:0}25%{opacity:1}55%{transform:translateX(-50%) translateY(-8px) scale(1.08) rotate(-4deg)}100%{transform:translateX(-50%) translateY(-20px) scale(1);opacity:0}}
+body.dk-dh-expanded .dk-dh-btn,body.dk-dh-expanded .dk-dh-caption{display:none!important}
+body.dk-boss-active #jelQuest,body.dk-boss-active #dkDHClock,body.dk-boss-active #dkDHStory,body.dk-boss-active .tutorial-coach{display:none!important}
+@media(max-width:430px){.dk-dh-grid{grid-template-columns:1fr 1fr}#dkDHClock{top:calc(var(--dk-edge-t,6px) + 232px)}#dkDHStory{top:calc(var(--dk-edge-t,6px) + 262px)}}
+@media(max-width:340px){.dk-dh-grid{grid-template-columns:1fr}}
+@media(max-height:680px){.dk-dh-panel{max-height:48dvh}}
+body.vfx-hemat .dk-dh-panel,body.vfx-hemat .dk-dh-pill,body.vfx-hemat #dkDHBoss{box-shadow:none}
+body.vfx-hemat #dkDHTint{transition:none}
+@media(prefers-reduced-motion:reduce){.dk-dh-panel{transition:none}#dkDHCookFx{animation:none}}
+</style>
+<div id="dkDHBackdrop" aria-hidden="true"></div>
+<button id="dkDHBtn" class="dk-dh-btn" type="button"></button>
+<div id="dkDHCaption" class="dk-dh-caption" role="status" aria-live="polite"></div>
+<div id="dkDHBoss" role="status" aria-label="HP Boss"><div id="dkDHBossName">👹 Raja Goblin Kristal</div><div class="dk-dh-bossbar"><i id="dkDHBossFill"></i></div></div>
+<div id="dkDHRoom" role="status"></div>
+<div id="dkDHClock" role="status"></div>
+<div id="dkDHStory" role="status"></div>
+<div id="dkDHTint" aria-hidden="true"></div>
+<div id="dkDHCookFx" aria-hidden="true">🍲✨</div>
+<div id="dkDHCine" aria-label="Dialog cerita"><div class="dk-dh-letter top"></div><div class="dk-dh-letter bot"></div>
+ <div id="dkDHCineBox"><div id="dkDHCineName"></div><div id="dkDHCineText"></div>
+ <div class="dk-dh-cine-btns"><button type="button" class="dk-dh-act alt" id="dkDHCineSkip">Lewati ⏭️</button>
+ <button type="button" class="dk-dh-act" id="dkDHCineNext">Lanjut ▸</button></div></div></div>
+<div id="dkDHSleep" role="status"><div>🌙 Selamat malam…<br><small style="font-size:14px;color:#e9d5ff">Hero beristirahat. Sampai jumpa pagi!</small></div></div>
+<div id="dkDHRoot"></div>
+<script id="dkDuniaHidupScript">
+(function(){
+"use strict";
+if(window.__dkDuniaHidup)return;window.__dkDuniaHidup=true;
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","dunia-hidup-20261213");
+window.__dkBuild="dunia-hidup-20261213";
+function el(id){return document.getElementById(id)}
+function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
+function clampNum(v,a,b,d){v=Number(v);return isFinite(v)?Math.max(a,Math.min(b,v)):(d==null?a:d)}
+function clampTs(v,maxAhead){v=Number(v)||0;return (v>0&&v<Date.now()+(maxAhead||86400000*2))?v:0}
+function hasOwn(o,k){return !!o&&Object.prototype.hasOwnProperty.call(o,k)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function say(m){if(typeof toast==="function")try{toast(m)}catch(e){}}
+function sound(n){try{if(typeof AudioSys!=="undefined"&&AudioSys.play)AudioSys.play(n)}catch(e){}}
+function refresh(){try{if(typeof updateHUD==="function")updateHUD()}catch(e){}
+ try{if(typeof render==="function")render()}catch(e){}
+ try{if(typeof window.authSaveNow==="function")window.authSaveNow()}catch(e){}}
+function speak(name,text){try{if(window.DKAudio&&DKAudio.speak){window.__dkAllowSpeak=true;
+ var r=DKAudio.speak(name,text);window.__dkAllowSpeak=false;return r}}catch(e){window.__dkAllowSpeak=false}return false}
+function caption(html,ms){var c=el("dkDHCaption");if(!c)return;c.innerHTML=html;c.classList.add("show");
+ clearTimeout(caption._t);caption._t=setTimeout(function(){c.classList.remove("show")},ms||4200)}
+function ctx(){try{return window.Jelajah&&Jelajah.fishingContext?Jelajah.fishingContext():null}catch(e){return null}}
+function jelajahOpen(){var r=el("jelajahRoot");return !!(r&&r.classList.contains("open"))}
+function authOpen(){var a=el("authOverlay");return !!(a&&a.classList.contains("open"))}
+function heroPos(){var c=ctx();return c&&c.heroPos?c.heroPos:null}
+function heroDistTo(x,z){var p=heroPos();return p?Math.hypot(p.x-x,p.z-z):1e9}
+function hemat(){var c=ctx();return !c||c.quality===0||!!(document.body&&document.body.classList.contains("vfx-hemat"))}
+function addXp(n){try{if(typeof addXP==="function"){addXP(n);return}}catch(e){}
+ if(typeof S!=="undefined")S.xp=(S.xp|0)+n}
+function rewardText(r){var a=[];if(r.gold)a.push("🪙"+r.gold);if(r.elixir)a.push("🧪"+r.elixir);
+ if(r.gems)a.push("💎"+r.gems);if(r.xp)a.push("⭐"+r.xp+" XP");return a.join(" + ")}
+function giveReward(r){if(typeof S==="undefined")return;
+ var xpMul=(buffActive()&&FOODS[ensureDapur().buff.id]&&FOODS[ensureDapur().buff.id].buff==="xp")?1.25:1;
+ S.gold=(S.gold|0)+(r.gold|0);S.elixir=(S.elixir|0)+(r.elixir|0);S.gems=(S.gems|0)+(r.gems|0);
+ if(r.xp)addXp(Math.round(r.xp*xpMul));}
+/* ================= katalog ================= */
+var PRODUCE_IDS=["lobak","tomat","stroberi","labu","telur","susu","wol"];
+var ACT_IDS=["ikan_mas","ikan_kristal","ikan_bulan","ikan_naga","bunga_pink","bunga_bulan","bunga_emas","kristal_ungu","kristal_bintang"];
+var ITEM_NAMES={lobak:"🥕 Lobak Kristal",tomat:"🍅 Tomat Ungu",stroberi:"🍓 Stroberi Bulan",labu:"🎃 Labu Emas",
+ telur:"🥚 Telur Ayam Desa",susu:"🥛 Susu Sapi Kristal",wol:"🧶 Wol Kambing Bulan",
+ ikan_mas:"🐠 Ikan Mas Kristal",ikan_kristal:"🐟 Ikan Kristal Ungu",ikan_bulan:"🌙 Ikan Bulan Perak",
+ ikan_naga:"🐲 Ikan Naga Emas",bunga_pink:"🌸 Bunga Kristal Pink",bunga_bulan:"🌼 Bunga Bulan",
+ bunga_emas:"🌻 Bunga Emas Desa",kristal_ungu:"🔮 Kristal Ungu",kristal_bintang:"💎 Kristal Bintang"};
+var FOODS={
+ sup_lobak:{icon:"🍲",name:"Sup Lobak Kristal",ing:{lobak:2,tomat:1},buff:"speed",dur:180000,sell:45,desc:"Lari +12% & HP dungeon regen pelan, 3 menit."},
+ omelet:{icon:"🍳",name:"Omelet Desa",ing:{telur:2,tomat:1},buff:"xp",dur:240000,sell:40,desc:"XP hadiah +25%, 4 menit."},
+ susu_stroberi:{icon:"🥤",name:"Susu Stroberi Bulan",ing:{susu:1,stroberi:1},buff:"regen",dur:180000,sell:60,desc:"Sembuh 20% sekarang + regen HP dungeon, 3 menit."},
+ pai_labu:{icon:"🥧",name:"Pai Labu Emas",ing:{labu:1,telur:1,susu:1},buff:"maxhp",dur:300000,sell:90,level:3,desc:"HP maks dungeon +15%, 5 menit. (Lv 3+)"},
+ ikan_bakar:{icon:"🍢",name:"Ikan Bakar Danau",ing:{ikan_mas:2},buff:"dmg",dur:240000,sell:30,desc:"Damage combo dungeon +15%, 4 menit."}};
+var CRAFTS={
+ ramuan_kristal:{icon:"🧪",name:"Ramuan Kristal",ing:{kristal_ungu:2,bunga_pink:1},sell:20,desc:"Minum: sembuh 35% HP dungeon (atau +15 elixir di luar)."},
+ pakan_premium:{icon:"🌾",name:"Pakan Premium",ing:{lobak:1,wol:1},sell:18,desc:"Beri ke pet (kenyang lama) atau hewan kebun."},
+ jimat_portal:{icon:"🧿",name:"Jimat Portal",ing:{kristal_ungu:3,wol:2},sell:0,level:3,desc:"Aksesoris terlihat di hero. Sekali buat, pakai/lepas bebas. (Lv 3+)"},
+ lampu_kristal:{icon:"🏮",name:"Lampu Kristal Rumah",ing:{kristal_ungu:2},sell:0,desc:"Dekorasi rumah hero."},
+ karpet_bunga:{icon:"🧶",name:"Karpet Bunga",ing:{bunga_pink:3,wol:1},sell:0,desc:"Dekorasi rumah hero."}};
+var DECOR={
+ karpet:{icon:"🟪",name:"Karpet Ungu",price:180,slot:"karpet"},
+ lampu:{icon:"🏮",name:"Lampu Kristal",price:0,slot:"lampu",craft:"lampu_kristal"},
+ lukisan:{icon:"🖼️",name:"Lukisan Portal",price:350,slot:"lukisan"},
+ tanaman:{icon:"🪴",name:"Tanaman Kristal",price:150,slot:"tanaman"},
+ rak:{icon:"📚",name:"Rak Buku Warga",price:300,slot:"rak"},
+ karpet_bunga:{icon:"🌸",name:"Karpet Bunga",price:0,slot:"karpet",craft:"karpet_bunga"},
+ trofi:{icon:"👑",name:"Trofi Raja Goblin Kristal",price:0,slot:"trofi",boss:true}};
+var MOUNTS={kuda:{icon:"🐴",name:"Kuda Kristal",price:800,speed:1.45,body:0xf5f0e6,mane:0x7c3aed},
+ rusa:{icon:"🦌",name:"Rusa Bulan",price:1200,speed:1.52,body:0xb08968,mane:0xfde68a}};
+var PETS={kucing:{icon:"🐱",name:"Kucing Desa",price:300},anjing:{icon:"🐶",name:"Anjing Desa",price:350}};
+var COMPANIONS={nara:{icon:"🏹",name:"Nara",role:"Pemanah",hp:220,dmg:18,range:6,cd:1.4,line:"Aku jaga dari belakang, Ketua!"},
+ dodi:{icon:"⚔️",name:"Dodi",role:"Petarung",hp:340,dmg:26,range:1.5,cd:1.1,line:"Goblin mana? Biar aku yang maju!"},
+ sari:{icon:"💚",name:"Bu Sari",role:"Penyembuh",hp:240,dmg:8,range:5,cd:6,heal:45,line:"Jangan jauh-jauh, nanti aku sembuhkan."},
+ none:{icon:"🚶",name:"Tanpa pendamping",role:"Solo",hp:0,dmg:0,range:0,cd:9,line:""}};
+var DUNGEON_QUESTS=[
+ {id:"masuk",icon:"⚔️",name:"Langkah Pertama Dungeon",target:1,stat:"runs",desc:"Masuk dungeon 1x.",reward:{gold:60,xp:15}},
+ {id:"ruangan",icon:"🚪",name:"Penjelajah Ruangan",target:3,stat:"roomsCleared",desc:"Bersihkan total 3 ruangan.",reward:{gold:100,elixir:60,xp:25}},
+ {id:"boss1",icon:"👹",name:"Raja Goblin Tumbang",target:1,stat:"bossKills",desc:"Kalahkan Raja Goblin Kristal 1x.",reward:{gold:180,gems:3,xp:40}},
+ {id:"boss3",icon:"👑",name:"Penakluk Dungeon",target:3,stat:"bossKills",desc:"Kalahkan boss 3x.",reward:{gold:350,gems:8,xp:80}}];
+/* ================= state + sanitasi ================= */
+function defDungeon(){return{runs:0,wins:0,fails:0,bossKills:0,roomsCleared:0,cooldownUntil:0,
+ companion:"nara",outfits:[],outfit:"",quests:{},lastLoot:null,claimedRun:""}}
+function sanDungeon(raw){var o=defDungeon();if(!plain(raw))return o;
+ ["runs","wins","fails","bossKills","roomsCleared"].forEach(function(k){o[k]=clampInt(raw[k],1000000)});
+ o.cooldownUntil=clampTs(raw.cooldownUntil,3600000);
+ if(hasOwn(COMPANIONS,raw.companion))o.companion=raw.companion;
+ if(Array.isArray(raw.outfits))raw.outfits.forEach(function(id){
+  if((id==="mahkota"||id==="jubah")&&o.outfits.indexOf(id)<0)o.outfits.push(id)});
+ if(o.outfits.indexOf(raw.outfit)>=0)o.outfit=raw.outfit;
+ if(plain(raw.quests))DUNGEON_QUESTS.forEach(function(q){if(raw.quests[q.id])o.quests[q.id]=true});
+ if(plain(raw.lastLoot))o.lastLoot={gold:clampInt(raw.lastLoot.gold,100000),
+  elixir:clampInt(raw.lastLoot.elixir,100000),gems:clampInt(raw.lastLoot.gems,1000),
+  outfit:(raw.lastLoot.outfit==="mahkota"||raw.lastLoot.outfit==="jubah")?raw.lastLoot.outfit:"",
+  at:clampTs(raw.lastLoot.at)};
+ if(typeof raw.claimedRun==="string")o.claimedRun=raw.claimedRun.slice(0,40);
+ return o}
+function defCerita(){return{step:0,done:false,claimed:{},base:{},title:"",finishedAt:0}}
+function sanCerita(raw){var o=defCerita();if(!plain(raw))return o;
+ o.step=clampInt(raw.step,STORY.length);o.done=!!raw.done||o.step>=STORY.length;
+ if(o.done)o.step=STORY.length;
+ if(plain(raw.claimed))STORY.forEach(function(s,i){if(raw.claimed["s"+i])o.claimed["s"+i]=true});
+ if(plain(raw.base))["kotaBuys","soaks","cooked","bossKills"].forEach(function(k){o.base[k]=clampInt(raw.base[k],1000000)});
+ if(o.done)o.title="Penjaga Kristal Desa";
+ o.finishedAt=clampTs(raw.finishedAt);return o}
+function defDapur(){return{foods:{},crafted:{},buff:{id:"",until:0},cooked:0,craftedCount:0,quests:{},jimat:false,jimatOn:false}}
+function sanDapur(raw){var o=defDapur();if(!plain(raw))return o;
+ if(plain(raw.foods))Object.keys(FOODS).forEach(function(k){var n=clampInt(raw.foods[k],999);if(n)o.foods[k]=n});
+ if(plain(raw.crafted))Object.keys(CRAFTS).forEach(function(k){var n=clampInt(raw.crafted[k],999);if(n)o.crafted[k]=n});
+ if(plain(raw.buff)&&hasOwn(FOODS,raw.buff.id))o.buff={id:raw.buff.id,until:clampTs(raw.buff.until,3600000)};
+ o.cooked=clampInt(raw.cooked,1000000);o.craftedCount=clampInt(raw.craftedCount,1000000);
+ if(plain(raw.quests))["masak1","craft1"].forEach(function(k){if(raw.quests[k])o.quests[k]=true});
+ o.jimat=!!raw.jimat;o.jimatOn=!!raw.jimatOn&&o.jimat;return o}
+function defDunia(){return{day:1,minute:480,anchorAt:Date.now(),festivalClaimedDay:0,festivalGuessDay:0,festivalAnswerDay:0,festivalAnswer:-1,sleeps:0}}
+function sanDunia(raw){var o=defDunia();if(!plain(raw))return o;
+ o.day=Math.max(1,clampInt(raw.day,100000)||1);
+ o.minute=clampNum(raw.minute,0,1439,480);
+ o.anchorAt=clampTs(raw.anchorAt)||Date.now();
+ o.festivalClaimedDay=clampInt(raw.festivalClaimedDay,100000);
+ o.festivalGuessDay=clampInt(raw.festivalGuessDay,100000);
+ o.festivalAnswerDay=clampInt(raw.festivalAnswerDay,100000);
+ o.festivalAnswer=(raw.festivalAnswer===0||raw.festivalAnswer===1||raw.festivalAnswer===2)?raw.festivalAnswer:-1;
+ o.sleeps=clampInt(raw.sleeps,100000);return o}
+function defMountPet(){return{mounts:[],mount:"",saddle:"ungu",pets:[],pet:"",petName:"Mochi",
+ petColor:"oranye",fedAt:0,hearts:0,quests:{}}}
+function sanMountPet(raw){var o=defMountPet();if(!plain(raw))return o;
+ if(Array.isArray(raw.mounts))raw.mounts.forEach(function(id){if(hasOwn(MOUNTS,id)&&o.mounts.indexOf(id)<0)o.mounts.push(id)});
+ if(o.mounts.indexOf(raw.mount)>=0)o.mount=raw.mount;
+ if(["ungu","emas","teal","merah"].indexOf(raw.saddle)>=0)o.saddle=raw.saddle;
+ if(Array.isArray(raw.pets))raw.pets.forEach(function(id){if(hasOwn(PETS,id)&&o.pets.indexOf(id)<0)o.pets.push(id)});
+ if(o.pets.indexOf(raw.pet)>=0)o.pet=raw.pet;
+ o.petName=sanPetName(raw.petName)||"Mochi";
+ if(["oranye","putih","hitam","cokelat"].indexOf(raw.petColor)>=0)o.petColor=raw.petColor;
+ o.fedAt=clampTs(raw.fedAt);o.hearts=clampInt(raw.hearts,1000000);
+ if(plain(raw.quests))["mount1","pet1"].forEach(function(k){if(raw.quests[k])o.quests[k]=true});
+ return o}
+function sanPetName(v){return String(v||"").replace(/[^A-Za-z0-9 ]/g,"").replace(/\s+/g," ").trim().slice(0,12)}
+function defRumah(){return{visited:0,decorOwned:[],decorPlaced:{},storage:{},sleeps:0,quests:{}}}
+function sanRumah(raw){var o=defRumah();if(!plain(raw))return o;
+ o.visited=clampInt(raw.visited,1000000);o.sleeps=clampInt(raw.sleeps,100000);
+ if(Array.isArray(raw.decorOwned))raw.decorOwned.forEach(function(id){
+  if(hasOwn(DECOR,id)&&o.decorOwned.indexOf(id)<0)o.decorOwned.push(id)});
+ if(plain(raw.decorPlaced))Object.keys(raw.decorPlaced).forEach(function(slot){
+  var id=raw.decorPlaced[slot];
+  if(hasOwn(DECOR,id)&&DECOR[id].slot===slot&&o.decorOwned.indexOf(id)>=0)o.decorPlaced[slot]=id});
+ if(plain(raw.storage)){var total=0;
+  Object.keys(raw.storage).forEach(function(id){
+   if(hasOwn(ITEM_NAMES,id)||hasOwn(FOODS,id)||hasOwn(CRAFTS,id)){
+    var n=Math.min(clampInt(raw.storage[id],999),Math.max(0,60-total));
+    if(n>0){o.storage[id]=n;total+=n}}})}
+ if(plain(raw.quests))["masuk","dekor","tidur"].forEach(function(k){if(raw.quests[k])o.quests[k]=true});
+ return o}
+/* ensure idempotent: objek yang sudah tersanitasi tidak diganti lagi,
+   supaya mutasi referensi state tidak hilang oleh ensure berikutnya. */
+var SANITIZED=(typeof WeakSet==="function")?new WeakSet():null;
+function ensureState(key,san,def){if(typeof S==="undefined")return def();
+ var cur=S[key];if(cur&&SANITIZED&&SANITIZED.has(cur))return cur;
+ var out=san(cur);if(SANITIZED)SANITIZED.add(out);S[key]=out;return out}
+function forceSanitize(){if(typeof S==="undefined"||!SANITIZED)return;
+ ["dungeon","cerita","dapur","dunia","mountPet","rumah"].forEach(function(k){
+  if(S[k])SANITIZED.delete(S[k])});ensureAll()}
+function ensureDungeon(){return ensureState("dungeon",sanDungeon,defDungeon)}
+function ensureCerita(){return ensureState("cerita",sanCerita,defCerita)}
+function ensureDapur(){return ensureState("dapur",sanDapur,defDapur)}
+function ensureDunia(){return ensureState("dunia",sanDunia,defDunia)}
+function ensureMountPet(){return ensureState("mountPet",sanMountPet,defMountPet)}
+function ensureRumah(){return ensureState("rumah",sanRumah,defRumah)}
+function ensureAll(){ensureDungeon();ensureCerita();ensureDapur();ensureDunia();ensureMountPet();ensureRumah()}
+/* ================= inventaris gabungan ================= */
+function kebunState(){try{if(window.DKKebun&&DKKebun.ensure)return DKKebun.ensure()}catch(e){}
+ if(typeof S!=="undefined"&&plain(S.kebun)){if(!plain(S.kebun.produce))S.kebun.produce={};return S.kebun}
+ return{produce:{}}}
+function actState(){try{if(window.DKAktivitas&&DKAktivitas.ensure)return DKAktivitas.ensure()}catch(e){}
+ if(typeof S!=="undefined"&&plain(S.aktivitas)){if(!plain(S.aktivitas.inv))S.aktivitas.inv={};return S.aktivitas}
+ return{inv:{}}}
+function itemCount(id){
+ if(PRODUCE_IDS.indexOf(id)>=0)return kebunState().produce[id]|0;
+ if(ACT_IDS.indexOf(id)>=0)return actState().inv[id]|0;
+ if(FOODS[id])return ensureDapur().foods[id]|0;
+ if(CRAFTS[id])return ensureDapur().crafted[id]|0;
+ return 0}
+function itemAdd(id,n){if(!n)return;
+ if(PRODUCE_IDS.indexOf(id)>=0){var k=kebunState();k.produce[id]=Math.max(0,(k.produce[id]|0)+n);if(!k.produce[id])delete k.produce[id];return}
+ if(ACT_IDS.indexOf(id)>=0){var a=actState();a.inv[id]=Math.max(0,(a.inv[id]|0)+n);if(!a.inv[id])delete a.inv[id];return}
+ if(FOODS[id]){var d=ensureDapur();d.foods[id]=Math.max(0,(d.foods[id]|0)+n);if(!d.foods[id])delete d.foods[id];return}
+ if(CRAFTS[id]){var d2=ensureDapur();d2.crafted[id]=Math.max(0,(d2.crafted[id]|0)+n);if(!d2.crafted[id])delete d2.crafted[id]}}
+function canAffordIng(ing){return Object.keys(ing).every(function(id){return itemCount(id)>=ing[id]})}
+function consumeIng(ing){if(!canAffordIng(ing))return false;
+ Object.keys(ing).forEach(function(id){itemAdd(id,-ing[id])});return true}
+function ingText(ing){return Object.keys(ing).map(function(id){
+ return (ITEM_NAMES[id]||id)+" ×"+ing[id]+" (punya "+itemCount(id)+")"}).join(", ")}
+function buffActive(){var d=ensureDapur();return !!(d.buff.id&&d.buff.until>Date.now())}
+function buffKind(){return buffActive()?FOODS[ensureDapur().buff.id].buff:""}
+/* ================= waktu / cuaca / festival ================= */
+var DAY_REAL_MS=14*60000; /* 1 hari game = 14 menit nyata */
+var WEATHERS={cerah:{icon:"☀️",name:"Cerah",desc:"Langit bersih, hari enak buat jalan."},
+ berawan:{icon:"☁️",name:"Berawan",desc:"Awan lembut menaungi desa."},
+ hujan:{icon:"🌧️",name:"Hujan Ringan",desc:"Tanaman kebun tersiram otomatis saat hujan."},
+ kabut:{icon:"🌫️",name:"Kabut Kristal",desc:"Kabut ungu berkilau; kristal hutan bersinar."},
+ angin:{icon:"🍃",name:"Angin Daun",desc:"Daun beterbangan, hero lari sedikit lebih ringan."}};
+function duniaNow(){var d=ensureDunia();
+ var elapsedMin=(Date.now()-d.anchorAt)/DAY_REAL_MS*1440;
+ if(elapsedMin<0)elapsedMin=0;
+ if(elapsedMin>1440*2)elapsedMin=1440*2; /* reload lama tidak meloncat liar */
+ var total=d.minute+elapsedMin;
+ var day=d.day+Math.floor(total/1440),minute=total%1440;
+ return{day:day,minute:minute,hour:Math.floor(minute/60),min:Math.floor(minute%60)}}
+function reanchor(){var n=duniaNow(),d=ensureDunia();
+ d.day=n.day;d.minute=Math.floor(n.minute);d.anchorAt=Date.now();return n}
+function phaseOf(hour){return hour>=5&&hour<10?"pagi":hour<15?"siang":hour<18?"sore":hour<22?"senja":"malam"}
+function isNight(){var h=duniaNow().hour;return h>=22||h<6}
+function weatherNow(){var n=duniaNow();
+ var block=Math.floor((n.day*1440+n.minute)/360); /* ganti tiap 6 jam game */
+ var seq=["cerah","cerah","berawan","hujan","cerah","kabut","berawan","angin"];
+ var h=(block*2654435761)>>>0;return seq[h%seq.length]}
+function isFestival(){return duniaNow().day%7===0}
+function clockText(){var n=duniaNow(),w=WEATHERS[weatherNow()];
+ var hh=(n.hour<10?"0":"")+n.hour,mm=(n.min<10?"0":"")+n.min;
+ return (isNight()?"🌙":"☀️")+" Hari "+n.day+" • "+hh+":"+mm+" "+phaseOf(n.hour)+" • "+w.icon+" "+w.name+(isFestival()?" • 🎪 Festival":"")}
+/* ================= quest cerita ================= */
+var STORY=[
+ {icon:"🍞",title:"Kristal yang Retak",npc:"Bu Sari",zone:"desa",zoneName:"Desa Kakang",x:0,z:7,nearNpc:"Bu Sari",
+  hint:"Bicara dengan Bu Sari di desa.",reward:{gold:40,xp:10},
+  line:"Ketua, kristal portal retak semalam! Cahaya ungunya bocor ke Hutan Kristal. Tolong periksa ya."},
+ {icon:"🔮",title:"Jejak di Hutan Kristal",npc:"Nara",zone:"hutan",zoneName:"Hutan Kristal",x:-23,z:-50,
+  hint:"Periksa kristal retak di Hutan Kristal.",reward:{elixir:50,xp:15},
+  line:"Lihat, retaknya membentuk jejak kaki goblin! Mereka mencuri serpihan kristal ke dungeon."},
+ {icon:"🌾",title:"Bekal dari Kebun",npc:"Pak Tani",zone:"bunga",zoneName:"Kebun Santai",x:-16.5,z:-26,
+  hint:"Antar 2 hasil kebun apa saja ke Pak Tani di Kebun Santai.",reward:{gold:60,xp:15},
+  line:"Buat perjalanan jauh perlu bekal, Ketua. Antar dua hasil kebun, nanti kubantu siapkan."},
+ {icon:"🏪",title:"Ramuan Bu Rani",npc:"Bu Rani",zone:"kota",zoneName:"Kota Kecil",x:25,z:-22,
+  hint:"Beli 1 barang apa saja di Toko Kota Kecil (buka 06.00–22.00).",reward:{gold:50,elixir:40,xp:15},
+  line:"Serpihan kristal itu panas, Ketua. Beli bekal dulu di tokoku, biar aman di jalan."},
+ {icon:"🍲",title:"Masak Bekal Perjalanan",npc:"Bu Sari",zone:"desa",zoneName:"Dapur / Rumah Hero",x:-13.5,z:13.5,
+  hint:"Masak 1 makanan di panel Dapur & Crafting.",reward:{gold:50,xp:20},
+  line:"Masak bekal hangat dulu. Perut kenyang, langkah ringan, hati berani."},
+ {icon:"♨️",title:"Air Suci Pemandian",npc:"Mbak Tirta",zone:"pemandian",zoneName:"Pemandian Air Panas",x:23,z:-50,
+  hint:"Berendam di Pemandian Air Panas untuk mengambil berkah air suci.",reward:{elixir:80,xp:20},
+  line:"Berendamlah sebentar, Ketua. Air suci ini menenangkan retakan kristal di hatimu."},
+ {icon:"👹",title:"Raja Goblin Kristal",npc:"Dodi",zone:"dungeon",zoneName:"Dungeon Kristal",x:-12,z:-49.5,
+  hint:"Masuk Dungeon, bersihkan 3 ruangan, kalahkan Raja Goblin Kristal.",reward:{gold:200,gems:4,xp:50},
+  line:"Raja Goblin Kristal menunggu di ruangan terakhir. Kami percaya padamu, Ketua!"},
+ {icon:"🎉",title:"Perayaan Warga",npc:"Bu Sari",zone:"desa",zoneName:"Desa Kakang",x:0,z:10.5,nearNpc:"Bu Sari",
+  hint:"Kembali ke desa dan rayakan bersama warga.",reward:{gold:250,gems:5,xp:60},
+  line:"Kristal utuh lagi! Desa Kakang berterima kasih, Penjaga Kristal Desa!"}];
+function storySnapshot(){var base={};
+ try{base.kotaBuys=(window.DKKota&&DKKota.ensure)?DKKota.ensure().buys:((S.kota&&S.kota.buys)|0)}catch(e){base.kotaBuys=0}
+ try{base.soaks=(window.DKPemandian&&DKPemandian.state)?DKPemandian.state().soaks:((S.pemandian&&S.pemandian.soaks)|0)}catch(e){base.soaks=0}
+ base.cooked=ensureDapur().cooked;base.bossKills=ensureDungeon().bossKills;return base}
+function storyTargetPos(step){var s=STORY[step];if(!s)return null;
+ if(s.nearNpc){try{var npcs=(window.Jelajah&&Jelajah.npcs)?Jelajah.npcs():[];
+  for(var i=0;i<npcs.length;i++)if(npcs[i].def&&npcs[i].def.name===s.nearNpc)
+   return{x:npcs[i].pos.x,z:npcs[i].pos.z}}catch(e){}}
+ return{x:s.x,z:s.z}}
+/* ================= panel generik minimizable ================= */
+var PANELS={};
+function makePanel(key,icon,title,explain){
+ var root=el("dkDHRoot");if(!root||PANELS[key])return PANELS[key];
+ var pill=document.createElement("div");pill.className="dk-dh-pill";pill.id="dkDHPill_"+key;
+ pill.innerHTML='<button type="button" class="dk-dh-pill-main">'+icon+" "+esc(title)+' ▴</button>'+
+  '<button type="button" class="dk-dh-pill-close" aria-label="Tutup '+esc(title)+'">✕</button>';
+ var panel=document.createElement("section");panel.className="dk-dh-panel";panel.id="dkDHPanel_"+key;
+ panel.setAttribute("aria-label",title);
+ panel.innerHTML='<div class="dk-panel-tools">'+
+  '<button type="button" class="dk-panel-minbtn" data-dh-min aria-label="Minimize '+esc(title)+'">▾</button>'+
+  '<button type="button" class="dk-panel-handle" data-dh-handle aria-label="Geser ke bawah atau ketuk untuk minimize '+esc(title)+'"><i></i><small>Geser turun / ketuk • minimize</small></button>'+
+  '<button type="button" class="dk-panel-closebtn" data-dh-close aria-label="Tutup '+esc(title)+'">✕</button></div>'+
+  '<div class="dk-dh-head"><span style="font-size:30px">'+icon+'</span><h3>'+esc(title)+'</h3>'+
+  '<span class="gold" data-dh-gold>🪙 0</span></div>'+
+  '<button type="button" class="dk-panel-explain-toggle" data-dh-explain aria-expanded="false">ℹ️ Penjelasan ▸</button>'+
+  '<p class="dk-dh-explain dk-explain-hidden">'+esc(explain)+'</p><div data-dh-body></div>';
+ root.appendChild(pill);root.appendChild(panel);
+ var P={key:key,icon:icon,title:title,panel:panel,pill:pill,
+  body:panel.querySelector("[data-dh-body]"),gold:panel.querySelector("[data-dh-gold]")};
+ PANELS[key]=P;
+ pill.querySelector(".dk-dh-pill-main").addEventListener("click",function(){openPanel(key)});
+ pill.querySelector(".dk-dh-pill-close").addEventListener("click",function(){closePanel(key)});
+ panel.querySelector("[data-dh-min]").addEventListener("click",function(){minimizePanel(key)});
+ panel.querySelector("[data-dh-close]").addEventListener("click",function(){closePanel(key)});
+ var exBtn=panel.querySelector("[data-dh-explain]");
+ exBtn.addEventListener("click",function(){
+  var ex=panel.querySelector(".dk-dh-explain"),hidden=ex.classList.toggle("dk-explain-hidden");
+  exBtn.textContent=hidden?"ℹ️ Penjelasan ▸":"ℹ️ Penjelasan ▾";
+  exBtn.setAttribute("aria-expanded",hidden?"false":"true")});
+ var tools=panel.querySelector(".dk-panel-tools"),drag=null;
+ tools.addEventListener("pointerdown",function(ev){
+  if(ev.target.closest("[data-dh-min],[data-dh-close]"))return;
+  drag={y:ev.clientY,dy:0,moved:false};
+  try{tools.setPointerCapture(ev.pointerId)}catch(e){}});
+ tools.addEventListener("pointermove",function(ev){if(!drag)return;
+  drag.dy=Math.max(0,ev.clientY-drag.y);if(drag.dy>6)drag.moved=true;
+  panel.classList.add("dk-dragging");panel.style.setProperty("--dk-drag-y",drag.dy+"px")});
+ function dragEnd(ev){if(!drag)return;var dy=drag.dy,moved=drag.moved;drag=null;
+  panel.classList.remove("dk-dragging");panel.style.setProperty("--dk-drag-y","0px");
+  if(dy>=56)minimizePanel(key);
+  else if(!moved&&ev.type==="pointerup"&&ev.target.closest("[data-dh-handle]"))minimizePanel(key)}
+ tools.addEventListener("pointerup",dragEnd);
+ tools.addEventListener("pointercancel",dragEnd);
+ panel.addEventListener("click",function(ev){
+  var b=ev.target.closest?ev.target.closest("[data-act]"):null;if(!b||b.disabled)return;
+  handleAction(b.getAttribute("data-act"),b.getAttribute("data-arg")||"")});
+ return P}
+function panelOpen(key){var P=PANELS[key];return !!(P&&P.panel.classList.contains("open")&&
+ !P.panel.classList.contains("dk-dh-minimized"))}
+function anyPanelOpen(){return Object.keys(PANELS).some(panelOpen)}
+function syncChrome(){var bd=el("dkDHBackdrop");if(bd)bd.classList.toggle("show",anyPanelOpen());
+ if(document.body)document.body.classList.toggle("dk-dh-expanded",anyPanelOpen())}
+function openPanel(key){if(authOpen())return;var P=PANELS[key];if(!P)return;
+ try{if(window.DKPanelMinimize)DKPanelMinimize.minimizeAll()}catch(e){}
+ Object.keys(PANELS).forEach(function(k){if(k!==key&&panelOpen(k))minimizePanel(k)});
+ P.panel.classList.add("open");P.panel.classList.remove("dk-dh-minimized");
+ P.pill.classList.remove("show");P.panel.style.setProperty("--dk-drag-y","0px");
+ P.panel.scrollTop=0;renderPanel(key);syncChrome();sound("pop")}
+function minimizePanel(key){var P=PANELS[key];if(!P||!P.panel.classList.contains("open"))return;
+ P.panel.classList.add("dk-dh-minimized");P.panel.style.setProperty("--dk-drag-y","0px");
+ P.pill.classList.add("show");syncChrome()}
+function closePanel(key){var P=PANELS[key];if(!P)return;
+ P.panel.classList.remove("open","dk-dh-minimized");P.pill.classList.remove("show");syncChrome()}
+function renderPanel(key){var P=PANELS[key];if(!P||!P.body)return;
+ if(P.gold)P.gold.textContent="🪙 "+(typeof S!=="undefined"?(S.gold|0):0);
+ if(key==="dungeon")P.body.innerHTML=renderDungeon();
+ else if(key==="jurnal")P.body.innerHTML=renderJurnal();
+ else if(key==="dapur")P.body.innerHTML=renderDapur();
+ else if(key==="dunia")P.body.innerHTML=renderDunia();
+ else if(key==="mountpet")P.body.innerHTML=renderMountPet();
+ else if(key==="rumah")P.body.innerHTML=renderRumah()}
+function rowHtml(icon,name,small,btn){return '<div class="dk-dh-row"><div><b>'+icon+" "+esc(name)+
+ "</b><small>"+small+"</small></div>"+(btn||"")+"</div>"}
+function actBtn(act,arg,label,cls,dis){return '<button type="button" class="dk-dh-act '+(cls||"")+
+ '" data-act="'+act+'" data-arg="'+esc(arg||"")+'"'+(dis?" disabled":"")+">"+label+"</button>"}
+/* ================= render: dungeon ================= */
+function cooldownLeft(){return Math.max(0,ensureDungeon().cooldownUntil-Date.now())}
+function fmtWait(ms){var s=Math.ceil(ms/1000);return Math.floor(s/60)+" mnt "+(s%60)+" dtk"}
+function renderDungeon(){var d=ensureDungeon(),h="";
+ h+='<div class="dk-dh-empty">Gerbang di selatan Hutan Kristal. 3 ruangan: goblin → pemanah/penyihir → '+
+  '<b>Raja Goblin Kristal</b>. HP bar hero adalah HP nyata selama run; kalah tidak kehilangan resource. '+
+  'Cooldown menang 10 menit, gagal/menyerah 2 menit. Spell Petir/Sembuh/Gaib memakai stok existing '+
+  '(tidak dikuras di Jelajah, ada cooldown jurus di dungeon). Dash = dodge kebal sesaat.</div>';
+ if(run.active)h+=rowHtml("⚔️","Run aktif — Ruangan "+(run.room>=3?"BOSS":run.room+"/3"),
+   "HP hero "+Math.ceil(run.heroHp)+"/"+run.heroMax+" • musuh tersisa "+enemiesLeft(),
+   actBtn("dungeon-surrender","","🏳️ Menyerah","alt"));
+ else if(cooldownLeft()>0)h+=rowHtml("⏳","Cooldown dungeon","Bisa masuk lagi dalam "+fmtWait(cooldownLeft())+".",
+   actBtn("dungeon-start","","⚔️ Masuk","","disabled"));
+ else h+=rowHtml("⚔️","Masuk Dungeon","Hadiah peti: 🪙220–320 + 🧪120–180 + 💎3–6, peluang outfit langka 35%.",
+   actBtn("dungeon-start","","⚔️ Masuk Dungeon"));
+ h+='<h4 class="dk-dh-sec">🧑‍🤝‍🧑 Pendamping</h4><div class="dk-dh-grid">';
+ Object.keys(COMPANIONS).forEach(function(id){var c=COMPANIONS[id];
+  h+='<div class="dk-dh-card'+(d.companion===id?" active":"")+'"><span class="ico">'+c.icon+"</span><b>"+
+   esc(c.name)+"</b><small>"+esc(c.role)+(c.hp?" • HP "+c.hp+" • dmg "+c.dmg:"")+"</small>"+
+   actBtn("dungeon-companion",id,d.companion===id?"Dipilih ✓":"Pilih","alt")+"</div>"});
+ h+="</div>";
+ if(d.lastLoot)h+='<h4 class="dk-dh-sec">🎁 Loot terakhir</h4>'+rowHtml("🎁","Peti Raja Goblin",
+  rewardText(d.lastLoot)+(d.lastLoot.outfit?" + outfit "+d.lastLoot.outfit:""),"");
+ h+='<h4 class="dk-dh-sec">👑 Outfit dungeon</h4>';
+ [["mahkota","👑 Mahkota Kristal"],["jubah","🧥 Jubah Penakluk Dungeon"]].forEach(function(o){
+  var owned=d.outfits.indexOf(o[0])>=0;
+  h+=rowHtml(o[1].split(" ")[0],o[1].slice(2),owned?"Sudah dimiliki.":"Peluang dari peti boss.",
+   owned?actBtn("dungeon-outfit",o[0],d.outfit===o[0]?"Lepas":"Pakai","alt"):"")});
+ h+='<h4 class="dk-dh-sec">📜 Misi Dungeon</h4>';
+ DUNGEON_QUESTS.forEach(function(q){var cur=Math.min(d[q.stat]||0,q.target),done=cur>=q.target;
+  h+=rowHtml(q.icon,q.name+" ("+cur+"/"+q.target+")",esc(q.desc)+" Hadiah: "+rewardText(q.reward),
+   d.quests[q.id]?'<span>✅</span>':actBtn("dungeon-quest",q.id,"Klaim","",done?"":"disabled"))});
+ h+='<div class="dk-dh-empty">Statistik: run '+d.runs+" • menang "+d.wins+" • boss tumbang "+d.bossKills+"</div>";
+ return h}
+/* ================= render: jurnal cerita ================= */
+function renderJurnal(){var c=ensureCerita(),h="";
+ h+='<div class="dk-dh-empty">Bab 1: <b>Kristal yang Retak</b> — rantai cerita Desa → Hutan → Kebun → Kota → Dapur → Pemandian → Dungeon → Perayaan.</div>';
+ if(c.done){h+=rowHtml("🏆","Bab selesai!","Gelar: "+esc(c.title)+". Warga bangga padamu, Ketua.","")}
+ else{var s=STORY[c.step],pos=storyTargetPos(c.step),near=pos&&heroDistTo(pos.x,pos.z)<=5.5;
+  h+='<h4 class="dk-dh-sec">'+s.icon+" Langkah "+(c.step+1)+"/"+STORY.length+": "+esc(s.title)+"</h4>";
+  h+=rowHtml(s.icon,s.npc+" — "+s.zoneName,esc(s.hint)+"<br>Hadiah: "+rewardText(s.reward)+
+   (isNight()&&(c.step===3)?"<br>🌙 Toko tutup malam (06.00–22.00). Tidur di Rumah Hero untuk pagi.":""),
+   actBtn("story-teleport","","🌀 Teleport","alt"));
+  if(proximityStep(c.step))h+=rowHtml("💬","Bicara / periksa di lokasi",
+   near?"Kamu sudah dekat tujuan.":"Dekati penanda ❗ di tujuan dulu (teleport membantu).",
+   actBtn("story-talk","","💬 Lakukan","",near?"":"disabled"));
+  else h+=rowHtml("🎯","Kemajuan terdeteksi otomatis",
+   "Selesaikan aktivitasnya di dunia nyata game; jurnal maju sendiri.","");}
+ h+='<h4 class="dk-dh-sec">📖 Riwayat langkah</h4>';
+ STORY.forEach(function(s,i){
+  h+=rowHtml(i<c.step||c.done?"✅":(i===c.step?"❗":"🔒"),(i+1)+". "+s.title,
+   esc(s.zoneName)+" • "+rewardText(s.reward),"")});
+ return h}
+function proximityStep(i){return i===0||i===1||i===2||i===7}
+/* ================= render: dapur & crafting ================= */
+var dapurTab="masak";
+function renderDapur(){var d=ensureDapur(),h="";
+ h+='<div class="dk-dh-tabs">'+
+  '<button type="button" class="dk-dh-tab'+(dapurTab==="masak"?" active":"")+'" data-act="dapur-tab" data-arg="masak">🍲 Masak</button>'+
+  '<button type="button" class="dk-dh-tab'+(dapurTab==="craft"?" active":"")+'" data-act="dapur-tab" data-arg="craft">🔨 Crafting</button>'+
+  '<button type="button" class="dk-dh-tab'+(dapurTab==="tas"?" active":"")+'" data-act="dapur-tab" data-arg="tas">🎒 Tas Makanan</button></div>';
+ if(buffActive()){var f=FOODS[d.buff.id];
+  h+=rowHtml(f.icon,"Buff aktif: "+f.name,"Sisa "+fmtWait(d.buff.until-Date.now())+". Satu buff makanan saja (makan baru mengganti).","")}
+ if(dapurTab==="masak"){h+='<div class="dk-dh-grid">';
+  Object.keys(FOODS).forEach(function(id){var r=FOODS[id],locked=r.level&&((S.level|0)<r.level);
+   h+='<div class="dk-dh-card"><span class="ico">'+r.icon+"</span><b>"+esc(r.name)+"</b><small>"+
+    esc(r.desc)+"<br>Bahan: "+esc(ingText(r.ing))+"</small>"+
+    actBtn("cook",id,locked?"🔒 Lv "+r.level:"🍲 Masak","",(!locked&&canAffordIng(r.ing))?"":"disabled")+"</div>"});
+  h+="</div>"}
+ else if(dapurTab==="craft"){h+='<div class="dk-dh-grid">';
+  Object.keys(CRAFTS).forEach(function(id){var r=CRAFTS[id],locked=r.level&&((S.level|0)<r.level);
+   var ownedOnce=(id==="jimat_portal"&&d.jimat);
+   h+='<div class="dk-dh-card"><span class="ico">'+r.icon+"</span><b>"+esc(r.name)+"</b><small>"+
+    esc(r.desc)+"<br>Bahan: "+esc(ingText(r.ing))+"</small>"+
+    (ownedOnce?actBtn("jimat-toggle","",d.jimatOn?"Lepas Jimat":"Pakai Jimat","alt")
+     :actBtn("craft",id,locked?"🔒 Lv "+r.level:"🔨 Buat","",(!locked&&canAffordIng(r.ing))?"":"disabled"))+"</div>"});
+  h+="</div>"}
+ else{var any=false;
+  Object.keys(FOODS).forEach(function(id){var n=d.foods[id]|0;if(!n)return;any=true;var r=FOODS[id];
+   h+=rowHtml(r.icon,r.name+" ×"+n,esc(r.desc)+" Jual 🪙"+r.sell,
+    actBtn("eat",id,"😋 Makan")+actBtn("sell-food",id,"Jual","alt"))});
+  Object.keys(CRAFTS).forEach(function(id){var n=d.crafted[id]|0;if(!n)return;any=true;var r=CRAFTS[id];
+   h+=rowHtml(r.icon,r.name+" ×"+n,esc(r.desc)+(r.sell?" Jual 🪙"+r.sell:""),
+    (id==="ramuan_kristal"?actBtn("drink",id,"🧪 Minum"):"")+
+    (id==="pakan_premium"?actBtn("feed-premium",id,"🐾 Beri Pet"):"")+
+    (r.sell?actBtn("sell-craft",id,"Jual","alt"):""))});
+  if(!any)h+='<div class="dk-dh-empty">Tas kosong. Masak/craft dulu ya!</div>'}
+ h+='<h4 class="dk-dh-sec">📜 Misi Dapur</h4>';
+ h+=rowHtml("🍲","Masak Pertama","Masak 1 makanan. Hadiah 🪙60 + ⭐15 XP",
+  d.quests.masak1?"✅":actBtn("dapur-quest","masak1","Klaim","",d.cooked>=1?"":"disabled"));
+ h+=rowHtml("🔨","Crafting Pertama","Buat 1 item crafting. Hadiah 🧪60 + ⭐15 XP",
+  d.quests.craft1?"✅":actBtn("dapur-quest","craft1","Klaim","",d.craftedCount>=1?"":"disabled"));
+ return h}
+/* ================= render: dunia ================= */
+function renderDunia(){var n=duniaNow(),w=WEATHERS[weatherNow()],d=ensureDunia(),h="";
+ h+=rowHtml(isNight()?"🌙":"☀️","Hari "+n.day+" — "+clockText().split("•")[1],
+  "1 hari game = 14 menit nyata. Musim/hari Kebun Santai tetap mengikuti tanggal asli (tidak diubah jam game).","");
+ h+=rowHtml(w.icon,"Cuaca: "+w.name,esc(w.desc),"");
+ h+=rowHtml("🛌","NPC tidur 22.00–06.00","Warga & pedagang beristirahat (💤), toko Kota tutup malam. Quest cerita tidak terkunci: tidur di Rumah Hero untuk lompat pagi.","");
+ if(isFestival()){h+='<h4 class="dk-dh-sec">🎪 Festival Panen Emas (hari ini!)</h4>';
+  h+=rowHtml("🧺","Antar Hasil Panen","Antar 3 hasil kebun apa saja. Hadiah 🪙120 + 💎2 (sekali per festival).",
+   d.festivalClaimedDay===n.day?"✅":actBtn("festival-antar","","🧺 Antar 3"));
+  h+=rowHtml("🔮","Tebak Kristal","Kristal mana yang bersinar? Hadiah 🧪60 (sekali per festival).",
+   d.festivalGuessDay===n.day?"✅":actBtn("festival-tebak","0","🔮 A","alt")+
+    actBtn("festival-tebak","1","🔮 B","alt")+actBtn("festival-tebak","2","🔮 C","alt"))}
+ else h+=rowHtml("🎪","Festival Panen Emas","Tiap hari game ke-7 (hari 7, 14, 21…). Berikutnya hari "+(Math.ceil((n.day+1)/7)*7)+". Desa & kota berhias bunting/lampion, musik festival.","");
+ h+=rowHtml("🏠","Tidur di Rumah Hero","Tidur hanya malam 22.00–06.00, lompat ke pagi 07.00, HP pulih penuh. Cooldown dungeon & stok harian toko TIDAK direset (anti eksploitasi).",
+  actBtn("house-sleep","","🌙 Tidur","alt"));
+ return h}
+/* ================= render: mount & pet ================= */
+function petFed(){return Date.now()-ensureMountPet().fedAt<6*3600000}
+function renderMountPet(){var m=ensureMountPet(),h="";
+ h+='<h4 class="dk-dh-sec">🐴 Mount (kecepatan nyata, turun otomatis di dungeon/pemandian/rumah)</h4><div class="dk-dh-grid">';
+ Object.keys(MOUNTS).forEach(function(id){var r=MOUNTS[id],owned=m.mounts.indexOf(id)>=0;
+  h+='<div class="dk-dh-card'+(m.mount===id?" active":"")+'"><span class="ico">'+r.icon+"</span><b>"+
+   esc(r.name)+"</b><small>Kecepatan ×"+r.speed+" dari jalan kaki.</small>"+
+   (owned?actBtn("mount-call",id,ridingMount===id?"Turun":"Panggil / Naik")
+         :actBtn("mount-buy",id,"Beli 🪙"+r.price,"",(S.gold|0)>=r.price?"":"disabled"))+"</div>"});
+ h+="</div>";
+ h+=rowHtml("🎨","Warna sadel: "+m.saddle,"Pilih warna sadel mount.",
+  ["ungu","emas","teal","merah"].map(function(c){
+   return actBtn("mount-saddle",c,c==="ungu"?"🟪":c==="emas"?"🟨":c==="teal"?"🟩":"🟥","alt")}).join(""));
+ h+='<h4 class="dk-dh-sec">🐾 Pet (mengikuti hero, non-combat, tidak ikut PvP)</h4><div class="dk-dh-grid">';
+ Object.keys(PETS).forEach(function(id){var r=PETS[id],owned=m.pets.indexOf(id)>=0;
+  h+='<div class="dk-dh-card'+(m.pet===id?" active":"")+'"><span class="ico">'+r.icon+"</span><b>"+
+   esc(r.name)+"</b><small>"+(owned?(m.pet===id?"Sedang menemani.":"Sudah dimiliki."):"Teman setia di Jelajah.")+"</small>"+
+   (owned?actBtn("pet-select",id,m.pet===id?"Menemani ✓":"Temani","alt")
+         :actBtn("pet-buy",id,"Adopsi 🪙"+r.price,"",(S.gold|0)>=r.price?"":"disabled"))+"</div>"});
+ h+="</div>";
+ if(m.pet){h+=rowHtml(PETS[m.pet].icon,"Nama pet: "+esc(m.petName),
+   (petFed()?"Kenyang 😊 (lari hero +3%).":"Lapar — beri makanan/pakan premium.")+" Hati: ❤️"+m.hearts,
+   actBtn("pet-elus","","🤲 Elus")+actBtn("pet-feed","","🍲 Beri Makan","alt"));
+  h+='<div class="dk-dh-row"><div><b>✏️ Ganti nama</b><small>Maks 12 huruf/angka.</small></div>'+
+   '<input class="dk-dh-input" id="dkDHPetName" maxlength="12" value="'+esc(m.petName)+'" style="max-width:150px"></div>'+
+   rowHtml("🎨","Warna pet: "+m.petColor,"Pilih warna bulu.",
+    ["oranye","putih","hitam","cokelat"].map(function(c){
+     return actBtn("pet-color",c,c==="oranye"?"🟧":c==="putih"?"⬜":c==="hitam"?"⬛":"🟫","alt")}).join(""))}
+ h+='<h4 class="dk-dh-sec">📜 Misi Mount & Pet</h4>';
+ h+=rowHtml("🐴","Mount Pertama","Miliki 1 mount. Hadiah 💎3 + ⭐25 XP",
+  m.quests.mount1?"✅":actBtn("mountpet-quest","mount1","Klaim","",m.mounts.length?"":"disabled"));
+ h+=rowHtml("🐾","Sahabat Berbulu","Adopsi 1 pet. Hadiah 🪙100 + ⭐20 XP",
+  m.quests.pet1?"✅":actBtn("mountpet-quest","pet1","Klaim","",m.pets.length?"":"disabled"));
+ return h}
+/* ================= render: rumah ================= */
+var STORAGE_CAP=60;
+function storageTotal(){var s=ensureRumah().storage;
+ return Object.keys(s).reduce(function(a,k){return a+(s[k]|0)},0)}
+function renderRumah(){var r=ensureRumah(),h="";
+ h+=rowHtml("🏠",insideHouse?"Kamu di dalam Rumah Hero":"Rumah Hero di barat daya desa",
+  "Interior: perapian, dapur crafting, kasur, lemari storage, titik dekorasi.",
+  insideHouse?actBtn("house-exit","","🚪 Keluar"):actBtn("house-enter","","🏠 Masuk"));
+ h+=rowHtml("🌙","Tidur di kasur","Tidur hanya malam 22.00–06.00: fade malam → pagi 07.00, HP pulih penuh, NPC bangun. Cooldown dungeon & stok toko harian tidak direset.",
+  actBtn("house-sleep","","🌙 Tidur","alt"));
+ h+='<h4 class="dk-dh-sec">🖼️ Dekorasi (pasang di titik tetap)</h4><div class="dk-dh-grid">';
+ Object.keys(DECOR).forEach(function(id){var d=DECOR[id],owned=r.decorOwned.indexOf(id)>=0;
+  var placed=r.decorPlaced[d.slot]===id;
+  h+='<div class="dk-dh-card'+(placed?" active":"")+'"><span class="ico">'+d.icon+"</span><b>"+
+   esc(d.name)+"</b><small>"+(d.boss?"Trofi setelah menang dungeon.":d.craft?"Dari crafting dapur.":"Beli 🪙"+d.price)+"</small>"+
+   (owned?actBtn("decor-place",id,placed?"Lepas":"Pasang","alt")
+    :d.price?actBtn("decor-buy",id,"Beli 🪙"+d.price,"",(S.gold|0)>=d.price?"":"disabled")
+    :'<span class="dk-dh-empty">🔒</span>')+"</div>"});
+ h+="</div>";
+ h+='<h4 class="dk-dh-sec">🗄️ Storage lemari ('+storageTotal()+"/"+STORAGE_CAP+")</h4>";
+ var bagIds=PRODUCE_IDS.concat(ACT_IDS).concat(Object.keys(FOODS)).concat(Object.keys(CRAFTS));
+ var anyBag=false;
+ bagIds.forEach(function(id){var n=itemCount(id);if(!n)return;anyBag=true;
+  h+=rowHtml("🎒",(ITEM_NAMES[id]||(FOODS[id]&&FOODS[id].icon+" "+FOODS[id].name)||
+   (CRAFTS[id]&&CRAFTS[id].icon+" "+CRAFTS[id].name)||id)+" ×"+n,"Di tas.",
+   actBtn("storage-put",id,"Simpan 1","alt")+actBtn("storage-put5",id,"Simpan 5","alt"))});
+ if(!anyBag)h+='<div class="dk-dh-empty">Tas bahan/makanan kosong.</div>';
+ Object.keys(r.storage).forEach(function(id){var n=r.storage[id]|0;if(!n)return;
+  h+=rowHtml("🗄️",(ITEM_NAMES[id]||(FOODS[id]&&FOODS[id].icon+" "+FOODS[id].name)||
+   (CRAFTS[id]&&CRAFTS[id].icon+" "+CRAFTS[id].name)||id)+" ×"+n,"Di storage.",
+   actBtn("storage-take",id,"Ambil 1")+actBtn("storage-take5",id,"Ambil 5"))});
+ h+='<h4 class="dk-dh-sec">📜 Misi Rumah</h4>';
+ h+=rowHtml("🏠","Pulang ke Rumah","Masuk Rumah Hero 1x. Hadiah 🪙60 + ⭐15 XP",
+  r.quests.masuk?"✅":actBtn("rumah-quest","masuk","Klaim","",r.visited>=1?"":"disabled"));
+ h+=rowHtml("🖼️","Rumah Berhias","Pasang 1 dekorasi. Hadiah 🪙80 + ⭐20 XP",
+  r.quests.dekor?"✅":actBtn("rumah-quest","dekor","Klaim","",
+   Object.keys(r.decorPlaced).length?"":"disabled"));
+ h+=rowHtml("🌙","Tidur Nyenyak","Tidur di rumah 1x. Hadiah 🧪60 + ⭐15 XP",
+  r.quests.tidur?"✅":actBtn("rumah-quest","tidur","Klaim","",r.sleeps>=1?"":"disabled"));
+ return h}
+/* ================= cutscene ringan ================= */
+var cine=null;
+function showCine(lines,onDone){cine={lines:lines,i:0,onDone:onDone||null};
+ var box=el("dkDHCine");if(box)box.classList.add("show");cineRender()}
+function cineRender(){if(!cine)return;var l=cine.lines[cine.i];if(!l){cineEnd();return}
+ var n=el("dkDHCineName"),t=el("dkDHCineText");
+ if(n)n.textContent=l.icon+" "+l.name;if(t)t.textContent=l.text;
+ speak(l.name,l.text);
+ var pos=l.x!=null?{x:l.x,z:l.z}:null,c=ctx();
+ if(pos&&c&&c.face)try{c.face(pos.x,pos.z)}catch(e){}}
+function cineNext(){if(!cine)return;cine.i++;if(cine.i>=cine.lines.length)cineEnd();else cineRender()}
+function cineSkip(){cineEnd()}
+function cineEnd(){var cb=cine&&cine.onDone;cine=null;
+ var box=el("dkDHCine");if(box)box.classList.remove("show");
+ if(cb)cb()}
+/* ================= quest cerita: selesaikan langkah ================= */
+function storyComplete(stepIdx,via){var c=ensureCerita();
+ if(c.done||c.step!==stepIdx)return false; /* tidak bisa loncat */
+ var s=STORY[stepIdx];
+ if(!c.claimed["s"+stepIdx]){c.claimed["s"+stepIdx]=true;giveReward(s.reward)}
+ c.step=stepIdx+1;
+ if(c.step>=STORY.length){c.done=true;c.title="Penjaga Kristal Desa";c.finishedAt=Date.now();
+  caption("🏆 <b>Bab 1 selesai!</b> Gelar: Penjaga Kristal Desa. Hadiah "+rewardText(s.reward),6000)}
+ else{c.base=storySnapshot();
+  caption(s.icon+" <b>Langkah selesai: "+esc(s.title)+"</b> Hadiah "+rewardText(s.reward)+
+   "<br>Berikutnya: "+esc(STORY[c.step].hint),5600)}
+ sound("pop");refresh();syncStoryHud();
+ if(panelOpen("jurnal"))renderPanel("jurnal");
+ return true}
+function storyTalk(){if(run.active){say("⚔️ Selesaikan dungeon dulu ya.");return false}
+ var c=ensureCerita();if(c.done)return false;
+ var i=c.step,s=STORY[i],pos=storyTargetPos(i);
+ if(!pos||heroDistTo(pos.x,pos.z)>5.5){say("📖 Dekati dulu penanda ❗: "+s.zoneName);return false}
+ if(i===2){var need=2,have=PRODUCE_IDS.reduce(function(a,id){return a+itemCount(id)},0);
+  if(have<need){say("🌾 Bawa 2 hasil kebun dulu ya (punya "+have+"). Panen di Kebun Santai.");return false}
+  PRODUCE_IDS.forEach(function(id){if(need>0){var take=Math.min(need,itemCount(id));
+   itemAdd(id,-take);need-=take}})}
+ var lines=[{icon:s.icon,name:s.npc,text:s.line,x:pos.x,z:pos.z}];
+ if(i===7){lines.push({icon:"🎉",name:"Nara",text:"Horeee! Kristal desa bersinar lagi!",x:pos.x,z:pos.z});
+  lines.push({icon:"🎉",name:"Dodi",text:"Ketua memang penjaga desa sejati!",x:pos.x,z:pos.z});
+  lines.push({icon:"🎉",name:"Pak Tani",text:"Panen tahun ini pasti melimpah. Terima kasih, Ketua!",x:pos.x,z:pos.z});
+  celebrationUntil=Date.now()+25000}
+ showCine(lines,function(){storyComplete(i,"talk")});
+ return true}
+function storyPoll(){var c=ensureCerita();if(c.done)return;
+ var base=c.base||{};
+ if(c.step===3){var buys=0;try{buys=window.DKKota&&DKKota.ensure?DKKota.ensure().buys:((S.kota&&S.kota.buys)|0)}catch(e){}
+  if(buys>(base.kotaBuys|0)){speak("Bu Rani",STORY[3].line);storyComplete(3,"kota-buy")}}
+ else if(c.step===4){if(ensureDapur().cooked>(base.cooked|0)){
+  speak("Bu Sari",STORY[4].line);storyComplete(4,"cook")}}
+ else if(c.step===5){var soaks=0;try{soaks=window.DKPemandian&&DKPemandian.state?DKPemandian.state().soaks:((S.pemandian&&S.pemandian.soaks)|0)}catch(e){}
+  if(soaks>(base.soaks|0)){speak("Mbak Tirta",STORY[5].line);storyComplete(5,"soak")}}
+ else if(c.step===6){if(ensureDungeon().bossKills>(base.bossKills|0))storyComplete(6,"boss")}}
+function storyTeleport(){if(run.active){say("⚔️ Tidak bisa teleport saat dungeon berjalan.");return false}
+ var c=ensureCerita();if(c.done)return false;
+ var s=STORY[c.step];
+ if(!jelajahOpen()){say("🌍 Masuk Mode Jelajah dulu ya, lalu teleport dari Jurnal.");
+  try{if(window.Jelajah&&Jelajah.enter)Jelajah.enter()}catch(e){}
+  setTimeout(function(){try{if(window.Jelajah&&Jelajah.teleport)Jelajah.teleport(s.zone)}catch(e){}},900);
+  return true}
+ try{if(window.Jelajah&&Jelajah.teleport)return Jelajah.teleport(s.zone)}catch(e){}
+ return false}
+function syncStoryHud(){var e=el("dkDHStory");if(!e)return;var c=ensureCerita();
+ var show=jelajahOpen()&&!authOpen()&&!run.active;
+ e.classList.toggle("show",show);
+ if(show)e.textContent=c.done?"🏆 Penjaga Kristal Desa":
+  "📖 "+STORY[c.step].icon+" "+STORY[c.step].title+" — "+STORY[c.step].zoneName}
+/* ================= masak / crafting / makan ================= */
+function cook(id,instant){if(run.active){say("⚔️ Tidak bisa masak saat dungeon berjalan.");return false}
+ if(!hasOwn(FOODS,id))return false;var r=FOODS[id];
+ if(r.level&&(S.level|0)<r.level){say("🔒 "+r.name+" terbuka di Lv "+r.level);return false}
+ if(!canAffordIng(r.ing)){say("🍲 Bahan belum cukup: "+ingText(r.ing));return false}
+ consumeIng(r.ing);var d=ensureDapur();d.foods[id]=(d.foods[id]|0)+1;d.cooked++;
+ function done(){caption(r.icon+" <b>"+esc(r.name)+"</b> matang! Masuk tas makanan.",3600);
+  sound("pop");refresh();if(panelOpen("dapur"))renderPanel("dapur");storyPoll()}
+ if(instant){done();return true}
+ minimizePanel("dapur");var fx=el("dkDHCookFx");
+ if(fx){fx.textContent=r.icon+"💨✨";fx.classList.remove("show");void fx.offsetWidth;fx.classList.add("show");
+  setTimeout(function(){fx.classList.remove("show")},1700)}
+ caption("🍲 Hero mengaduk panci… uapnya harum!",1700);
+ setTimeout(done,hemat()?500:1500);return true}
+function craft(id){if(run.active){say("⚔️ Tidak bisa crafting saat dungeon berjalan.");return false}
+ if(!hasOwn(CRAFTS,id))return false;var r=CRAFTS[id];var d=ensureDapur();
+ if(id==="jimat_portal"&&d.jimat){say("🧿 Jimat Portal sudah kamu punya.");return false}
+ if(r.level&&(S.level|0)<r.level){say("🔒 "+r.name+" terbuka di Lv "+r.level);return false}
+ if(!canAffordIng(r.ing)){say("🔨 Bahan belum cukup: "+ingText(r.ing));return false}
+ consumeIng(r.ing);d.craftedCount++;
+ if(id==="jimat_portal"){d.jimat=true;d.jimatOn=true}
+ else if(id==="lampu_kristal"||id==="karpet_bunga"){
+  var rm=ensureRumah();if(rm.decorOwned.indexOf(id)<0)rm.decorOwned.push(id)}
+ else d.crafted[id]=(d.crafted[id]|0)+1;
+ caption(r.icon+" <b>"+esc(r.name)+"</b> selesai dibuat!",3600);sound("pop");refresh();
+ if(panelOpen("dapur"))renderPanel("dapur");syncOutfitFx(true);return true}
+function eat(id){if(!hasOwn(FOODS,id))return false;var r=FOODS[id],d=ensureDapur();if(!(d.foods[id]>0))return false;
+ d.foods[id]--;if(!d.foods[id])delete d.foods[id];
+ d.buff={id:id,until:Date.now()+r.dur};
+ if(run.active){var heal=r.buff==="regen"?0.2:0.08;
+  run.heroHp=Math.min(run.heroMax,run.heroHp+run.heroMax*heal);syncHeroHpHud()}
+ caption(r.icon+" <b>"+esc(r.name)+"</b> dimakan! "+esc(r.desc),4200);sound("pop");refresh();
+ if(panelOpen("dapur"))renderPanel("dapur");return true}
+function sellItem(kind,id){var cat=kind==="food"?FOODS:CRAFTS;if(!hasOwn(cat,id))return false;var r=cat[id],d=ensureDapur();
+ var bag=kind==="food"?d.foods:d.crafted;
+ if(!r||!r.sell||!(bag[id]>0))return false;
+ bag[id]--;if(!bag[id])delete bag[id];S.gold=(S.gold|0)+r.sell;
+ say(r.icon+" "+r.name+" terjual 🪙"+r.sell);refresh();
+ if(panelOpen("dapur"))renderPanel("dapur");return true}
+function drinkRamuan(){var d=ensureDapur();if(!(d.crafted.ramuan_kristal>0))return false;
+ d.crafted.ramuan_kristal--;if(!d.crafted.ramuan_kristal)delete d.crafted.ramuan_kristal;
+ if(run.active){run.heroHp=Math.min(run.heroMax,run.heroHp+run.heroMax*0.35);syncHeroHpHud();
+  caption("🧪 Ramuan Kristal menyembuhkan 35% HP!",3200)}
+ else{S.elixir=(S.elixir|0)+15;say("🧪 Ramuan Kristal: +15 elixir.")}
+ sound("heal");refresh();if(panelOpen("dapur"))renderPanel("dapur");return true}
+/* ================= festival ================= */
+function festivalAntar(){if(run.active){say("⚔️ Selesaikan dungeon dulu ya.");return false}
+ var n=duniaNow(),d=ensureDunia();
+ if(!isFestival()){say("🎪 Festival Panen Emas tiap hari game ke-7.");return false}
+ if(d.festivalClaimedDay===n.day){say("🎪 Hadiah antar panen festival ini sudah diambil.");return false}
+ var have=PRODUCE_IDS.reduce(function(a,id){return a+itemCount(id)},0);
+ if(have<3){say("🧺 Bawa 3 hasil kebun dulu (punya "+have+").");return false}
+ var need=3;PRODUCE_IDS.forEach(function(id){if(need>0){
+  var take=Math.min(need,itemCount(id));itemAdd(id,-take);need-=take}});
+ d.festivalClaimedDay=n.day;giveReward({gold:120,gems:2});
+ speak("Bu Sari","Terima kasih hasil panennya, Ketua! Festival makin meriah!");
+ caption("🎪 <b>Festival Panen Emas!</b> Hadiah 🪙120 + 💎2",4500);
+ refresh();if(panelOpen("dunia"))renderPanel("dunia");return true}
+function festivalTebak(pick){var n=duniaNow(),d=ensureDunia();
+ if(run.active){say("⚔️ Selesaikan dungeon dulu ya.");return false}
+ if(!isFestival())return false;
+ if(d.festivalGuessDay===n.day){say("🔮 Tebak kristal festival ini sudah dimainkan.");return false}
+ if(d.festivalAnswerDay!==n.day||d.festivalAnswer<0){
+  d.festivalAnswerDay=n.day;d.festivalAnswer=Math.floor(Math.random()*3)}
+ d.festivalGuessDay=n.day;var correct=d.festivalAnswer;
+ if(Number(pick)===correct){giveReward({elixir:60});
+  speak("Nara","Betul! Kristal itu yang bersinar. Hebat, Ketua!");
+  caption("🔮 <b>Tebakan benar!</b> +🧪60",4000)}
+ else{speak("Nara","Belum tepat, tapi semangatmu bersinar, Ketua!");
+  caption("🔮 Belum tepat. Coba lagi festival berikutnya ya!",4000)}
+ refresh();if(panelOpen("dunia"))renderPanel("dunia");return true}
+/* ================= mount & pet ================= */
+var ridingMount="",insideHouse=false,celebrationUntil=0;
+function payGold(price,label){price=Math.floor(Number(price));if(!isFinite(price)||price<0)return false;
+ if((S.gold|0)<price){say("🪙 Emas belum cukup untuk "+label+" (perlu "+price+").");sound("error");return false}
+ S.gold-=price;return true}
+function buyMount(id){if(!hasOwn(MOUNTS,id))return false;var r=MOUNTS[id],m=ensureMountPet();if(m.mounts.indexOf(id)>=0)return false;
+ if(!payGold(r.price,r.name))return false;
+ m.mounts.push(id);m.mount=id;caption(r.icon+" <b>"+esc(r.name)+"</b> kini milikmu! Panggil dari panel Mount & Pet.",4500);
+ refresh();if(panelOpen("mountpet"))renderPanel("mountpet");return true}
+function callMount(id){var m=ensureMountPet();
+ if(!hasOwn(MOUNTS,id)||m.mounts.indexOf(id)<0)return false;
+ if(run.active||insideHouse){say("🐴 Mount tidak bisa dipanggil di dungeon/rumah.");return false}
+ try{if(window.DKPemandian&&DKPemandian.soaking&&DKPemandian.soaking()){
+  say("🐴 Mount menunggu di tepi pemandian ya.");return false}}catch(e){}
+ if(ridingMount===id){ridingMount="";say(MOUNTS[id].icon+" Turun dari "+MOUNTS[id].name+".")}
+ else{ridingMount=id;m.mount=id;say(MOUNTS[id].icon+" Naik "+MOUNTS[id].name+"! Kecepatan ×"+MOUNTS[id].speed)}
+ sound("pop");if(panelOpen("mountpet"))renderPanel("mountpet");return true}
+function dismount(reason){if(!ridingMount)return false;var id=ridingMount;ridingMount="";
+ if(reason)say(MOUNTS[id].icon+" "+MOUNTS[id].name+" menunggu di luar ("+reason+").");return true}
+function buyPet(id){if(!hasOwn(PETS,id))return false;var r=PETS[id],m=ensureMountPet();if(m.pets.indexOf(id)>=0)return false;
+ if(!payGold(r.price,r.name))return false;
+ m.pets.push(id);m.pet=id;caption(r.icon+" <b>"+esc(r.name)+"</b> diadopsi! Beri nama di panel Mount & Pet.",4500);
+ speak("Bu Sari","Wah, teman baru! Rawat baik-baik ya, Ketua.");
+ refresh();if(panelOpen("mountpet"))renderPanel("mountpet");return true}
+function petElus(){var m=ensureMountPet();if(!m.pet)return false;
+ m.hearts++;sound("pop");
+ caption(PETS[m.pet].icon+" <b>"+esc(m.petName)+"</b> senang dielus ❤️",2800);
+ petHappyUntil=Date.now()+1800;refresh();
+ if(panelOpen("mountpet"))renderPanel("mountpet");return true}
+var petHappyUntil=0;
+function petFeed(usePremium){var m=ensureMountPet();if(!m.pet)return false;var d=ensureDapur();
+ if(usePremium||d.crafted.pakan_premium>0){
+  if(!(d.crafted.pakan_premium>0)){say("🌾 Tidak punya Pakan Premium. Buat di Crafting.");return false}
+  d.crafted.pakan_premium--;if(!d.crafted.pakan_premium)delete d.crafted.pakan_premium}
+ else{var foodId=Object.keys(FOODS).filter(function(id){return d.foods[id]>0})[0];
+  var prodId=PRODUCE_IDS.filter(function(id){return itemCount(id)>0})[0];
+  if(foodId){d.foods[foodId]--;if(!d.foods[foodId])delete d.foods[foodId]}
+  else if(prodId)itemAdd(prodId,-1);
+  else{say("🍲 Tidak ada makanan/pakan untuk pet. Masak atau panen dulu.");return false}}
+ m.fedAt=Date.now();m.hearts+=2;sound("pop");
+ caption(PETS[m.pet].icon+" <b>"+esc(m.petName)+"</b> kenyang 😊 Lari hero +3% selama kenyang.",3600);
+ refresh();if(panelOpen("mountpet"))renderPanel("mountpet");
+ if(panelOpen("dapur"))renderPanel("dapur");return true}
+function setPetName(v){var m=ensureMountPet();var name=sanPetName(v);
+ if(!name)return false;m.petName=name;refresh();
+ if(panelOpen("mountpet"))renderPanel("mountpet");return true}
+/* ================= rumah hero ================= */
+var HOUSE_OUT={x:-15.5,z:13.5},HOUSE_IN={x:29,z:-41};
+var HOUSE_BOUNDS={x1:26.2,x2:31.8,z1:-43.8,z2:-38.2};
+function enterHouse(){if(run.active){say("⚔️ Tidak bisa masuk rumah saat dungeon berjalan. Menyerah atau selesaikan dulu ya.");return false}
+ var p=heroPos();if(!p)return false;
+ dismount("rumah");insideHouse=true;
+ p.x=HOUSE_IN.x;p.z=HOUSE_IN.z+1.6;p._pz=p.z;
+ var r=ensureRumah();r.visited++;
+ window.__dkZoneOverride="rumah";
+ caption("🏠 <b>Rumah Hero</b> — perapian hangat, dapur, kasur, dan lemari menunggumu.",4200);
+ sound("pop");refresh();syncContextBtn();
+ if(panelOpen("rumah"))renderPanel("rumah");return true}
+function exitHouse(){var p=heroPos();if(!p)return false;
+ insideHouse=false;p.x=HOUSE_OUT.x+1.8;p.z=HOUSE_OUT.z;p._pz=p.z;
+ if(window.__dkZoneOverride==="rumah")window.__dkZoneOverride=null;
+ say("🏠 Keluar Rumah Hero.");syncContextBtn();
+ if(panelOpen("rumah"))renderPanel("rumah");return true}
+function sleepHouse(){if(run.active){say("⚔️ Tidak bisa tidur saat dungeon berjalan. Menyerah atau selesaikan dulu ya.");return false}
+ if(!isNight()){var n0=duniaNow();
+  var hh=(n0.hour<10?"0":"")+n0.hour,mm=(n0.min<10?"0":"")+n0.min;
+  caption("☀️ <b>Tidur hanya malam hari (22.00–06.00).</b> Sekarang jam "+hh+":"+mm+" — jalan-jalan, masak, atau quest dulu ya!",5200);
+  speak("Bu Sari","Belum malam, Ketua. Tidur nanti saja setelah jam sepuluh malam.");
+  return false}
+ var d=ensureDunia(),r=ensureRumah();
+ var fade=el("dkDHSleep");if(fade)fade.classList.add("show");
+ setTimeout(function(){if(fade)fade.classList.remove("show")},hemat()?700:1800);
+ var n=duniaNow();d.day=n.day+(n.hour>=7?1:0);d.minute=420;d.anchorAt=Date.now();
+ d.sleeps++;r.sleeps++;
+ var fill=el("jelHpFill"),text=el("jelHpText"),mx=heroMaxHp();
+ if(fill&&fill.style&&fill.style.setProperty)fill.style.setProperty("--uib",1);
+ if(text)text.textContent="HP "+mx+" / "+mx;
+ caption("☀️ <b>Selamat pagi, Hari "+d.day+"!</b> HP pulih penuh, NPC bangun, toko buka. Cooldown dungeon tidak direset.",5200);
+ speak("Bu Sari","Pagi, Ketua! Tidurmu nyenyak? Sarapan sudah siap.");
+ sound("pop");refresh();syncClockHud();
+ if(panelOpen("rumah"))renderPanel("rumah");
+ if(panelOpen("dunia"))renderPanel("dunia");return true}
+function buyDecor(id){if(run.active){say("⚔️ Selesaikan dungeon dulu ya.");return false}
+ if(!hasOwn(DECOR,id))return false;var d=DECOR[id],r=ensureRumah();
+ if(!d.price||r.decorOwned.indexOf(id)>=0)return false;
+ if(!payGold(d.price,d.name))return false;
+ r.decorOwned.push(id);r.decorPlaced[d.slot]=id;
+ caption(d.icon+" <b>"+esc(d.name)+"</b> dipasang di rumah!",4000);
+ refresh();syncDecor3D(true);if(panelOpen("rumah"))renderPanel("rumah");return true}
+function placeDecor(id){if(!hasOwn(DECOR,id))return false;var d=DECOR[id],r=ensureRumah();
+ if(r.decorOwned.indexOf(id)<0)return false;
+ if(r.decorPlaced[d.slot]===id)delete r.decorPlaced[d.slot];
+ else r.decorPlaced[d.slot]=id;
+ refresh();syncDecor3D(true);if(panelOpen("rumah"))renderPanel("rumah");return true}
+function storageMove(id,n,dir){if(run.active){say("⚔️ Selesaikan dungeon dulu ya.");return false}
+ if(!hasOwn(ITEM_NAMES,id)&&!hasOwn(FOODS,id)&&!hasOwn(CRAFTS,id))return false;
+ var r=ensureRumah();n=Math.max(1,clampInt(n,60));
+ if(dir>0){var take=Math.min(n,itemCount(id),STORAGE_CAP-storageTotal());
+  if(take<=0){say(storageTotal()>=STORAGE_CAP?"🗄️ Storage penuh ("+STORAGE_CAP+").":"🎒 Item tidak ada di tas.");return false}
+  itemAdd(id,-take);r.storage[id]=(r.storage[id]|0)+take}
+ else{var give=Math.min(n,r.storage[id]|0);
+  if(give<=0)return false;
+  r.storage[id]-=give;if(!r.storage[id])delete r.storage[id];itemAdd(id,give)}
+ refresh();if(panelOpen("rumah"))renderPanel("rumah");return true}
+/* ================= dungeon: inti ================= */
+var GATE={id:"dungeon",name:"Dungeon Kristal",icon:"⚔️",x:-12,z:-51,tx:-12,tz:-49.5,r:7,color:"#dc2626",
+ npc:"Dodi",quest:"Bersihkan 3 ruangan dan kalahkan Raja Goblin Kristal.",
+ desc:"Gerbang dungeon di selatan Hutan Kristal: goblin, pemanah, penyihir, dan boss."};
+var ROOMS=[{x1:-30.5,x2:-22.5},{x1:-21.5,x2:-13.5},{x1:-12.5,x2:-5.5}];
+var ARENA={z1:-55.6,z2:-52.4};
+var ENEMY_DEF={goblin:{hp:90,dmg:12,speed:1.7,range:1.35,cd:1.1,scale:1,body:0x4d7c0f,cloth:0x78350f},
+ pemanah:{hp:70,dmg:10,speed:1.5,range:6,cd:1.8,scale:0.95,body:0x65a30d,cloth:0x365314,ranged:true},
+ penyihir:{hp:80,dmg:14,speed:1.4,range:5.2,cd:2.1,scale:1,body:0x84cc16,cloth:0x4c1d95,ranged:true},
+ boss:{hp:950,dmg:26,speed:1.55,range:1.9,cd:1.3,scale:1.85,body:0x3f6212,cloth:0x581c87,boss:true}};
+var run={active:false,room:0,heroHp:0,heroMax:650,enemies:[],queue:[],projectiles:[],
+ telegraphs:[],companion:null,runId:"",chestReady:false,claimed:false,phase:1,
+ iframeUntil:0,invisUntil:0,spellCd:{},bossRef:null,addsSpawned:false,startedAt:0};
+function heroMaxHp(){var base=650;
+ try{if(typeof getHero==="function")base=getHero().hp||650}catch(e){}
+ if(buffKind()==="maxhp")base=Math.round(base*1.15);return base}
+function enemiesLeft(){return run.enemies.filter(function(e){return e.hp>0}).length+run.queue.length}
+function startRun(){var d=ensureDungeon();
+ if(run.active)return false;
+ if(cooldownLeft()>0){say("⏳ Dungeon cooldown: "+fmtWait(cooldownLeft())+" lagi.");return false}
+ var p=heroPos();if(!p){say("🌍 Masuk Mode Jelajah dulu untuk masuk dungeon.");return false}
+ dismount("dungeon");insideHouse=false;
+ d.runs++;run.active=true;run.room=1;run.heroMax=heroMaxHp();run.heroHp=run.heroMax;
+ run.enemies=[];run.projectiles=[];run.telegraphs=[];run.chestReady=false;run.claimed=false;
+ run.phase=1;run.bossRef=null;run.addsSpawned=false;run.spellCd={};
+ run.runId="run-"+Date.now()+"-"+Math.floor(Math.random()*1e6);
+ run.startedAt=Date.now();
+ p.x=-29.5;p.z=-54;p._pz=p.z;
+ var compId=d.companion,comp=COMPANIONS[compId];
+ run.companion=compId!=="none"?{id:compId,x:-29.5,z:-53,hp:comp.hp,maxHp:comp.hp,cd:0,faint:false,phase:Math.random()*6}:null;
+ spawnWave(1);
+ window.__dkZoneOverride="dungeon";
+ caption("⚔️ <b>Dungeon Kristal — Ruangan 1/3</b><br>Gelombang goblin datang! Combo ⚔️, Dash 💨 untuk dodge.",5000);
+ if(comp.line)speak(compId==="sari"?"Bu Sari":comp.name,comp.line);
+ sound("zap");refresh();syncRunHud();syncHeroHpHud();syncContextBtn();
+ if(panelOpen("dungeon"))renderPanel("dungeon");return true}
+function spawnWave(room){var hem=hemat();
+ if(room===1)run.queue=["goblin","goblin","goblin","goblin"];
+ else if(room===2)run.queue=["goblin","goblin","pemanah","goblin","penyihir","pemanah"];
+ else run.queue=["boss"];
+ fillSpawns()}
+function maxConcurrent(){return hemat()?3:4}
+function fillSpawns(){while(run.queue.length&&
+ run.enemies.filter(function(e){return e.hp>0}).length<maxConcurrent()){
+  spawnEnemy(run.queue.shift())}}
+function spawnEnemy(type,x,z){var def=ENEMY_DEF[type],rm=ROOMS[run.room-1];
+ var e={type:type,hp:def.hp,maxHp:def.hp,dmg:def.dmg,speed:def.speed,range:def.range,
+  cd:0.6+Math.random()*0.6,atkCd:def.cd,ranged:!!def.ranged,boss:!!def.boss,
+  x:x!=null?x:rm.x2-0.8-Math.random()*1.5,
+  z:z!=null?z:-54+(Math.random()-0.5)*2.2,
+  phase:Math.random()*6,hitT:0,deadT:0,teleCd:5,comboCd:8,group:null,hpBar:null,hpFill:null};
+ run.enemies.push(e);buildEnemy3D(e);
+ if(e.boss){run.bossRef=e;window.__dkZoneOverride="boss";
+  caption("👹 <b>RAJA GOBLIN KRISTAL</b><br>HP "+e.hp+" — hati-hati lingkaran merah di tanah, Dash untuk menghindar!",6000);
+  speak("Raja Goblin Kristal","Siapa berani masuk istana kristalku? Serpihan ini milikku, Ketua Desa!")}
+ return e}
+function damageEnemy(e,dmg,src){if(!e||e.hp<=0||!run.active)return false;
+ e.hp-=dmg;e.hitT=0.25;sound("pop");
+ if(e.boss)checkBossPhase();
+ if(e.hp<=0){e.hp=0;e.deadT=0.9;
+  if(e.boss)onBossDefeated();
+  else{fillSpawns();checkRoomClear()}}
+ syncRunHud();return true}
+function checkBossPhase(){var b=run.bossRef;if(!b||b.hp<=0)return;
+ var frac=b.hp/b.maxHp,newPhase=frac<0.3?3:frac<0.6?2:1;
+ if(newPhase>run.phase){run.phase=newPhase;
+  if(newPhase===2){caption("👹 <b>Fase 2!</b> Raja Goblin lebih cepat + serangan area lingkaran merah!",5000);
+   speak("Raja Goblin Kristal","Kristalku retak? Rasakan amukan tanah kristal!")}
+  else{caption("👹 <b>Fase 3!</b> Boss memanggil bantuan + serangan beruntun!",5000);
+   speak("Raja Goblin Kristal","Goblin kecil, bantu rajamu! Serang bersama-sama!");
+   if(!run.addsSpawned){run.addsSpawned=true;
+    spawnEnemy("goblin",b.x-1.6,b.z+1);spawnEnemy("goblin",b.x-1.6,b.z-1)}}}}
+function checkRoomClear(){if(!run.active||run.room>=3)return;
+ if(enemiesLeft()>0)return;
+ var d=ensureDungeon();d.roomsCleared++;
+ var cleared=run.room;run.room++;
+ if(run.companion&&run.companion.faint){run.companion.faint=false;
+  run.companion.hp=Math.round(run.companion.maxHp*0.6);
+  caption("💚 Pendamping bangun lagi!",3000)}
+ spawnWave(run.room);
+ caption("🚪 <b>Ruangan "+cleared+" bersih!</b> Pintu terbuka — "+
+  (run.room>=3?"ruangan BOSS di depan!":"masuk Ruangan "+run.room+"/3."),5000);
+ sound("pop");refresh();syncRunHud();
+ if(panelOpen("dungeon"))renderPanel("dungeon")}
+function onBossDefeated(){var d=ensureDungeon();
+ d.bossKills++;d.roomsCleared++;d.wins++;
+ run.chestReady=true;window.__dkZoneOverride="dungeon";
+ var rm=ensureRumah();if(rm.decorOwned.indexOf("trofi")<0)rm.decorOwned.push("trofi");
+ caption("🏆 <b>Raja Goblin Kristal kalah!</b> Peti harta muncul — dekati & buka petinya!",6500);
+ speak("Raja Goblin Kristal","Tidak mungkin... kristal... kembali ke desa...");
+ sound("heal");refresh();showChest3D();syncRunHud();syncContextBtn();
+ storyPoll();
+ if(panelOpen("dungeon"))renderPanel("dungeon")}
+function claimLoot(){var d=ensureDungeon();
+ if(!run.active||!run.chestReady||run.claimed||d.claimedRun===run.runId){
+  if(run.claimed||d.claimedRun===run.runId)say("🎁 Peti run ini sudah dibuka.");return false}
+ run.claimed=true;d.claimedRun=run.runId;
+ var loot={gold:220+Math.floor(Math.random()*101),
+  elixir:120+Math.floor(Math.random()*61),gems:3+Math.floor(Math.random()*4),outfit:"",at:Date.now()};
+ if(Math.random()<0.35){var cand=["mahkota","jubah"].filter(function(id){return d.outfits.indexOf(id)<0});
+  if(cand.length){loot.outfit=cand[Math.floor(Math.random()*cand.length)];d.outfits.push(loot.outfit)}
+  else loot.gems+=2}
+ d.lastLoot=loot;d.cooldownUntil=Date.now()+10*60000;
+ giveReward(loot);addXp(buffKind()==="xp"?63:50);
+ caption("🎁 <b>Peti terbuka!</b> "+rewardText(loot)+
+  (loot.outfit?" + outfit "+(loot.outfit==="mahkota"?"👑 Mahkota Kristal":"🧥 Jubah Penakluk Dungeon"):"")+
+  "<br>Cooldown dungeon 10 menit.",6500);
+ sound("heal");refresh();syncContextBtn();
+ endRun("win");return true}
+function endRun(result){var d=ensureDungeon(),p=heroPos();
+ if(result==="fail"||result==="surrender"){
+  d.fails++;d.cooldownUntil=Date.now()+2*60000}
+ run.active=false;run.enemies=[];run.queue=[];run.projectiles=[];run.telegraphs=[];
+ run.companion=null;run.bossRef=null;run.chestReady=false;
+ if(window.__dkZoneOverride==="dungeon"||window.__dkZoneOverride==="boss")
+  window.__dkZoneOverride=null;
+ clearRun3D();
+ if(p){p.x=GATE.tx;p.z=GATE.tz;p._pz=p.z}
+ syncRunHud();syncContextBtn();refresh();
+ if(panelOpen("dungeon"))renderPanel("dungeon")}
+function endRunSilent(reason){var wasActive=run.active;
+ if(cine)cineEnd();
+ run.active=false;run.enemies=[];run.queue=[];run.projectiles=[];run.telegraphs=[];
+ run.companion=null;run.bossRef=null;run.chestReady=false;run.claimed=false;
+ if(window.__dkZoneOverride==="dungeon"||window.__dkZoneOverride==="boss"||
+    window.__dkZoneOverride==="rumah")window.__dkZoneOverride=null;
+ clearRun3D();ridingMount="";insideHouse=false;
+ closePanel("dungeon");
+ if(wasActive){var p=heroPos();if(p){p.x=GATE.tx;p.z=GATE.tz;p._pz=p.z}}
+ syncRunHud();syncContextBtn();
+ return wasActive}
+function surrenderRun(){if(!run.active)return false;
+ caption("🏳️ Menyerah — kembali ke gerbang. Tidak ada resource hilang. Cooldown 2 menit.",4500);
+ endRun("surrender");return true}
+function heroTakeDamage(dmg){if(!run.active)return false;
+ var now=Date.now();
+ if(now<run.iframeUntil||now<run.invisUntil){caption("💨 Dodge! Serangan meleset.",1400);return false}
+ run.heroHp-=dmg;sound("error");syncHeroHpHud();
+ if(run.heroHp<=0){run.heroHp=0;
+  caption("💀 <b>Hero kalah…</b> Warga membawamu pulang ke gerbang. Resource & save aman. Cooldown 2 menit.",6000);
+  speak("Bu Sari","Ketua! Istirahat dulu, nanti kita coba lagi bersama.");
+  endRun("fail")}
+ return true}
+/* ================= combat hero (hook tombol existing) ================= */
+function nearestEnemy(maxDist){var p=heroPos();if(!p)return null;
+ var best=null,bd=maxDist||1e9;
+ run.enemies.forEach(function(e){if(e.hp<=0)return;
+  var d=Math.hypot(e.x-p.x,e.z-p.z);if(d<bd){bd=d;best=e}});
+ return best}
+function heroComboHit(stage){if(!run.active)return false;
+ var dmg=[0,38,48,75][stage]||38;
+ if(buffKind()==="dmg")dmg=Math.round(dmg*1.15);
+ var e=nearestEnemy(stage===3?3.0:2.5);
+ if(e){damageEnemy(e,dmg,"combo");
+  if(stage===3)run.enemies.slice().forEach(function(o){
+   if(o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.z-e.z)<=1.8)damageEnemy(o,Math.round(dmg*0.5),"combo3")});
+  return true}
+ return false}
+function heroSpinHit(){if(!run.active)return false;var p=heroPos();if(!p)return false;
+ var hit=false;run.enemies.slice().forEach(function(e){
+  if(e.hp>0&&Math.hypot(e.x-p.x,e.z-p.z)<=2.7){damageEnemy(e,30,"spin");hit=true}});
+ return hit}
+function heroSpell(kind){if(!run.active)return false;
+ var now=Date.now();
+ if(run.spellCd[kind]&&now<run.spellCd[kind]){
+  say("✨ Jurus dungeon cooldown "+Math.ceil((run.spellCd[kind]-now)/1000)+" dtk.");return false}
+ var stock=(typeof S!=="undefined"&&S.spells)?(S.spells[kind]|0):0;
+ if(stock<=0)return false; /* pesan stok dari handler existing */
+ if(kind==="lightning"){run.spellCd[kind]=now+8000;
+  run.enemies.slice().forEach(function(e){if(e.hp>0)damageEnemy(e,120,"petir")});
+  caption("⚡ Petir menyambar semua musuh ruangan! (stok tetap, cooldown jurus 8 dtk)",3200)}
+ else if(kind==="heal"){run.spellCd[kind]=now+12000;
+  run.heroHp=Math.min(run.heroMax,run.heroHp+run.heroMax*0.3);syncHeroHpHud();
+  caption("💚 Sembuh 30% HP! (stok tetap, cooldown jurus 12 dtk)",3200)}
+ else if(kind==="invis"){run.spellCd[kind]=now+12000;run.invisUntil=now+3200;
+  caption("👻 Gaib 3 detik — musuh kehilangan jejakmu!",3200)}
+ syncRunHud();return true}
+function heroDash(){if(run.active)run.iframeUntil=Date.now()+480;return run.active}
+/* ================= update run (AI) ================= */
+function updateRun(dt){if(!run.active)return;
+ var p=heroPos();if(!p)return;
+ /* clamp arena: tidak bisa keluar saat run aktif */
+ var east=ROOMS[Math.min(run.room,3)-1].x2;
+ if(run.chestReady)east=ROOMS[2].x2;
+ p.x=clampNum(p.x,ROOMS[0].x1,east,p.x);
+ p.z=clampNum(p.z,ARENA.z1,ARENA.z2,p.z);p._pz=p.z;
+ /* regen buff makanan */
+ var bk=buffKind();
+ if(bk==="regen"||bk==="speed")run.heroHp=Math.min(run.heroMax,run.heroHp+dt*(bk==="regen"?6:3));
+ var now=Date.now(),invis=now<run.invisUntil;
+ /* musuh */
+ run.enemies.slice().forEach(function(e){
+  if(e.hp<=0){e.deadT-=dt;return}
+  e.hitT=Math.max(0,e.hitT-dt);e.cd-=dt;
+  var tx=p.x,tz=p.z;
+  if(run.companion&&!run.companion.faint&&e.type==="goblin"&&
+     Math.hypot(run.companion.x-e.x,run.companion.z-e.z)<Math.hypot(p.x-e.x,p.z-e.z)*0.6){
+   tx=run.companion.x;tz=run.companion.z}
+  var dx=tx-e.x,dz=tz-e.z,dist=Math.hypot(dx,dz);
+  var speed=e.speed*(e.boss&&run.phase>=2?1.35:1);
+  if(!invis&&dist>e.range&&dist>0.01){
+   e.x+=dx/dist*speed*dt;e.z+=dz/dist*speed*dt}
+  var rm=ROOMS[run.room-1];
+  e.x=clampNum(e.x,rm.x1,rm.x2,e.x);e.z=clampNum(e.z,ARENA.z1,ARENA.z2,e.z);
+  if(!invis&&e.cd<=0&&dist<=e.range+0.15){
+   e.cd=e.atkCd*(e.boss&&run.phase>=3?0.65:1);
+   e.atkT=0.35;
+   if(e.ranged){run.projectiles.push({x:e.x,z:e.z,tx:p.x,tz:p.z,
+     vx:(p.x-e.x)/(dist||1)*7,vz:(p.z-e.z)/(dist||1)*7,dmg:e.dmg,life:1.6,group:null});
+    buildProjectile3D(run.projectiles[run.projectiles.length-1])}
+   else if(tx===p.x)heroTakeDamage(e.dmg);
+   else if(run.companion)companionTakeDamage(e.dmg)}
+  /* boss telegraph */
+  if(e.boss&&run.phase>=2&&!invis){e.teleCd-=dt;
+   if(e.teleCd<=0){e.teleCd=run.phase>=3?4.2:6;
+    addTelegraph(p.x,p.z,2.2,55);
+    if(run.phase>=3){addTelegraph(p.x+1.8,p.z+0.8,1.8,45,0.45);
+     addTelegraph(p.x-1.8,p.z-0.8,1.8,45,0.9)}}}});
+ /* proyektil */
+ run.projectiles=run.projectiles.filter(function(pr){
+  pr.life-=dt;pr.x+=pr.vx*dt;pr.z+=pr.vz*dt;
+  if(Math.hypot(pr.x-p.x,pr.z-p.z)<=0.55){heroTakeDamage(pr.dmg);removeObj3D(pr.group);return false}
+  if(pr.life<=0){removeObj3D(pr.group);return false}
+  if(pr.group)pr.group.position.set(pr.x,1.1,pr.z);return true});
+ /* telegraph */
+ run.telegraphs=run.telegraphs.filter(function(t){
+  t.t-=dt;
+  if(t.group)t.group.material.opacity=t.t>0.25?0.35+0.3*Math.sin(Date.now()/90):0.75;
+  if(t.t<=0){if(Math.hypot(p.x-t.x,p.z-t.z)<=t.r)heroTakeDamage(t.dmg);
+   if(run.companion&&Math.hypot(run.companion.x-t.x,run.companion.z-t.z)<=t.r)
+    companionTakeDamage(Math.round(t.dmg*0.6));
+   removeObj3D(t.group);return false}
+  return true});
+ /* pendamping */
+ updateCompanion(dt);
+ /* bersihkan mayat */
+ run.enemies=run.enemies.filter(function(e){
+  if(e.hp<=0&&e.deadT<=0){removeObj3D(e.group);return false}return true});
+ syncRunHud();syncHeroHpHud()}
+function addTelegraph(x,z,r,dmg,delay){var t={x:x,z:z,r:r,dmg:dmg,t:1.1+(delay||0),group:null};
+ run.telegraphs.push(t);buildTelegraph3D(t);return t}
+function companionTakeDamage(dmg){var c=run.companion;if(!c||c.faint)return;
+ c.hp-=dmg;if(c.hp<=0){c.hp=0;c.faint=true;
+  caption("💫 "+esc(COMPANIONS[c.id].name)+" pingsan — bangun setelah ruangan bersih.",4000)}}
+function updateCompanion(dt){var c=run.companion,p=heroPos();if(!c||!p)return;
+ if(c.faint)return;var def=COMPANIONS[c.id];c.cd-=dt;
+ var target=nearestEnemy(9);
+ var tx=p.x-1.1,tz=p.z+0.9;
+ if(target&&def.range>2){tx=p.x-1.4;tz=p.z+1.1}
+ var dx=tx-c.x,dz=tz-c.z,dist=Math.hypot(dx,dz);
+ if(dist>0.35){c.x+=dx/dist*3.4*dt;c.z+=dz/dist*3.4*dt;c.moving=true}else c.moving=false;
+ c.x=clampNum(c.x,ROOMS[0].x1,ROOMS[2].x2,c.x);
+ c.z=clampNum(c.z,ARENA.z1,ARENA.z2,c.z);
+ if(c.cd<=0){
+  if(c.id==="sari"){c.cd=def.cd;
+   if(run.heroHp<run.heroMax){run.heroHp=Math.min(run.heroMax,run.heroHp+def.heal);
+    caption("💚 Bu Sari menyembuhkan +"+def.heal+" HP",2400);syncHeroHpHud()}}
+  else if(target&&Math.hypot(target.x-c.x,target.z-c.z)<=def.range+1.2){
+   c.cd=def.cd;damageEnemy(target,def.dmg,"companion")}}}
+function syncHeroHpHud(){if(!run.active)return;
+ var fill=el("jelHpFill"),text=el("jelHpText");
+ if(fill&&fill.style&&fill.style.setProperty)
+  fill.style.setProperty("--uib",Math.max(0,run.heroHp/run.heroMax));
+ if(text)text.textContent="HP "+Math.ceil(run.heroHp)+" / "+run.heroMax}
+function syncRunHud(){var boss=el("dkDHBoss"),room=el("dkDHRoom");
+ if(document.body)document.body.classList.toggle("dk-boss-active",
+  !!(run.active&&run.bossRef&&run.bossRef.hp>0));
+ if(boss){var show=run.active&&run.bossRef&&run.bossRef.hp>0;
+  boss.classList.toggle("show",!!show);
+  if(show){var f=el("dkDHBossFill");
+   if(f)f.style.transform="scaleX("+Math.max(0,run.bossRef.hp/run.bossRef.maxHp)+")";
+   var n=el("dkDHBossName");
+   if(n)n.textContent="👹 Raja Goblin Kristal — Fase "+run.phase+"/3"}}
+ if(room){var showRoom=run.active&&!(run.bossRef&&run.bossRef.hp>0);
+  room.classList.toggle("show",!!showRoom);
+  if(showRoom)room.textContent=run.chestReady?"🎁 Buka peti harta!":
+   "⚔️ Dungeon • Ruangan "+(run.room>=3?"BOSS":run.room+"/3")+" • musuh "+enemiesLeft()+
+   " • HP "+Math.ceil(run.heroHp)+"/"+run.heroMax}
+ syncStoryHud()}
+/* ================= klaim quest generik ================= */
+function claimQuest(kind,id){var map={
+ dungeon:[ensureDungeon,DUNGEON_QUESTS],
+ dapur:[ensureDapur,[{id:"masak1",reward:{gold:60,xp:15},ready:function(){return ensureDapur().cooked>=1}},
+  {id:"craft1",reward:{elixir:60,xp:15},ready:function(){return ensureDapur().craftedCount>=1}}]],
+ mountpet:[ensureMountPet,[{id:"mount1",reward:{gems:3,xp:25},ready:function(){return ensureMountPet().mounts.length>=1}},
+  {id:"pet1",reward:{gold:100,xp:20},ready:function(){return ensureMountPet().pets.length>=1}}]],
+ rumah:[ensureRumah,[{id:"masuk",reward:{gold:60,xp:15},ready:function(){return ensureRumah().visited>=1}},
+  {id:"dekor",reward:{gold:80,xp:20},ready:function(){return Object.keys(ensureRumah().decorPlaced).length>=1}},
+  {id:"tidur",reward:{elixir:60,xp:15},ready:function(){return ensureRumah().sleeps>=1}}]]};
+ var entry=map[kind];if(!entry)return false;
+ var st=entry[0](),q=entry[1].filter(function(x){return x.id===id})[0];
+ if(!q||st.quests[id])return false;
+ var ready=q.ready?q.ready():(st[q.stat]||0)>=q.target;
+ if(!ready){say("📜 Misi belum selesai.");return false}
+ st.quests[id]=true;giveReward(q.reward);
+ caption("📜 <b>Misi selesai!</b> Hadiah "+rewardText(q.reward),4200);
+ sound("pop");refresh();
+ Object.keys(PANELS).forEach(function(k){if(panelOpen(k))renderPanel(k)});
+ return true}
+/* ================= dispatcher aksi panel ================= */
+function handleAction(act,arg){
+ if(act==="dungeon-start"){minimizePanel("dungeon");startRun()}
+ else if(act==="dungeon-surrender")surrenderRun();
+ else if(act==="dungeon-companion"){if(hasOwn(COMPANIONS,arg))ensureDungeon().companion=arg;refresh();renderPanel("dungeon")}
+ else if(act==="dungeon-outfit"){var d=ensureDungeon();
+  if(arg==="mahkota"||arg==="jubah")d.outfit=d.outfit===arg?"":arg;
+  refresh();renderPanel("dungeon");syncOutfitFx(true)}
+ else if(act==="dungeon-quest")claimQuest("dungeon",arg);
+ else if(act==="story-teleport"){minimizePanel("jurnal");storyTeleport()}
+ else if(act==="story-talk"){minimizePanel("jurnal");storyTalk()}
+ else if(act==="dapur-tab"){if(["masak","craft","tas"].indexOf(arg)>=0)dapurTab=arg;renderPanel("dapur")}
+ else if(act==="cook")cook(arg);
+ else if(act==="craft")craft(arg);
+ else if(act==="eat")eat(arg);
+ else if(act==="sell-food")sellItem("food",arg);
+ else if(act==="sell-craft")sellItem("craft",arg);
+ else if(act==="drink")drinkRamuan();
+ else if(act==="feed-premium")petFeed(true);
+ else if(act==="jimat-toggle"){var dd=ensureDapur();dd.jimatOn=!dd.jimatOn;
+  refresh();renderPanel("dapur");syncOutfitFx(true)}
+ else if(act==="dapur-quest")claimQuest("dapur",arg);
+ else if(act==="festival-antar")festivalAntar();
+ else if(act==="festival-tebak")festivalTebak(arg);
+ else if(act==="mount-buy")buyMount(arg);
+ else if(act==="mount-call")callMount(arg);
+ else if(act==="mount-saddle"){if(["ungu","emas","teal","merah"].indexOf(arg)>=0)ensureMountPet().saddle=arg;refresh();renderPanel("mountpet");syncMount3D(true)}
+ else if(act==="pet-buy")buyPet(arg);
+ else if(act==="pet-select"){var mp=ensureMountPet();if(hasOwn(PETS,arg)&&mp.pets.indexOf(arg)>=0)mp.pet=arg;refresh();renderPanel("mountpet");syncPet3D(true)}
+ else if(act==="pet-elus")petElus();
+ else if(act==="pet-feed")petFeed(false);
+ else if(act==="pet-color"){if(["oranye","putih","hitam","cokelat"].indexOf(arg)>=0)ensureMountPet().petColor=arg;refresh();renderPanel("mountpet");syncPet3D(true)}
+ else if(act==="mountpet-quest")claimQuest("mountpet",arg);
+ else if(act==="house-enter"){minimizePanel("rumah");enterHouse()}
+ else if(act==="house-exit")exitHouse();
+ else if(act==="house-sleep")sleepHouse();
+ else if(act==="decor-buy")buyDecor(arg);
+ else if(act==="decor-place")placeDecor(arg);
+ else if(act==="storage-put")storageMove(arg,1,1);
+ else if(act==="storage-put5")storageMove(arg,5,1);
+ else if(act==="storage-take")storageMove(arg,1,-1);
+ else if(act==="storage-take5")storageMove(arg,5,-1);
+ else if(act==="rumah-quest")claimQuest("rumah",arg);
+}
+/* ================= 3D prosedural (shared material/geometri) ================= */
+var st3={scene:null,group:null,raf:0,last:0,gateRing:null,doors:[],chest:null,chestLid:null,
+ companionGroup:null,companionId:"",mountGroup:null,mountId:"",mountParts:null,
+ petGroup:null,petId:"",petPos:{x:0,z:12},petParts:null,outfitGroup:null,outfitKey:"",
+ decorGroups:{},festivalGroup:null,lampGroup:null,sleepGroup:null,marker:null,markerBang:null,
+ celebGroup:null,weatherPts:null,weatherKind:"",torchFlames:[]};
+var MATS={},GEOS={};
+function mat(color,opts){opts=opts||{};return new THREE.MeshLambertMaterial({color:color,
+ emissive:opts.emissive||0x000000,transparent:!!opts.transparent,
+ opacity:opts.opacity==null?1:opts.opacity,side:opts.double?THREE.DoubleSide:THREE.FrontSide})}
+function M(color){if(!MATS[color])MATS[color]=mat(color);return MATS[color]}
+function mesh(parent,geo,material,x,y,z){var m=new THREE.Mesh(geo,material);
+ m.position.set(x||0,y||0,z||0);m.receiveShadow=true;parent.add(m);return m}
+function box(parent,w,h,d,material,x,y,z){var key="b"+w+"_"+h+"_"+d;
+ if(!GEOS[key])GEOS[key]=new THREE.BoxGeometry(w,h,d);
+ return mesh(parent,GEOS[key],material,x,y,z)}
+function cyl(parent,rt,rb,h,material,x,y,z,seg){var key="c"+rt+"_"+rb+"_"+h+"_"+(seg||10);
+ if(!GEOS[key])GEOS[key]=new THREE.CylinderGeometry(rt,rb,h,seg||10);
+ return mesh(parent,GEOS[key],material,x,y,z)}
+function sph(parent,r,material,x,y,z,sx,sy,sz){var key="s"+r;
+ if(!GEOS[key])GEOS[key]=new THREE.SphereGeometry(r,12,9);
+ var m=mesh(parent,GEOS[key],material,x,y,z);m.scale.set(sx||1,sy||1,sz||1);return m}
+function cone(parent,r,h,material,x,y,z,seg){var key="k"+r+"_"+h+"_"+(seg||10);
+ if(!GEOS[key])GEOS[key]=new THREE.ConeGeometry(r,h,seg||10);
+ return mesh(parent,GEOS[key],material,x,y,z)}
+function textSprite(text,scale,bg){var cv=document.createElement("canvas");cv.width=320;cv.height=84;
+ var g=cv.getContext("2d");g.fillStyle=bg||"rgba(59,29,94,.92)";
+ g.beginPath();if(g.roundRect)g.roundRect(6,10,308,64,18);else g.rect(6,10,308,64);g.fill();
+ g.fillStyle="#fff";g.font="bold 34px sans-serif";g.textAlign="center";g.textBaseline="middle";
+ g.fillText(text,160,44);
+ var tex=new THREE.CanvasTexture(cv);
+ var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sp.scale.set(scale||2,(scale||2)*0.26,1);return sp}
+function disposeGroup(g){if(!g)return;
+ g.traverse(function(o){if(o.geometry&&o.geometry.dispose)o.geometry.dispose();
+  if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+   if(m.map&&m.map.dispose)m.map.dispose();if(m.dispose)m.dispose()})}});
+ if(g.parent)g.parent.remove(g)}
+function removeObj3D(g){disposeGroup(g)}
+function buildPersonLike(def){var g=new THREE.Group(),arms=[],legs=[];
+ var hips=new THREE.Group();hips.position.y=0.78;g.add(hips);
+ cyl(hips,0.27,0.37,0.78,M(def.dress),0,0.34,0,12);
+ box(hips,0.54,0.14,0.36,M(def.accent),0,0.62,0);
+ if(def.skirt)cone(hips,0.44,0.62,M(def.dress),0,-0.18,0,12);
+ var head=new THREE.Group();head.position.y=1.0;hips.add(head);
+ sph(head,0.29,M(def.skin),0,0,0,0.92,1.05,0.95);
+ sph(head,0.035,M(0x111827),0.1,0.03,0.26);sph(head,0.035,M(0x111827),-0.1,0.03,0.26);
+ if(def.hijab){sph(head,0.35,M(def.hijab),0,0.06,-0.05,1,1.14,0.94);
+  box(hips,0.56,0.6,0.14,M(def.hijab),0,0.4,-0.25)}
+ else sph(head,0.31,M(def.hair||0x3b2314),0,0.15,-0.05,0.97,0.64,0.97);
+ [-1,1].forEach(function(s){var arm=new THREE.Group();arm.position.set(s*0.37,0.62,0);hips.add(arm);
+  cyl(arm,0.1,0.085,0.34,M(def.dress),0,-0.15,0,9);
+  cyl(arm,0.075,0.065,0.32,M(def.skin),0,-0.46,0,9);arms.push(arm);
+  var leg=new THREE.Group();leg.position.set(s*0.16,0.78,0);g.add(leg);
+  cyl(leg,0.11,0.09,0.7,M(def.pants||0x5b3418),0,-0.35,0,9);
+  box(leg,0.18,0.09,0.28,M(0x44403c),0,-0.74,0.05);legs.push(leg)});
+ g.userData={hips:hips,head:head,arms:arms,legs:legs};return g}
+function animatePerson(g,t,moving,phase){if(!g||!g.userData.arms)return;var u=g.userData;
+ var ph=t*(moving?8:2)+(phase||0);
+ u.hips.position.y=0.78+(moving?Math.abs(Math.sin(ph))*0.06:Math.sin(ph)*0.02);
+ u.arms[0].rotation.x=moving?-Math.sin(ph)*0.65:Math.sin(ph)*0.12;
+ u.arms[1].rotation.x=moving?Math.sin(ph)*0.65:-Math.sin(ph)*0.12;
+ u.legs[0].rotation.x=moving?Math.sin(ph)*0.6:0;
+ u.legs[1].rotation.x=moving?-Math.sin(ph)*0.6:0}
+function buildGoblin(e){var def=ENEMY_DEF[e.type],g=new THREE.Group();
+ var s=def.scale;g.scale.set(s,s,s);
+ var hips=new THREE.Group();hips.position.y=0.62;g.add(hips);
+ cyl(hips,0.3,0.4,0.66,M(def.cloth),0,0.3,0,10);
+ box(hips,0.56,0.13,0.38,M(0xf59e0b),0,0.55,0);
+ var head=new THREE.Group();head.position.y=0.88;hips.add(head);
+ sph(head,0.32,M(def.body),0,0,0,1,0.92,0.95);
+ cone(head,0.11,0.42,M(def.body),0.42,0.08,0,6).rotation.z=-1.25;
+ cone(head,0.11,0.42,M(def.body),-0.42,0.08,0,6).rotation.z=1.25;
+ sph(head,0.05,M(0xef4444),0.12,0.05,0.28);sph(head,0.05,M(0xef4444),-0.12,0.05,0.28);
+ cone(head,0.05,0.14,M(0xffffff),0.1,-0.16,0.27,5);
+ cone(head,0.05,0.14,M(0xffffff),-0.1,-0.16,0.27,5);
+ if(e.boss){for(var i=0;i<6;i++){var a=i/6*Math.PI*2;
+   cone(head,0.1,0.5,mat(0xa855f7,{emissive:0x6d28d9}),
+    Math.cos(a)*0.3,0.42,Math.sin(a)*0.3,5)}
+  var crown=mesh(head,new THREE.TorusGeometry(0.33,0.07,8,18),M(0xf59e0b),0,0.3,0);
+  crown.rotation.x=Math.PI/2.15;
+  sph(hips,0.2,mat(0xc084fc,{emissive:0x7c3aed}),0,0.38,0.34)}
+ var arms=[],legs=[];
+ [-1,1].forEach(function(sd){var arm=new THREE.Group();arm.position.set(sd*0.4,0.55,0);hips.add(arm);
+  cyl(arm,0.09,0.08,0.55,M(def.body),0,-0.27,0,8);arms.push(arm);
+  var leg=new THREE.Group();leg.position.set(sd*0.17,0.62,0);g.add(leg);
+  cyl(leg,0.11,0.09,0.58,M(0x44403c),0,-0.29,0,8);legs.push(leg)});
+ if(e.type==="pemanah"){var bow=mesh(arms[1],new THREE.TorusGeometry(0.42,0.035,6,14,Math.PI),
+   M(0x92400e),0,-0.55,0.15);bow.rotation.z=-Math.PI/2}
+ else if(e.type==="penyihir"){cyl(arms[1],0.035,0.035,0.9,M(0x6b4423),0,-0.5,0.1,6);
+  sph(arms[1],0.13,mat(0xc084fc,{emissive:0x7c3aed}),0,-0.02,0.1)}
+ else{box(arms[1],0.09,e.boss?1.15:0.72,0.16,M(0xd6d3d1),0,-0.75,0.08);
+  box(arms[1],0.3,0.07,0.2,M(0xf59e0b),0,-0.45,0.08)}
+ var label=textSprite(e.boss?"👹 Raja Goblin Kristal":
+  e.type==="pemanah"?"🏹 Goblin Pemanah":e.type==="penyihir"?"🧙 Goblin Penyihir":"👺 Goblin",
+  e.boss?3.2:1.9,e.boss?"rgba(127,29,29,.94)":"rgba(54,83,20,.92)");
+ label.position.y=1.95;g.add(label);
+ var hpBg=box(g,0.9,0.11,0.03,M(0x1f2937),0,1.72,0);
+ var hpFill=box(g,0.86,0.08,0.04,mat(0x22c55e,{emissive:0x14532d}),0,1.72,0.01);
+ hpBg.visible=false;hpFill.visible=false;
+ g.userData={hips:hips,head:head,arms:arms,legs:legs,hpBg:hpBg,hpFill:hpFill};
+ g.position.set(e.x,0,e.z);return g}
+function buildEnemy3D(e){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ e.group=buildGoblin(e);c.scene.add(e.group)}
+function buildProjectile3D(pr){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ pr.group=sph(c.scene,0.13,mat(0xc084fc,{emissive:0x7c3aed}),pr.x,1.1,pr.z)}
+function buildTelegraph3D(t){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ var m=mesh(c.scene,new THREE.CircleGeometry(t.r,28),
+  mat(0xef4444,{emissive:0x991b1b,transparent:true,opacity:0.45,double:true}),t.x,0.06,t.z);
+ m.rotation.x=-Math.PI/2;t.group=m}
+function showChest3D(){if(st3.chest)st3.chest.visible=true}
+function clearRun3D(){run.enemies.forEach(function(e){removeObj3D(e.group)});
+ run.projectiles.forEach(function(p){removeObj3D(p.group)});
+ run.telegraphs.forEach(function(t){removeObj3D(t.group)});
+ if(st3.companionGroup){disposeGroup(st3.companionGroup);st3.companionGroup=null;st3.companionId=""}
+ if(st3.chest)st3.chest.visible=false}
+function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
+ st3.doors=[];st3.torchFlames=[];st3.decorGroups={};
+ var hem=hemat(),g=new THREE.Group();g.name="dkDuniaHidup";c.scene.add(g);
+ st3.group=g;st3.scene=c.scene;
+ /* ---- gerbang dungeon ---- */
+ var gate=new THREE.Group();gate.position.set(GATE.x,0,GATE.z);g.add(gate);
+ [-1.9,1.9].forEach(function(x){cyl(gate,0.42,0.55,4.4,M(0x44403c),x,2.2,0,9);
+  cone(gate,0.55,1.3,mat(0xa855f7,{emissive:0x6d28d9}),x,5.0,0,7)});
+ box(gate,4.6,0.55,0.8,M(0x292524),0,4.45,0);
+ var ring=mesh(gate,new THREE.TorusGeometry(1.55,0.16,10,28),
+  mat(0xc084fc,{emissive:0x7c3aed}),0,2.1,0);st3.gateRing=ring;
+ var disc=mesh(gate,new THREE.CircleGeometry(1.45,28),
+  mat(0x7c3aed,{emissive:0x4c1d95,transparent:true,opacity:0.55,double:true}),0,2.1,-0.05);
+ var gl=textSprite("⚔️ Dungeon Kristal",3.0,"rgba(127,29,29,.94)");gl.position.y=5.6;gate.add(gl);
+ /* ---- arena 3 ruangan ---- */
+ var arena=new THREE.Group();g.add(arena);st3.arenaGroup=arena;
+ var floor=box(arena,26.4,0.12,4.4,M(0x3f3a4a),-18,0.02,-54);
+ for(var rx=-30;rx<=-6;rx+=2)box(arena,0.08,0.14,4.2,M(0x57506b),rx,0.04,-54);
+ box(arena,26.4,2.6,0.5,M(0x292524),-18,1.3,-56.1);
+ box(arena,26.4,0.7,0.5,M(0x292524),-18,0.35,-51.9); /* pagar selatan rendah: kamera tidak tertutup */
+ box(arena,0.5,2.6,4.4,M(0x292524),-31.1,1.3,-54);
+ box(arena,0.5,2.6,4.4,M(0x292524),-4.9,1.3,-54);
+ [-22,-13].forEach(function(dx,i){var door=new THREE.Group();door.position.set(dx,0,-54);arena.add(door);
+  for(var b=-1.5;b<=1.5;b+=0.75)cyl(door,0.07,0.07,2.5,M(0x78716c),b*0.4,1.25,b,6);
+  box(door,0.16,0.3,3.4,M(0xf59e0b),0,2.45,0);
+  var dl=textSprite(i===0?"Ruangan 2":"👹 BOSS",2.0,"rgba(127,29,29,.92)");
+  dl.position.y=3.1;door.add(dl);st3.doors.push(door)});
+ for(var px=-29;px<=-7;px+=3.6){[-55.7,-52.3].forEach(function(pz){
+  cone(arena,0.32,1.7,mat(0xa855f7,{emissive:0x6d28d9}),px,0.85,pz,7)})}
+ var torchPos=[[-29,-52.3],[-23.5,-55.7],[-20,-52.3],[-14.5,-55.7],[-11,-52.3],[-6.5,-55.7]];
+ torchPos.forEach(function(tp,i){if(hem&&i%2)return;
+  cyl(arena,0.06,0.08,1.3,M(0x6b4423),tp[0],0.65,tp[1],7);
+  var fl=cone(arena,0.2,0.55,mat(0xf59e0b,{emissive:0xb45309}),tp[0],1.55,tp[1],8);
+  st3.torchFlames.push(fl)});
+ ROOMS.forEach(function(rm,i){var rc=mesh(arena,new THREE.RingGeometry(0.9,1.1,26),
+   mat(0xc084fc,{emissive:0x6d28d9,transparent:true,opacity:0.8,double:true}),
+   (rm.x1+rm.x2)/2,0.1,-54);rc.rotation.x=-Math.PI/2;
+  var rl=textSprite(i===2?"👹 Ruangan BOSS":"Ruangan "+(i+1),2.2);rl.position.set((rm.x1+rm.x2)/2,3.4,-55.8);arena.add(rl)});
+ /* peti loot */
+ var chest=new THREE.Group();chest.position.set(-6.3,0,-54);arena.add(chest);
+ box(chest,1.05,0.62,0.72,M(0x92400e),0,0.31,0);
+ var lid=box(chest,1.1,0.3,0.76,M(0xb45309),0,0.74,-0.1);st3.chestLid=lid;
+ box(chest,0.22,0.3,0.08,M(0xf59e0b),0,0.55,0.38);
+ sph(chest,0.2,mat(0xfde68a,{emissive:0xb45309}),0,1.05,0);
+ var cl=textSprite("🎁 Peti Harta",2.0);cl.position.y=1.7;chest.add(cl);
+ chest.visible=false;st3.chest=chest;
+ /* ---- rumah hero: eksterior desa + interior ---- */
+ var house=new THREE.Group();house.position.set(HOUSE_OUT.x,0,HOUSE_OUT.z);g.add(house);st3.houseGroup=house;
+ box(house,4.4,2.7,3.6,M(0xfde8d7),0,1.35,0);
+ cone(house,3.4,1.7,M(0x7c2d12),0,3.55,0,4).rotation.y=Math.PI/4;
+ box(house,0.95,1.8,0.14,M(0x6b4423),0.6,0.9,1.85);
+ sph(house,0.07,M(0xf59e0b),0.25,0.95,1.95);
+ box(house,0.85,0.85,0.1,mat(0xfde68a,{emissive:0xb45309}),-1.2,1.65,1.83);
+ cyl(house,0.22,0.28,1.1,M(0x78716c),1.5,3.6,-0.7,8);
+ var hl=textSprite("🏠 Rumah Hero",2.6);hl.position.y=4.9;house.add(hl);
+ var inner=new THREE.Group();g.add(inner);st3.innerGroup=inner;
+ box(inner,6.4,0.12,6.4,M(0x9a6b3f),HOUSE_IN.x,0.02,HOUSE_IN.z);
+ for(var fx=-2.7;fx<=2.7;fx+=0.9)box(inner,0.06,0.14,6.2,M(0x7c4a21),HOUSE_IN.x+fx,0.04,HOUSE_IN.z);
+ box(inner,6.4,2.8,0.4,M(0xe7d8c9),HOUSE_IN.x,1.4,HOUSE_IN.z-3.2);
+ box(inner,0.4,2.8,6.4,M(0xe7d8c9),HOUSE_IN.x-3.2,1.4,HOUSE_IN.z);
+ box(inner,0.4,2.8,6.4,M(0xe7d8c9),HOUSE_IN.x+3.2,1.4,HOUSE_IN.z);
+ /* perapian + api */
+ box(inner,1.3,1.5,0.6,M(0x78716c),HOUSE_IN.x-2.2,0.75,HOUSE_IN.z-2.8);
+ var fire=cone(inner,0.34,0.8,mat(0xf97316,{emissive:0xc2410c}),HOUSE_IN.x-2.2,0.5,HOUSE_IN.z-2.45,8);
+ st3.torchFlames.push(fire);
+ /* meja dapur + panci */
+ box(inner,1.7,0.85,0.8,M(0x6b4423),HOUSE_IN.x+2.1,0.43,HOUSE_IN.z-2.7);
+ cyl(inner,0.34,0.3,0.34,M(0x44403c),HOUSE_IN.x+2.1,1.03,HOUSE_IN.z-2.7,12);
+ sph(inner,0.2,mat(0xffffff,{transparent:true,opacity:0.55}),HOUSE_IN.x+2.1,1.45,HOUSE_IN.z-2.7);
+ var dl2=textSprite("🍲 Dapur",1.7);dl2.position.set(HOUSE_IN.x+2.1,2.1,HOUSE_IN.z-2.7);inner.add(dl2);
+ /* kasur */
+ box(inner,1.5,0.42,2.5,M(0x6b4423),HOUSE_IN.x-2.2,0.21,HOUSE_IN.z+1.6);
+ box(inner,1.4,0.24,2.35,M(0x7c3aed),HOUSE_IN.x-2.2,0.52,HOUSE_IN.z+1.6);
+ box(inner,0.85,0.18,0.55,M(0xffffff),HOUSE_IN.x-2.2,0.62,HOUSE_IN.z+0.65);
+ var bl=textSprite("🌙 Kasur",1.6);bl.position.set(HOUSE_IN.x-2.2,1.7,HOUSE_IN.z+1.6);inner.add(bl);
+ /* lemari storage */
+ box(inner,1.5,2.2,0.65,M(0x92400e),HOUSE_IN.x+2.3,1.1,HOUSE_IN.z+1.8);
+ box(inner,0.06,1.7,0.06,M(0xf59e0b),HOUSE_IN.x+2.3,1.1,HOUSE_IN.z+2.15);
+ var sl=textSprite("🗄️ Storage",1.7);sl.position.set(HOUSE_IN.x+2.3,2.7,HOUSE_IN.z+1.8);inner.add(sl);
+ /* jendela */
+ box(inner,1.1,1.0,0.1,mat(0xbae6fd,{emissive:0x0369a1}),HOUSE_IN.x,1.8,HOUSE_IN.z-2.98);
+ /* dekorasi slots */
+ st3.decorGroups=buildDecor(inner);
+ /* ---- festival bunting/lampion desa+kota ---- */
+ var fest=new THREE.Group();g.add(fest);st3.festivalGroup=fest;
+ [[0,4],[25,-22]].forEach(function(center){
+  var cols=[0xef4444,0xf59e0b,0x22c55e,0x38bdf8,0xa855f7];
+  for(var i=0;i<(hem?8:14);i++){var t=i/((hem?8:14)-1);
+   cone(fest,0.22,0.42,M(cols[i%5]),center[0]-3+t*6,3.4-Math.sin(t*Math.PI)*0.5,center[1],4).rotation.x=Math.PI}
+  for(var j=0;j<(hem?3:6);j++)
+   sph(fest,0.24,mat(0xf59e0b,{emissive:0xb45309}),center[0]-2.5+j,2.7,center[1]+1.6)});
+ var fl2=textSprite("🎪 Festival Panen Emas",3.2,"rgba(180,83,9,.94)");
+ fl2.position.set(0,4.6,4);fest.add(fl2);fest.visible=false;
+ /* ---- lampu malam + ikon tidur ---- */
+ var lamps=new THREE.Group();g.add(lamps);st3.lampGroup=lamps;
+ [[-6,6],[6,6],[-6,-6],[6,-6],[22.4,-20.3],[27.8,-20.6],[25,-25]].forEach(function(p){
+  cyl(lamps,0.07,0.09,2.4,M(0x44403c),p[0],1.2,p[1],7);
+  sph(lamps,0.22,mat(0xfde68a,{emissive:0xb45309}),p[0],2.55,p[1])});
+ lamps.visible=false;
+ var sleepG=new THREE.Group();g.add(sleepG);st3.sleepGroup=sleepG;
+ [[-8,7],[7,-9],[25,-20.5],[29.6,-20.2],[20.8,-20.2]].forEach(function(p){
+  var s=textSprite("💤",1.1,"rgba(30,27,75,.9)");s.position.set(p[0],2.9,p[1]);sleepG.add(s)});
+ sleepG.visible=false;
+ /* ---- penanda cerita + perayaan ---- */
+ var marker=new THREE.Group();g.add(marker);st3.marker=marker;
+ cyl(marker,0.5,0.7,3.2,mat(0xf59e0b,{emissive:0xb45309,transparent:true,opacity:0.28}),0,1.6,0,12);
+ var bang=textSprite("❗",1.0,"rgba(245,158,11,.95)");bang.position.y=3.6;marker.add(bang);
+ st3.markerBang=bang;
+ var celeb=new THREE.Group();g.add(celeb);st3.celebGroup=celeb;
+ [{name:"Bu Sari",dress:0xdb2777,accent:0xfde68a,skin:0xfde0c0,hijab:0xec4899,skirt:true},
+  {name:"Pak Tani",dress:0x059669,accent:0xfde68a,skin:0xe8b48c,pants:0x57534e},
+  {name:"Nara",dress:0x2563eb,accent:0x38bdf8,skin:0xfcd9b0,hair:0x4c1d95},
+  {name:"Dodi",dress:0xd97706,accent:0xfde68a,skin:0xe8b48c,pants:0x44403c}]
+  .forEach(function(def,i){var person=buildPersonLike(def);
+   var a=i/4*Math.PI*2;person.position.set(Math.cos(a)*2.4,0,10.5+Math.sin(a)*2.4);
+   person.rotation.y=Math.atan2(-Math.cos(a),-Math.sin(a));celeb.add(person);
+   var heart=textSprite("❤️✨",1.2,"rgba(190,24,93,.9)");
+   heart.position.set(person.position.x,2.8,person.position.z);celeb.add(heart)});
+ celeb.visible=false;
+ syncDecor3D(true);syncOutfitFx(true)}
+function buildDecor(inner){var groups={};
+ function slot(id,builder){var gr=new THREE.Group();inner.add(gr);builder(gr);gr.visible=false;groups[id]=gr}
+ slot("karpet",function(gr){box(gr,2.6,0.06,1.9,M(0x6d28d9),HOUSE_IN.x,0.1,HOUSE_IN.z+0.4);
+  box(gr,2.2,0.07,1.5,M(0xf59e0b),HOUSE_IN.x,0.11,HOUSE_IN.z+0.4)});
+ slot("karpet_bunga",function(gr){box(gr,2.6,0.06,1.9,M(0xec4899),HOUSE_IN.x,0.1,HOUSE_IN.z+0.4);
+  for(var i=0;i<6;i++)sph(gr,0.13,M(0xfde68a),HOUSE_IN.x-1+i*0.4,0.16,HOUSE_IN.z+0.4)});
+ slot("lampu",function(gr){cyl(gr,0.07,0.09,1.5,M(0x44403c),HOUSE_IN.x+1.4,0.75,HOUSE_IN.z-1.6,7);
+  cone(gr,0.34,0.8,mat(0xa855f7,{emissive:0x6d28d9}),HOUSE_IN.x+1.4,1.85,HOUSE_IN.z-1.6,7)});
+ slot("lukisan",function(gr){box(gr,1.5,1.15,0.09,M(0xf59e0b),HOUSE_IN.x-1.7,1.85,HOUSE_IN.z-2.96);
+  box(gr,1.3,0.95,0.1,M(0x4c1d95),HOUSE_IN.x-1.7,1.85,HOUSE_IN.z-2.94);
+  sph(gr,0.3,mat(0xc084fc,{emissive:0x7c3aed}),HOUSE_IN.x-1.7,1.85,HOUSE_IN.z-2.86)});
+ slot("tanaman",function(gr){cyl(gr,0.32,0.24,0.5,M(0xb45309),HOUSE_IN.x-2.6,0.25,HOUSE_IN.z-0.6,10);
+  cone(gr,0.42,1.0,M(0x22c55e),HOUSE_IN.x-2.6,1.0,HOUSE_IN.z-0.6,8);
+  sph(gr,0.14,mat(0xc084fc,{emissive:0x7c3aed}),HOUSE_IN.x-2.6,1.6,HOUSE_IN.z-0.6)});
+ slot("rak",function(gr){box(gr,1.3,1.9,0.4,M(0x6b4423),HOUSE_IN.x+0.2,0.95,HOUSE_IN.z-2.85);
+  [0xef4444,0x38bdf8,0x22c55e,0xf59e0b].forEach(function(col,i){
+   box(gr,0.18,0.55,0.3,M(col),HOUSE_IN.x-0.35+i*0.28,1.35,HOUSE_IN.z-2.6)})});
+ slot("trofi",function(gr){cyl(gr,0.3,0.42,0.9,M(0x78716c),HOUSE_IN.x+2.6,0.45,HOUSE_IN.z-0.4,10);
+  for(var i=0;i<6;i++){var a=i/6*Math.PI*2;
+   cone(gr,0.09,0.42,mat(0xa855f7,{emissive:0x6d28d9}),
+    HOUSE_IN.x+2.6+Math.cos(a)*0.26,1.35,HOUSE_IN.z-0.4+Math.sin(a)*0.26,5)}
+  var tl=textSprite("👑 Trofi Boss",1.7);tl.position.set(HOUSE_IN.x+2.6,2.1,HOUSE_IN.z-0.4);gr.add(tl)});
+ return groups}
+function syncDecor3D(force){var r=ensureRumah();
+ Object.keys(st3.decorGroups||{}).forEach(function(id){
+  var d=DECOR[id];if(st3.decorGroups[id])
+   st3.decorGroups[id].visible=!!(d&&r.decorPlaced[d.slot]===id)})}
+function ensureScene(){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return null;
+ if(!st3.group||st3.scene!==c.scene)buildWorld(c);return c}
+function syncCompanion3D(t){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ if(!run.active||!run.companion){if(st3.companionGroup)st3.companionGroup.visible=false;return}
+ if(st3.companionId!==run.companion.id){disposeGroup(st3.companionGroup);
+  var defs={nara:{dress:0x2563eb,accent:0x38bdf8,skin:0xfcd9b0,hair:0x4c1d95},
+   dodi:{dress:0xd97706,accent:0xfde68a,skin:0xe8b48c,pants:0x44403c},
+   sari:{dress:0xdb2777,accent:0xfde68a,skin:0xfde0c0,hijab:0xec4899,skirt:true}};
+  st3.companionGroup=buildPersonLike(defs[run.companion.id]);
+  var label=textSprite(COMPANIONS[run.companion.id].icon+" "+COMPANIONS[run.companion.id].name,1.9);
+  label.position.y=2.35;st3.companionGroup.add(label);
+  c.scene.add(st3.companionGroup);st3.companionId=run.companion.id}
+ var g=st3.companionGroup;g.visible=true;
+ g.position.set(run.companion.x,run.companion.faint?0.15:0,run.companion.z);
+ g.rotation.z=run.companion.faint?Math.PI/2.3:0;
+ var p=heroPos();if(p)g.rotation.y=Math.atan2(p.x-run.companion.x,p.z-run.companion.z);
+ animatePerson(g,t,!!run.companion.moving&&!run.companion.faint,run.companion.phase)}
+function buildMount(id){var def=MOUNTS[id],g=new THREE.Group(),legs=[];
+ var saddleCols={ungu:0x7c3aed,emas:0xf59e0b,teal:0x0d9488,merah:0xdc2626};
+ var body=sph(g,0.72,M(def.body),0,1.05,0,0.72,0.78,1.35);
+ var neck=box(g,0.42,0.85,0.5,M(def.body),0,1.55,0.95);neck.rotation.x=-0.5;
+ box(g,0.4,0.42,0.85,M(def.body),0,1.95,1.35);
+ sph(g,0.07,M(0x111827),0.18,2.05,1.55);sph(g,0.07,M(0x111827),-0.18,2.05,1.55);
+ if(id==="rusa"){[-1,1].forEach(function(s){
+   cyl(g,0.035,0.05,0.75,M(0xd6c7a8),s*0.28,2.5,1.2,6).rotation.z=s*-0.5;
+   cyl(g,0.025,0.035,0.5,M(0xd6c7a8),s*0.5,2.72,1.2,6).rotation.z=s*-1.0});
+  sph(g,0.16,mat(0xfde68a,{emissive:0xb45309}),0,2.35,1.35)}
+ else{box(g,0.16,0.95,0.6,M(def.mane),0,1.72,0.78);
+  cone(g,0.16,0.55,mat(0xc084fc,{emissive:0x7c3aed}),0,2.42,1.3,7)}
+ box(g,0.78,0.16,0.85,M(saddleCols[ensureMountPet().saddle]||0x7c3aed),0,1.52,-0.05);
+ box(g,0.86,0.07,0.92,M(0xf59e0b),0,1.42,-0.05);
+ [[-0.32,0.62],[0.32,0.62],[-0.32,-0.68],[0.32,-0.68]].forEach(function(lp){
+  var leg=new THREE.Group();leg.position.set(lp[0],0.85,lp[1]);g.add(leg);
+  cyl(leg,0.11,0.085,0.85,M(def.body),0,-0.42,0,8);
+  box(leg,0.2,0.1,0.26,M(0x44403c),0,-0.86,0.04);legs.push(leg)});
+ var tail=cone(g,0.17,0.85,M(def.mane),0,1.15,-1.05,7);tail.rotation.x=0.55;
+ var label=textSprite(def.icon+" "+def.name,2.0);label.position.y=3.0;g.add(label);
+ g.userData={legs:legs,tail:tail};return g}
+function syncMount3D(force){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ var want=ridingMount;
+ if(force&&st3.mountGroup){disposeGroup(st3.mountGroup);st3.mountGroup=null;st3.mountId=""}
+ if(!want){if(st3.mountGroup)st3.mountGroup.visible=false;return}
+ if(st3.mountId!==want){disposeGroup(st3.mountGroup);
+  st3.mountGroup=buildMount(want);c.scene.add(st3.mountGroup);st3.mountId=want}
+ st3.mountGroup.visible=true}
+function buildPet(id){var m=ensureMountPet();
+ var cols={oranye:0xf59e0b,putih:0xf8fafc,hitam:0x292524,cokelat:0x92400e};
+ var col=cols[m.petColor]||0xf59e0b,g=new THREE.Group(),legs=[];
+ sph(g,0.34,M(col),0,0.42,0,0.85,0.8,1.25);
+ sph(g,0.27,M(col),0,0.68,0.42);
+ sph(g,0.045,M(0x111827),0.1,0.74,0.65);sph(g,0.045,M(0x111827),-0.1,0.74,0.65);
+ sph(g,0.05,M(0xf9a8d4),0,0.62,0.68);
+ if(id==="kucing"){cone(g,0.1,0.24,M(col),0.16,0.96,0.38,5);
+  cone(g,0.1,0.24,M(col),-0.16,0.96,0.38,5)}
+ else{box(g,0.13,0.34,0.08,M(col),0.28,0.78,0.38);
+  box(g,0.13,0.34,0.08,M(col),-0.28,0.78,0.38)}
+ [[-0.17,0.28],[0.17,0.28],[-0.17,-0.3],[0.17,-0.3]].forEach(function(lp){
+  var leg=new THREE.Group();leg.position.set(lp[0],0.34,lp[1]);g.add(leg);
+  cyl(leg,0.07,0.06,0.34,M(col),0,-0.17,0,7);legs.push(leg)});
+ var tail=cyl(g,0.045,0.06,0.55,M(col),0,0.62,-0.48,7);tail.rotation.x=0.8;
+ var label=textSprite(PETS[id].icon+" "+m.petName,1.5);label.position.y=1.35;g.add(label);
+ g.userData={legs:legs,tail:tail,label:label};return g}
+function syncPet3D(force){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ var m=ensureMountPet(),want=m.pet;
+ if(force&&st3.petGroup){disposeGroup(st3.petGroup);st3.petGroup=null;st3.petId=""}
+ if(!want){if(st3.petGroup)st3.petGroup.visible=false;return}
+ if(st3.petId!==want){disposeGroup(st3.petGroup);
+  st3.petGroup=buildPet(want);c.scene.add(st3.petGroup);st3.petId=want;
+  var p=heroPos();if(p){st3.petPos.x=p.x+1;st3.petPos.z=p.z+1}}
+ st3.petGroup.visible=true}
+function syncOutfitFx(force){var c=ctx();if(!c||!c.heroGroup||typeof THREE==="undefined")return;
+ var d=ensureDungeon(),dp=ensureDapur(),ce=ensureCerita();
+ var key=[d.outfit,dp.jimatOn?"jimat":"",ce.done?"syal":""].join("|");
+ if(!force&&st3.outfitKey===key&&st3.outfitGroup)return;
+ disposeGroup(st3.outfitGroup);st3.outfitKey=key;
+ var g=new THREE.Group();g.name="dkDuniaOutfit";c.heroGroup.add(g);st3.outfitGroup=g;
+ if(d.outfit==="mahkota"){var cr=mesh(g,new THREE.TorusGeometry(0.34,0.07,8,20),
+   mat(0xa855f7,{emissive:0x6d28d9}),0,2.1,0);cr.rotation.x=Math.PI/2.1;
+  for(var i=0;i<6;i++){var a=i/6*Math.PI*2;
+   cone(g,0.09,0.38,mat(0xc084fc,{emissive:0x7c3aed}),
+    Math.cos(a)*0.34,2.3,Math.sin(a)*0.34,6)}}
+ if(d.outfit==="jubah"){var cape=box(g,0.98,1.4,0.09,M(0x581c87),0,1.02,-0.44);
+  cape.rotation.x=0.1;box(g,0.98,0.16,0.1,M(0xf59e0b),0,1.74,-0.42)}
+ if(dp.jimatOn){sph(g,0.14,mat(0x38bdf8,{emissive:0x0369a1}),0,1.42,0.38);
+  var ring=mesh(g,new THREE.TorusGeometry(0.2,0.035,6,16),M(0xf59e0b),0,1.42,0.38)}
+ if(ce.done){var sc=mesh(g,new THREE.TorusGeometry(0.35,0.12,9,20),
+   mat(0xf59e0b,{emissive:0xb45309}),0,1.6,0);sc.rotation.x=Math.PI/2.15;
+  box(g,0.3,0.6,0.08,M(0xfbbf24),-0.22,1.2,0.3)}}
+function syncWeather3D(){var c=ctx();if(!c||!c.scene||typeof THREE==="undefined")return;
+ var kind=weatherNow(),hem=hemat();
+ if(st3.weatherKind===kind&&st3.weatherPts)return;
+ if(st3.weatherPts){disposeGroup(st3.weatherPts);st3.weatherPts=null}
+ st3.weatherKind=kind;
+ if(kind==="cerah"||kind==="berawan"||hem&&kind==="angin")return;
+ var n=hem?90:320,pos=new Float32Array(n*3);
+ for(var i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*26;
+  pos[i*3+1]=Math.random()*9;pos[i*3+2]=(Math.random()-0.5)*26}
+ var geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ var col=kind==="hujan"?0x7dd3fc:kind==="kabut"?0xc084fc:0x86efac;
+ var pts=new THREE.Points(geo,new THREE.PointsMaterial({color:col,
+  size:kind==="hujan"?0.09:0.14,transparent:true,opacity:0.75,depthWrite:false}));
+ pts.name="dkWeather";c.scene.add(pts);st3.weatherPts=pts}
+function syncDayVisual(){var n=duniaNow(),phase=phaseOf(n.hour),w=weatherNow();
+ var tint=el("dkDHTint");
+ if(tint){var show=jelajahOpen()&&!authOpen();
+  tint.style.display=show?"block":"none";
+  var bg=phase==="malam"?"rgba(16,8,48,0.42)":
+   phase==="senja"?"rgba(124,45,90,0.30)":
+   phase==="sore"?"rgba(217,124,74,0.18)":
+   phase==="pagi"?"rgba(253,224,171,0.12)":"rgba(255,255,255,0)";
+  if(w==="hujan")bg="rgba(51,65,85,0.28)";
+  if(w==="kabut")bg="rgba(147,112,219,0.30)";
+  tint.style.background="linear-gradient(180deg,"+bg+",transparent 65%)"}
+ var c=ctx();
+ if(c&&c.scene&&c.scene.fog){try{
+  c.scene.fog.color.setHex(w==="kabut"?0x6d5aa8:phase==="malam"?0x241452:
+   phase==="senja"?0x7c4a6e:0x3b2a63);
+  c.scene.fog.near=w==="kabut"?10:24;c.scene.fog.far=w==="kabut"?34:64}catch(e){}}
+ if(st3.lampGroup)st3.lampGroup.visible=isNight()||phase==="senja";
+ if(st3.sleepGroup)st3.sleepGroup.visible=isNight();
+ if(st3.festivalGroup)st3.festivalGroup.visible=isFestival();
+ syncWeather3D()}
+function syncClockHud(){var e=el("dkDHClock");if(!e)return;
+ var show=jelajahOpen()&&!authOpen();
+ e.classList.toggle("show",show);
+ if(show)e.textContent=clockText()}
+/* ================= tombol kontekstual ================= */
+var contextAction=null;
+function syncContextBtn(){var btn=el("dkDHBtn");if(!btn)return;
+ var label="",act=null;
+ if(jelajahOpen()&&!authOpen()&&!anyPanelOpen()){
+  if(run.active&&run.chestReady&&heroDistTo(-6.3,-54)<=3){label="🎁 Buka Peti Harta";act="loot"}
+  else if(run.active){label="🏳️ Menyerah (keluar dungeon)";act="surrender"}
+  else if(insideHouse){
+   if(heroDistTo(HOUSE_IN.x-2.2,HOUSE_IN.z+1.6)<=2.2){label="🌙 Tidur di Kasur";act="sleep"}
+   else if(heroDistTo(HOUSE_IN.x+2.1,HOUSE_IN.z-2.7)<=2.2){label="🍲 Dapur & Crafting";act="dapur"}
+   else{label="🚪 Keluar Rumah Hero";act="exit-house"}}
+  else if(heroDistTo(GATE.x,GATE.z)<=5){label=cooldownLeft()>0?
+    "⏳ Dungeon cooldown "+fmtWait(cooldownLeft()):"⚔️ Masuk Dungeon";act="dungeon"}
+  else if(heroDistTo(HOUSE_OUT.x,HOUSE_OUT.z)<=4.2){label="🏠 Masuk Rumah Hero";act="enter-house"}
+  else{var ce=ensureCerita();
+   if(!ce.done&&proximityStep(ce.step)){var pos=storyTargetPos(ce.step);
+    if(pos&&heroDistTo(pos.x,pos.z)<=5.5){
+     label="📖 "+STORY[ce.step].icon+" "+STORY[ce.step].title;act="story"}}}
+ }
+ contextAction=act;
+ btn.classList.toggle("show",!!act);
+ if(act&&btn.textContent!==label)btn.textContent=label}
+function contextClick(){if(contextAction==="loot")claimLoot();
+ else if(contextAction==="surrender")surrenderRun();
+ else if(contextAction==="sleep")sleepHouse();
+ else if(contextAction==="dapur")openPanel("dapur");
+ else if(contextAction==="exit-house")exitHouse();
+ else if(contextAction==="enter-house")enterHouse();
+ else if(contextAction==="dungeon")openPanel("dungeon");
+ else if(contextAction==="story")storyTalk()}
+/* ================= tick bersama ================= */
+function tick(ts){st3.raf=0;
+ if(document.hidden||!jelajahOpen()||authOpen())return;
+ var c=ensureScene();if(!c)return;
+ var dt=Math.min(0.05,st3.last?(ts-st3.last)/1000:0.016);st3.last=ts;
+ var t=ts/1000,p=c.heroPos;
+ if(run.active)updateRun(dt);
+ if(insideHouse&&p){p.x=clampNum(p.x,HOUSE_BOUNDS.x1,HOUSE_BOUNDS.x2,p.x);
+  p.z=clampNum(p.z,HOUSE_BOUNDS.z1,HOUSE_BOUNDS.z2,p.z);p._pz=p.z}
+ /* gerbang & obor & pintu */
+ if(st3.gateRing)st3.gateRing.rotation.z=t*0.7;
+ if(!hemat())st3.torchFlames.forEach(function(f,i){
+  f.scale.set(1+Math.sin(t*9+i)*0.15,1+Math.sin(t*11+i*2)*0.2,1)});
+ st3.doors.forEach(function(door,i){
+  var open=run.active&&run.room>i+1;
+  door.position.y+= ((open?-2.4:0)-door.position.y)*Math.min(1,dt*3)});
+ if(st3.chest&&st3.chest.visible&&st3.chestLid)
+  st3.chestLid.rotation.x=-0.7+Math.sin(t*3)*0.08;
+ /* musuh 3D */
+ run.enemies.forEach(function(e){if(!e.group)return;
+  e.group.position.set(e.x,e.hp<=0?Math.max(0,e.deadT)*0.2:0,e.z);
+  if(p)e.group.rotation.y=Math.atan2(p.x-e.x,p.z-e.z);
+  if(e.hp<=0)e.group.rotation.x=Math.min(Math.PI/2,(0.9-e.deadT)*3);
+  var u=e.group.userData;
+  if(u.hpBg){var show=e.hp<e.maxHp&&e.hp>0;
+   u.hpBg.visible=show;u.hpFill.visible=show;
+   if(show){u.hpFill.scale.x=Math.max(0.02,e.hp/e.maxHp);
+    u.hpFill.position.x=-(1-e.hp/e.maxHp)*0.43}}
+  if(u.arms){var moving=e.hp>0,ph=t*(moving?8:2)+e.phase;
+   u.arms[0].rotation.x=e.atkT>0?-1.9:Math.sin(ph)*0.5;
+   u.arms[1].rotation.x=e.atkT>0?-2.2:-Math.sin(ph)*0.5;
+   u.legs[0].rotation.x=moving?Math.sin(ph)*0.55:0;
+   u.legs[1].rotation.x=moving?-Math.sin(ph)*0.55:0;
+   u.hips.position.y=0.62+(moving?Math.abs(Math.sin(ph))*0.05:0)}
+  if(e.atkT>0)e.atkT-=dt;
+  if(e.hitT>0)e.group.position.x+=Math.sin(t*60)*0.03});
+ syncCompanion3D(t);
+ /* mount mengikuti hero */
+ syncMount3D(false);
+ if(ridingMount&&st3.mountGroup&&p){
+  var moving=heroMoving();
+  st3.mountGroup.position.set(p.x,0,p.z);
+  st3.mountGroup.rotation.y=heroAngleNow();
+  var legs=st3.mountGroup.userData.legs||[];
+  legs.forEach(function(leg,i){leg.rotation.x=moving?
+   Math.sin(t*(hemat()?7:10)+(i%2?Math.PI:0))*0.55:0});
+  if(st3.mountGroup.userData.tail)
+   st3.mountGroup.userData.tail.rotation.z=Math.sin(t*3)*0.3;
+  if(c.heroGroup&&!run.active)c.heroGroup.position.y=Math.max(c.heroGroup.position.y||0,0.95)}
+ /* pet mengikuti (follow AI, clamp arena/rumah) */
+ syncPet3D(false);
+ if(st3.petGroup&&st3.petGroup.visible&&p){
+  var tx=p.x+1.15,tz=p.z+1.15;
+  var dx=tx-st3.petPos.x,dz=tz-st3.petPos.z,dist=Math.hypot(dx,dz);
+  var petMoving=false;
+  if(dist>0.4){var sp=Math.min(5.2,dist*2.2);
+   st3.petPos.x+=dx/dist*sp*dt;st3.petPos.z+=dz/dist*sp*dt;petMoving=true}
+  if(run.active){st3.petPos.x=clampNum(st3.petPos.x,ROOMS[0].x1,ROOMS[2].x2,st3.petPos.x);
+   st3.petPos.z=clampNum(st3.petPos.z,ARENA.z1,ARENA.z2,st3.petPos.z)}
+  if(insideHouse){st3.petPos.x=clampNum(st3.petPos.x,HOUSE_BOUNDS.x1,HOUSE_BOUNDS.x2,st3.petPos.x);
+   st3.petPos.z=clampNum(st3.petPos.z,HOUSE_BOUNDS.z1,HOUSE_BOUNDS.z2,st3.petPos.z)}
+  var hop=Date.now()<petHappyUntil?Math.abs(Math.sin(t*10))*0.28:0;
+  st3.petGroup.position.set(st3.petPos.x,hop,st3.petPos.z);
+  if(dist>0.1)st3.petGroup.rotation.y=Math.atan2(dx,dz);
+  (st3.petGroup.userData.legs||[]).forEach(function(leg,i){
+   leg.rotation.x=petMoving?Math.sin(t*11+(i%2?Math.PI:0))*0.6:0});
+  if(st3.petGroup.userData.tail)
+   st3.petGroup.userData.tail.rotation.z=Math.sin(t*(petMoving?9:4))*0.45}
+ /* penanda cerita */
+ if(st3.marker){var ce=ensureCerita(),pos=ce.done?null:storyTargetPos(ce.step);
+  st3.marker.visible=!!pos&&!run.active;
+  if(pos){st3.marker.position.set(pos.x,0,pos.z);
+   if(st3.markerBang)st3.markerBang.position.y=3.6+Math.sin(t*3)*0.18}}
+ if(st3.celebGroup)st3.celebGroup.visible=Date.now()<celebrationUntil;
+ /* cuaca partikel mengikuti hero */
+ if(st3.weatherPts&&p){st3.weatherPts.position.set(p.x,0,p.z);
+  st3.weatherPts.rotation.y=t*0.05;
+  if(weatherNow()==="hujan")st3.weatherPts.position.y=-((t*4)%3)}
+ /* perf murah: sembunyikan grup jauh yang tidak relevan */
+ if(p){if(st3.arenaGroup)st3.arenaGroup.visible=run.active||heroDistTo(GATE.x,GATE.z)<30;
+  if(st3.houseGroup)st3.houseGroup.visible=heroDistTo(HOUSE_OUT.x,HOUSE_OUT.z)<32;
+  if(st3.innerGroup)st3.innerGroup.visible=insideHouse||heroDistTo(HOUSE_IN.x,HOUSE_IN.z)<20}
+ syncOutfitFx(false);
+ st3.raf=requestAnimationFrame(tick)}
+var lastHeroPos=null;
+function heroMoving(){var p=heroPos();if(!p)return false;
+ if(!lastHeroPos){lastHeroPos={x:p.x,z:p.z};return false}
+ var d=Math.hypot(p.x-lastHeroPos.x,p.z-lastHeroPos.z);
+ lastHeroPos={x:p.x,z:p.z};return d>0.004}
+function heroAngleNow(){var c=ctx();return c&&typeof c.heroAngle==="number"?c.heroAngle:Math.PI}
+function ensureLoop(){if(!st3.raf&&jelajahOpen()&&!document.hidden)
+ st3.raf=requestAnimationFrame(tick)}
+/* ================= hook save / kecepatan / toko malam / suara ================= */
+function installHooks(){
+ if(typeof window.authSerialize==="function"&&!window.authSerialize.__dkDH){
+  var _ser=window.authSerialize;
+  var ser=function(){var d=_ser.apply(this,arguments);
+   try{forceSanitize();d.dungeon=JSON.parse(JSON.stringify(S.dungeon));
+    d.cerita=JSON.parse(JSON.stringify(S.cerita));
+    d.dapur=JSON.parse(JSON.stringify(S.dapur));
+    d.dunia=JSON.parse(JSON.stringify(S.dunia));
+    d.mountPet=JSON.parse(JSON.stringify(S.mountPet));
+    d.rumah=JSON.parse(JSON.stringify(S.rumah))}catch(e){}return d};
+  ser.__dkDH=true;window.authSerialize=ser}
+ if(typeof window.authApply==="function"&&!window.authApply.__dkDH){
+  var _apply=window.authApply;
+  var app=function(data){var r=_apply.apply(this,arguments);
+   try{endRunSilent("authApply")}catch(e){}
+   try{if(typeof S!=="undefined"){S.dungeon=sanDungeon(data&&data.dungeon);
+    S.cerita=sanCerita(data&&data.cerita);S.dapur=sanDapur(data&&data.dapur);
+    S.dunia=sanDunia(data&&data.dunia);S.mountPet=sanMountPet(data&&data.mountPet);
+    S.rumah=sanRumah(data&&data.rumah);
+    ridingMount="";insideHouse=false;syncDecor3D(true);syncOutfitFx(true);
+    syncMount3D(true);syncPet3D(true);syncStoryHud();syncClockHud()}}catch(e){}
+   return r};
+  app.__dkDH=true;window.authApply=app}
+ if(typeof window.exportSave==="function"&&!window.exportSave.__dkDH){
+  var _exp=window.exportSave;
+  var exp=function(){var r=_exp.apply(this,arguments);
+   try{forceSanitize();var ta=el("saveCode");
+    var data=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));
+    data.dungeon=S.dungeon;data.cerita=S.cerita;data.dapur=S.dapur;
+    data.dunia=S.dunia;data.mountPet=S.mountPet;data.rumah=S.rumah;
+    ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(data))))}catch(e){}
+   return r};
+  exp.__dkDH=true;window.exportSave=exp}
+ if(typeof window.importSave==="function"&&!window.importSave.__dkDH){
+  var _imp=window.importSave;
+  var imp=function(){var incoming=null,before=null;
+   try{before=S.buildings;
+    var data=JSON.parse(decodeURIComponent(escape(atob(el("saveCode").value.trim()))));
+    if(data)incoming={dungeon:sanDungeon(data.dungeon),cerita:sanCerita(data.cerita),
+     dapur:sanDapur(data.dapur),dunia:sanDunia(data.dunia),
+     mountPet:sanMountPet(data.mountPet),rumah:sanRumah(data.rumah)}}catch(e){}
+   var r=_imp.apply(this,arguments);
+   try{if(incoming&&S.buildings!==before){endRunSilent("importSave");
+    S.dungeon=incoming.dungeon;S.cerita=incoming.cerita;S.dapur=incoming.dapur;
+    S.dunia=incoming.dunia;S.mountPet=incoming.mountPet;S.rumah=incoming.rumah;
+    ridingMount="";insideHouse=false;syncDecor3D(true);syncOutfitFx(true)}}catch(e){}
+   return r};
+  imp.__dkDH=true;window.importSave=imp}
+ /* kecepatan: mount + buff makanan + pet kenyang + angin (base 0 tetap 0) */
+ try{if(window.DKPemandian&&DKPemandian.speedMul&&!DKPemandian.speedMul.__dkDH){
+  var _sm=DKPemandian.speedMul;
+  var sm=function(){var base=_sm.apply(this,arguments);if(!base)return base;
+   var mul=1;
+   if(ridingMount&&MOUNTS[ridingMount]&&!run.active&&!insideHouse)mul*=MOUNTS[ridingMount].speed;
+   if(buffKind()==="speed")mul*=1.12;
+   if(ensureMountPet().pet&&petFed())mul*=1.03;
+   if(weatherNow()==="angin")mul*=1.05;
+   return base*Math.min(mul,1.65)};
+  sm.__dkDH=true;DKPemandian.speedMul=sm}}catch(e){}
+ /* toko tutup malam */
+ try{if(window.DKKota&&DKKota.open&&!DKKota.open.__dkDH){
+  var _open=DKKota.open;
+  var openWrap=function(){if(isNight()){
+    caption("🌙 <b>Toko Kota tutup</b> — pedagang tidur (💤). Buka 06.00–22.00. Tidur di Rumah Hero untuk pagi.",5200);
+    speak("Bu Rani","Sudah malam, Ketua. Tokoku tutup, besok pagi buka lagi ya.");
+    return}
+   return _open.apply(this,arguments)};
+  openWrap.__dkDH=true;DKKota.open=openWrap}}catch(e){}
+ /* NPC tidur tidak ngobrol (kecuali dialog kita/boss/cerita) */
+ try{if(window.DKAudio&&DKAudio.speak&&!DKAudio.speak.__dkDH){
+  var _speak=DKAudio.speak;
+  var speakWrap=function(name,text){
+   var sleepy=["Bu Sari","Pak Tani","Nara","Dodi","Bu Rani","Pak Bimo","Mbak Lila","Pak Darto","Mbak Tirta"];
+   if(isNight()&&!window.__dkAllowSpeak&&sleepy.indexOf(name)>=0)return false;
+   return _speak.apply(this,arguments)};
+  speakWrap.__dkDH=true;DKAudio.speak=speakWrap}}catch(e){}
+ /* logout: akhiri run tanpa loot/hukuman */
+ try{if(typeof window.doLogout==="function"&&!window.doLogout.__dkDH){
+  var _logout=window.doLogout;
+  var logoutWrap=function(){try{endRunSilent("logout")}catch(e){}
+   return _logout.apply(this,arguments)};
+  logoutWrap.__dkDH=true;window.doLogout=logoutWrap}}catch(e){}
+}
+function registerZones(){try{if(window.Jelajah&&Array.isArray(Jelajah.zones)){
+ if(!Jelajah.zones.some(function(z){return z.id==="dungeon"}))Jelajah.zones.push(GATE);
+ if(!Jelajah.zones.some(function(z){return z.id==="rumah"}))Jelajah.zones.push(
+  {id:"rumah",name:"Rumah Hero",icon:"🏠",x:HOUSE_OUT.x,z:HOUSE_OUT.z,
+   tx:HOUSE_OUT.x+1.8,tz:HOUSE_OUT.z,r:5,color:"#f59e0b",npc:"Bu Sari",
+   quest:"Tidur, masak, dekorasi, dan storage.",desc:"Rumah hero: dapur, kasur, lemari, dekorasi."})}}catch(e){}}
+function injectMenu(){var grid=document.querySelector("#dkGroupDesa .dk-grid");
+ if(!grid)return;
+ [["dungeon","⚔️","Dungeon","Boss & loot"],["jurnal","📖","Jurnal Cerita","Bab 1: Kristal Retak"],
+  ["dapur","🍲","Dapur & Crafting","Masak & buat item"],["dunia","🌦️","Dunia Hidup","Waktu, cuaca, festival"],
+  ["mountpet","🐴","Mount & Pet","Kuda, rusa, kucing"],["rumah","🏠","Rumah Hero","Tidur & dekorasi"]]
+ .forEach(function(it){if(grid.querySelector('[data-dk-dh="'+it[0]+'"]'))return;
+  var b=document.createElement("button");b.className="dk-feature";
+  b.setAttribute("data-dk-dh",it[0]);
+  b.innerHTML="<span>"+it[1]+"</span>"+it[2]+"<small>"+it[3]+"</small>";
+  b.onclick=function(){var m=el("dkMenuSheet");if(m)m.classList.remove("open");
+   if(!jelajahOpen()){try{if(window.Jelajah&&Jelajah.enter)Jelajah.enter()}catch(e){}}
+   openPanel(it[0])};
+  grid.appendChild(b)})}
+/* ================= poll ================= */
+var pollState={weather:"",phase:"",reanchorAt:0,announcedFestivalDay:0};
+function poll(){registerZones();installHooks();injectMenu();
+ if(jelajahOpen()&&!authOpen()){
+  ensureLoop();syncClockHud();syncStoryHud();syncContextBtn();syncDayVisual();
+  var chip=el("jelZoneChip");
+  if(chip&&(insideHouse||run.active))chip.textContent=insideHouse?"🏠 Rumah Hero":"⚔️ Dungeon Kristal";
+  var w=weatherNow(),n=duniaNow(),phase=phaseOf(n.hour);
+  if(pollState.weather&&pollState.weather!==w)
+   caption(WEATHERS[w].icon+" <b>Cuaca berubah: "+WEATHERS[w].name+"</b> — "+WEATHERS[w].desc,4200);
+  pollState.weather=w;
+  if(pollState.phase&&pollState.phase!==phase)
+   caption((phase==="malam"?"🌙":phase==="senja"?"🌇":"☀️")+" <b>"+phase+"</b> di Desa Kakang — "+clockText(),3800);
+  pollState.phase=phase;
+  if(isFestival()&&pollState.announcedFestivalDay!==n.day){
+   pollState.announcedFestivalDay=n.day;
+   caption("🎪 <b>Festival Panen Emas hari ini!</b> Antar hasil panen & tebak kristal di panel Dunia Hidup.",6000);
+   speak("Bu Sari","Festival Panen Emas dimulai! Ayo kumpul di desa, Ketua!")}
+  if(Date.now()-pollState.reanchorAt>5*60000){pollState.reanchorAt=Date.now();reanchor()}
+  storyPoll();
+  if(ridingMount){try{if(window.DKPemandian&&DKPemandian.soaking&&DKPemandian.soaking())
+   dismount("pemandian")}catch(e){}}
+  /* hujan membantu siram kebun (jujur: set wateredDay hari ini) */
+  if(w==="hujan"){try{var kb=kebunState();
+   if(kb&&Array.isArray(kb.plots)){var d=new Date();
+    var key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+    kb.plots.forEach(function(p){if(p&&p.crop)p.wateredDay=key})}}catch(e){}}
+  if(run.active)syncRunHud();
+ }else{syncClockHud();syncStoryHud();
+  var btn=el("dkDHBtn");if(btn)btn.classList.remove("show");
+  var tint=el("dkDHTint");if(tint)tint.style.display="none";
+  if(window.__dkZoneOverride&&!run.active&&!insideHouse)window.__dkZoneOverride=null}
+ pollState.panelTick=(pollState.panelTick||0)+1;
+ if(pollState.panelTick%4===0)Object.keys(PANELS).forEach(function(k){
+  if(panelOpen(k)&&(k==="dungeon"||k==="dunia"||k==="jurnal"))renderPanel(k)})}
+/* ================= init ================= */
+function init(){ensureAll();
+ makePanel("dungeon","⚔️","Dungeon Kristal",
+  "3 ruangan berurutan, pendamping pilihan, boss Raja Goblin Kristal 3 fase, peti loot sekali per run. HP hero nyata selama run; kalah aman tanpa kehilangan resource. Cooldown menang 10 menit, gagal 2 menit.");
+ makePanel("jurnal","📖","Jurnal Quest Cerita",
+  "Bab 1 Kristal yang Retak: 8 langkah berurutan lintas desa, hutan, kebun, kota, dapur, pemandian, dungeon, dan perayaan. Teleport ke zona langkah, dialog warga bersuara.");
+ makePanel("dapur","🍲","Dapur & Crafting",
+  "Masak dari hasil kebun/ikan/telur/susu, crafting dari kristal/bunga/wol. Satu buff makanan aktif; harga jual di bawah nilai bahan (anti eksploitasi).");
+ makePanel("dunia","🌦️","Dunia Hidup",
+  "1 hari game 14 menit nyata: pagi, siang, sore, senja ungu, malam berbintang. Cuaca berganti tiap 6 jam game, Festival Panen Emas tiap hari ke-7, NPC tidur 22.00–06.00 dan toko tutup malam.");
+ makePanel("mountpet","🐴","Mount & Pet",
+  "Kuda Kristal & Rusa Bulan mempercepat jalan nyata (turun otomatis di dungeon/pemandian/rumah). Pet mengikuti hero, bisa dielus, diberi makan, diganti nama/warna; tidak ikut PvP.");
+ makePanel("rumah","🏠","Rumah Hero",
+  "Interior satu ruangan: perapian, dapur crafting, kasur untuk lompat pagi, lemari storage 60 item, dekorasi di titik tetap termasuk Trofi Raja Goblin.");
+ registerZones();installHooks();injectMenu();
+ var btn=el("dkDHBtn");if(btn)btn.addEventListener("click",contextClick);
+ var bd=el("dkDHBackdrop");if(bd)bd.addEventListener("pointerdown",function(ev){
+  ev.preventDefault();Object.keys(PANELS).forEach(function(k){if(panelOpen(k))minimizePanel(k)})});
+ var nx=el("dkDHCineNext");if(nx)nx.addEventListener("click",cineNext);
+ var sk=el("dkDHCineSkip");if(sk)sk.addEventListener("click",cineSkip);
+ document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"){if(cine){cineSkip();return}
+   Object.keys(PANELS).forEach(function(k){if(panelOpen(k))minimizePanel(k)})}},true);
+ /* hook combat tombol existing (handler lama tetap jalan) */
+ var atk=el("jelAttackBtn");
+ if(atk)atk.addEventListener("click",function(){
+  var stage=1;try{var hm=window.__jelajahHeroMove&&window.__jelajahHeroMove();
+   if(hm&&hm.combo)stage=hm.combo}catch(e){}
+  heroComboHit(stage)});
+ var dash=el("jelDashBtn");if(dash)dash.addEventListener("click",heroDash);
+ var spin=el("jelSpinBtn");if(spin)spin.addEventListener("click",heroSpinHit);
+ document.querySelectorAll("[data-jelspell]").forEach(function(b){
+  b.addEventListener("click",function(){heroSpell(b.getAttribute("data-jelspell"))})});
+ setInterval(function(){if(!document.hidden)poll()},700);
+ poll();
+ var api={ensureAll:ensureAll,openPanel:openPanel,minimizePanel:minimizePanel,closePanel:closePanel,
+  panelOpen:panelOpen,handleAction:handleAction,
+  dungeon:{ensure:ensureDungeon,sanitize:sanDungeon,start:startRun,surrender:surrenderRun,
+   claimLoot:claimLoot,endRunSilent:endRunSilent,damageEnemy:damageEnemy,heroComboHit:heroComboHit,heroSpell:heroSpell,
+   heroDash:heroDash,heroTakeDamage:heroTakeDamage,updateRun:updateRun,run:run,
+   quests:DUNGEON_QUESTS,companions:COMPANIONS,zone:GATE,claimQuest:function(id){return claimQuest("dungeon",id)}},
+  cerita:{ensure:ensureCerita,sanitize:sanCerita,steps:STORY,talk:storyTalk,poll:storyPoll,
+   complete:storyComplete,teleport:storyTeleport,showCine:showCine,cineSkip:cineSkip,cineNext:cineNext},
+  dapur:{ensure:ensureDapur,sanitize:sanDapur,foods:FOODS,crafts:CRAFTS,cook:cook,craft:craft,
+   eat:eat,sell:sellItem,drink:drinkRamuan,buffActive:buffActive,
+   claimQuest:function(id){return claimQuest("dapur",id)}},
+  dunia:{ensure:ensureDunia,sanitize:sanDunia,now:duniaNow,weather:weatherNow,isNight:isNight,
+   isFestival:isFestival,clockText:clockText,festivalAntar:festivalAntar,festivalTebak:festivalTebak,
+   reanchor:reanchor},
+  mountPet:{ensure:ensureMountPet,sanitize:sanMountPet,buyMount:buyMount,callMount:callMount,
+   buyPet:buyPet,petElus:petElus,petFeed:petFeed,setPetName:setPetName,sanPetName:sanPetName,
+   riding:function(){return ridingMount},claimQuest:function(id){return claimQuest("mountpet",id)}},
+  rumah:{ensure:ensureRumah,sanitize:sanRumah,enter:enterHouse,exit:exitHouse,sleep:sleepHouse,
+   buyDecor:buyDecor,placeDecor:placeDecor,storageMove:storageMove,storageTotal:storageTotal,
+   inside:function(){return insideHouse},claimQuest:function(id){return claimQuest("rumah",id)}},
+  state:function(){return{runActive:run.active,room:run.room,phase:run.phase,
+   enemies:enemiesLeft(),heroHp:run.heroHp,storyStep:ensureCerita().step,
+   clock:clockText(),weather:weatherNow(),night:isNight(),festival:isFestival(),
+   riding:ridingMount,insideHouse:insideHouse,
+   groupVisible:!!(st3.group&&st3.group.visible)}}};
+ window.DKDuniaHidup=api;window.DKDungeon=api.dungeon;window.DKCerita=api.cerita;
+ window.DKDapur=api.dapur;window.DKDunia=api.dunia;window.DKMountPet=api.mountPet;
+ window.DKRumah=api.rumah;
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
 </body>
