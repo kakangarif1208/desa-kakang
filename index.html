@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="dunia-hidup-20261213">
+<meta name="dk-build" content="fix-suara-npc-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -20660,21 +20660,31 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .dk-audio-mode button{min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.65);background:rgba(124,58,237,.55);color:#fff;font:inherit;font-size:12px;font-weight:950;cursor:pointer;padding:6px}
 .dk-audio-mode button[aria-pressed="true"]{background:#ffb800;color:#2a1454}
 body.vfx-hemat .dk-audio-box{box-shadow:none}
+.dk-audio-test{min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.8);background:linear-gradient(160deg,#7c3aed,#4c1d95);color:#fff;font:inherit;font-size:12.5px;font-weight:950;cursor:pointer;padding:6px}
+.dk-audio-status{margin:0;font-size:11px;font-weight:850;color:#fde68a;line-height:1.4}
 </style>
 <script id="dkAudioScript">
 (function(){"use strict";if(window.__dkAudio)return;window.__dkAudio=true;
-window.__dkBuild="suara-npc-asli-20261213";
-var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","suara-npc-asli-20261213");
+window.__dkBuild="fix-suara-npc-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","fix-suara-npc-20261213");
 function el(id){return document.getElementById(id)}
 function clamp(v,a,b){v=Number(v);return isNaN(v)?a:Math.max(a,Math.min(b,v))}
 /* ===== preferensi (perangkat ini saja, bukan save akun) ===== */
 var PREF_KEY="dkAudioPrefsV1";
-var prefs={music:true,musicVol:0.7,voice:true,voiceVol:0.8,voiceMode:"asli"};
+var prefs={music:true,musicVol:0.7,voice:true,voiceVol:0.8,voiceMode:"asli",
+ voiceModeExplicit:false,voiceModeV:2};
 try{var raw=JSON.parse(localStorage.getItem(PREF_KEY)||"null");
  if(raw&&typeof raw==="object"){prefs.music=raw.music!==false;prefs.voice=raw.voice!==false;
   prefs.musicVol=clamp(raw.musicVol==null?0.7:raw.musicVol,0,1);
   prefs.voiceVol=clamp(raw.voiceVol==null?0.8:raw.voiceVol,0,1);
-  prefs.voiceMode=raw.voiceMode==="lucu"?"lucu":"asli"}}catch(e){}
+  /* Migrasi sekali: pref lama "lucu" (sebelum ada flag eksplisit) bisa
+     tersimpan tanpa sengaja / dari build blip lama, jadi kembalikan ke
+     Suara Asli. Bunyi Lucu hanya bertahan bila dipilih eksplisit di
+     build baru (voiceModeExplicit + voiceModeV>=2). */
+  if(raw.voiceMode==="lucu"&&raw.voiceModeExplicit===true&&Number(raw.voiceModeV)>=2){
+   prefs.voiceMode="lucu";prefs.voiceModeExplicit=true}
+  else{prefs.voiceMode="asli";prefs.voiceModeExplicit=raw.voiceMode==="asli"&&raw.voiceModeExplicit===true}
+ }}catch(e){}
 function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
 function hemat(){return !!(document.body&&(document.body.classList.contains("vfx-hemat")||document.body.dataset.dkQuality==="0"))}
 function say(m){if(typeof toast==="function")try{toast(m)}catch(e){}}
@@ -20738,7 +20748,10 @@ function voiceProfile(name){
 var st={ctx:null,master:null,musicGain:null,voiceGain:null,ambGain:null,ambFilter:null,
  gestured:false,started:false,timer:null,step:0,nextT:0,zone:"desa",pendingZone:"desa",
  voiceNodes:[],voiceUntil:0,lastLineKey:"",lastLineAt:0,duck:1,
- ttsQueue:[],ttsSpeaking:false,ttsGen:0,ttsTimer:null,ttsVoiceName:"",ttsVoiceLang:""};
+ ttsQueue:[],ttsSpeaking:false,ttsGen:0,ttsTimer:null,ttsVoiceName:"",ttsVoiceLang:"",
+ ttsVoices:[],ttsVoiceCount:0,ttsHasId:false,ttsStatus:"belum-dites",ttsError:"",
+ ttsUnlocked:false,ttsUnlocking:false,ttsLastCancelAt:0,ttsWaitedVoices:0,
+ ttsPendingRetry:null,ttsPendingAt:0};
 function ensureCtx(){
  if(st.ctx)return st.ctx;
  try{
@@ -20863,9 +20876,9 @@ function ttsSupported(){
   typeof window.SpeechSynthesisUtterance==="function";
 }
 function stopSpeech(){
- st.ttsGen++;st.ttsQueue=[];st.ttsSpeaking=false;
+ st.ttsGen++;st.ttsQueue=[];st.ttsSpeaking=false;st.ttsWaitedVoices=0;
  if(st.ttsTimer){clearTimeout(st.ttsTimer);st.ttsTimer=null}
- if(ttsSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
+ if(ttsSupported()){try{window.speechSynthesis.cancel();st.ttsLastCancelAt=Date.now()}catch(e){}}
  applyMusicGain();
 }
 function stopVoice(){stopBlips();stopSpeech()}
@@ -20898,11 +20911,20 @@ function cleanSpeechText(text){
  }
  return clean;
 }
-function pickTtsVoice(){
- if(!ttsSupported())return null;
+function refreshVoices(){
+ if(!ttsSupported()){st.ttsVoices=[];st.ttsVoiceCount=0;st.ttsHasId=false;return []}
  var voices=[];
  try{voices=window.speechSynthesis.getVoices()||[]}catch(e){}
- if(!voices.length)return null;
+ st.ttsVoices=voices;st.ttsVoiceCount=voices.length;
+ st.ttsHasId=voices.some(function(v){
+  return String(v&&v.lang||"").toLowerCase().replace(/_/g,"-").indexOf("id")===0||
+   /indonesia|bahasa/i.test(String(v&&v.name||""))});
+ var pick=pickFromVoices(voices);
+ if(pick){st.ttsVoiceName=String(pick.name||"");st.ttsVoiceLang=String(pick.lang||"")}
+ return voices;
+}
+function pickFromVoices(voices){
+ if(!voices||!voices.length)return null;
  function lang(v){return String(v&&v.lang||"").toLowerCase().replace(/_/g,"-")}
  var pick=null,i;
  for(i=0;i<voices.length;i++)if(lang(voices[i])==="id-id"){pick=voices[i];break}
@@ -20911,6 +20933,30 @@ function pickTtsVoice(){
   if(/indonesia|bahasa/i.test(String(voices[i].name||""))){pick=voices[i];break}
  if(!pick)for(i=0;i<voices.length;i++)if(voices[i].default){pick=voices[i];break}
  return pick||voices[0];
+}
+function pickTtsVoice(){
+ var voices=st.ttsVoices&&st.ttsVoices.length?st.ttsVoices:refreshVoices();
+ return pickFromVoices(voices);
+}
+function unlockTts(){
+ /* Panggil dari gesture pengguna: sebagian Chrome Android menolak
+    speak() pertama di luar user-activation (error not-allowed) lalu
+    build lama jatuh ke blip. Utterance senyap ini membuka TTS. */
+ if(!ttsSupported()||st.ttsUnlocked||st.ttsUnlocking)return;
+ refreshVoices();
+ try{if(typeof window.speechSynthesis.resume==="function")window.speechSynthesis.resume()}catch(e){}
+ if(st.ttsSpeaking||st.ttsQueue.length)return;
+ st.ttsUnlocking=true;
+ try{
+  var u=new window.SpeechSynthesisUtterance(".");
+  u.volume=0;u.rate=2;u.lang="id-ID";
+  var v=pickTtsVoice();if(v){u.voice=v;u.lang=v.lang||"id-ID"}
+  u.onstart=function(){st.ttsUnlocked=true;st.ttsUnlocking=false;st.ttsStatus="siap";syncButtons()};
+  u.onend=function(){st.ttsUnlocked=true;st.ttsUnlocking=false;if(st.ttsStatus==="belum-dites")st.ttsStatus="siap";syncButtons()};
+  u.onerror=function(){st.ttsUnlocking=false};
+  window.speechSynthesis.speak(u);
+  setTimeout(function(){st.ttsUnlocking=false},2500);
+ }catch(e){st.ttsUnlocking=false}
 }
 function chunkSpeech(clean){
  var parts=clean.match(/[^.!?…]+[.!?…]*/g)||[clean],out=[];
@@ -20929,37 +20975,79 @@ function chunkSpeech(clean){
 function ttsNext(gen){
  if(gen!==st.ttsGen)return;
  if(st.ttsTimer){clearTimeout(st.ttsTimer);st.ttsTimer=null}
- var item=st.ttsQueue.shift();
- if(!item){st.ttsSpeaking=false;applyMusicGain();return}
+ var item=st.ttsQueue[0];
+ if(!item){st.ttsSpeaking=false;applyMusicGain();syncButtons();return}
  if(!voiceGate()){stopSpeech();return}
- st.ttsSpeaking=true;applyMusicGain();
- var prof=voiceProfile(item.name),u;
- try{u=new window.SpeechSynthesisUtterance(item.text)}catch(e){
-  st.ttsSpeaking=false;speakBlip(item.name,item.text);ttsNext(gen);return;
+ /* Android Chrome: speak() persis setelah cancel() sering ditelan /
+    error interrupted. Beri jeda singkat. */
+ var sinceCancel=Date.now()-(st.ttsLastCancelAt||0);
+ if(sinceCancel<140){
+  st.ttsTimer=setTimeout(function(){ttsNext(gen)},140-sinceCancel);return;
  }
- var v=pickTtsVoice();
+ /* Voice list sering kosong di awal lalu terisi via voiceschanged.
+    Tunggu sebentar (maks ~1,5 dtk) sebelum bicara, jangan blip. */
+ if(ttsSupported()&&!st.ttsVoiceCount&&st.ttsWaitedVoices<6){
+  refreshVoices();
+  if(!st.ttsVoiceCount){
+   st.ttsWaitedVoices++;st.ttsStatus="menunggu-suara";syncButtons();
+   st.ttsTimer=setTimeout(function(){ttsNext(gen)},250);return;
+  }
+ }
+ st.ttsWaitedVoices=0;
+ st.ttsQueue.shift();
+ st.ttsSpeaking=true;st.ttsStatus="bicara";applyMusicGain();syncButtons();
+ var prof=voiceProfile(item.name),u,attempt=item.attempt||0;
+ try{u=new window.SpeechSynthesisUtterance(item.text)}catch(e){
+  st.ttsSpeaking=false;st.ttsStatus="error";st.ttsError="utterance";syncButtons();ttsNext(gen);return;
+ }
+ var v=attempt>=2?null:pickTtsVoice();
  if(v){u.voice=v;u.lang=v.lang||"id-ID";st.ttsVoiceName=String(v.name||"");st.ttsVoiceLang=String(v.lang||"")}
+ else if(attempt>=2){u.lang=(navigator&&navigator.language)||"id-ID"}
  else{u.lang="id-ID";st.ttsVoiceName="";st.ttsVoiceLang="id-ID"}
- u.pitch=clamp(prof.p==null?1:prof.p,0,2);
- u.rate=clamp(prof.rt==null?1:prof.rt,0.5,2);
+ u.pitch=attempt>=1?1:clamp(prof.p==null?1:prof.p,0,2);
+ u.rate=attempt>=1?1:clamp(prof.rt==null?1:prof.rt,0.5,2);
  u.volume=clamp(prefs.voiceVol,0,1);
- var done=false;
+ var done=false,started=false;
  function finish(err){
   if(done||gen!==st.ttsGen)return;done=true;
   if(st.ttsTimer){clearTimeout(st.ttsTimer);st.ttsTimer=null}
   var code=err&&err.error?String(err.error):"";
-  if(code&&code!=="canceled"&&code!=="interrupted"){
-   /* TTS gagal di perangkat ini: fallback Bunyi Lucu untuk baris ini */
-   st.ttsQueue=[];st.ttsSpeaking=false;speakBlip(item.name,item.text);
+  if(code){
+   st.ttsError=code;
+   /* JANGAN jatuh ke blip titit selama TTS tersedia: coba lagi
+      dengan variasi voice/lang/pitch. Blip hanya bila pemain
+      memilih Bunyi Lucu eksplisit atau TTS tidak tersedia. */
+   if(attempt<2&&code!=="not-allowed"){
+    st.ttsSpeaking=false;st.ttsStatus="mencoba-lagi";syncButtons();
+    item.attempt=attempt+1;st.ttsQueue.unshift(item);
+    st.ttsTimer=setTimeout(function(){ttsNext(gen)},220);return;
+   }
+   st.ttsSpeaking=false;st.ttsStatus="error";syncButtons();
+   if(code==="not-allowed"){
+    /* Simpan baris terakhir; ketukan berikutnya membuka TTS dan
+       memutarnya, bukan menggantinya dengan titit. */
+    st.ttsPendingRetry=item;st.ttsPendingAt=Date.now();
+   }
+   ttsNext(gen);return;
   }
+  st.ttsError="";st.ttsStatus="siap";syncButtons();
   ttsNext(gen);
  }
+ u.onstart=function(){started=true;st.ttsUnlocked=true;st.ttsStatus="bicara";syncButtons()};
  u.onend=function(){finish(null)};
  u.onerror=function(ev){finish(ev)};
  /* sebagian browser tidak pernah memanggil onend: batas aman per potongan */
  var estMs=clamp(1200+item.text.length*95/(u.rate||1),2500,30000);
- st.ttsTimer=setTimeout(function(){finish(null)},estMs);
- try{window.speechSynthesis.speak(u)}
+ st.ttsTimer=setTimeout(function(){
+  var speaking=false;
+  try{speaking=!!(window.speechSynthesis.speaking||window.speechSynthesis.pending)}catch(e){}
+  if(!started&&!speaking)finish({error:"no-start"});
+  else finish(null);
+ },estMs);
+ try{
+  if(typeof window.speechSynthesis.resume==="function")window.speechSynthesis.resume();
+  window.speechSynthesis.speak(u);
+ }
  catch(e){finish({error:"speak-failed"})}
 }
 function speakReal(name,clean,replace){
@@ -21049,6 +21137,8 @@ function makeControls(host,wide){
   "<div class=\"dk-audio-mode\" role=\"group\" aria-label=\"Mode suara NPC\">"+
   "<button type=\"button\" data-dka=\"voiceModeAsli\" aria-pressed=\"true\">🗣️ Suara Asli</button>"+
   "<button type=\"button\" data-dka=\"voiceModeLucu\" aria-pressed=\"false\">🎵 Bunyi Lucu</button></div>"+
+  "<button type=\"button\" class=\"dk-audio-test\" data-dka=\"voiceTest\">🔊 Tes Suara NPC</button>"+
+  "<p class=\"dk-audio-status\" data-dka=\"voiceStatus\" role=\"status\"></p>"+
   "<p class=\"dk-audio-note\">Suara Asli memakai text-to-speech bawaan browser/perangkat (Bahasa Indonesia bila tersedia). Tergantung browser, suara bisa diproses layanan suara perangkat/browser; game tidak mengirim teks ke API eksternal. Musik &amp; suara mulai setelah ketukan pertama.</p>";
  host.appendChild(box);
  var set={box:box,
@@ -21061,11 +21151,14 @@ function makeControls(host,wide){
   zoneLabel:box.querySelector('[data-dka="zoneLabel"]'),
   voiceDesc:box.querySelector('[data-dka="voiceDesc"]'),
   voiceModeAsli:box.querySelector('[data-dka="voiceModeAsli"]'),
-  voiceModeLucu:box.querySelector('[data-dka="voiceModeLucu"]')};
+  voiceModeLucu:box.querySelector('[data-dka="voiceModeLucu"]'),
+   voiceTest:box.querySelector('[data-dka="voiceTest"]'),
+   voiceStatus:box.querySelector('[data-dka="voiceStatus"]')};
  set.musicMute.addEventListener("click",function(){setMusic(!prefs.music,true)});
  set.voiceMute.addEventListener("click",function(){setVoice(!prefs.voice,true)});
  set.voiceModeAsli.addEventListener("click",function(){setVoiceMode("asli",true)});
  set.voiceModeLucu.addEventListener("click",function(){setVoiceMode("lucu",true)});
+ if(set.voiceTest)set.voiceTest.addEventListener("click",function(){testVoice()});
  set.musicVol.addEventListener("input",function(){
   prefs.musicVol=clamp(set.musicVol.value/100,0,1);
   if(prefs.musicVol>0&&!prefs.music)prefs.music=true;
@@ -21096,9 +21189,31 @@ function syncButtons(){
   if(s.voiceDesc)s.voiceDesc.textContent=prefs.voiceMode==="asli"?
    (ttsSupported()?"Suara asli Bahasa Indonesia (TTS browser)":"Suara asli tidak tersedia, pakai Bunyi Lucu"):
    "Blip lucu per warga + tertawa";
+  if(s.voiceStatus)s.voiceStatus.textContent=voiceStatusText();
  });
  var b=el("btnMusic");if(b)b.textContent=prefs.music?"🎵 Musik: ON":"🎵 Musik: OFF";
  if(window.AudioSys)AudioSys.musicOn=!!(prefs.music&&st.started);
+}
+function voiceStatusText(){
+ if(prefs.voiceMode==="lucu")return "🎵 Mode Bunyi Lucu aktif (pilihanmu). Ketuk Suara Asli untuk suara manusia.";
+ if(!ttsSupported())return "⚠️ TTS tidak tersedia di browser ini, jadi suara NPC memakai Bunyi Lucu.";
+ if(st.ttsStatus==="error")return "⚠️ Suara asli gagal ("+(st.ttsError||"error")+"). Ketuk 🔊 Tes Suara NPC; tidak diganti titit.";
+ if(st.ttsStatus==="menunggu-suara")return "⏳ Menunggu daftar suara perangkat…";
+ if(st.ttsStatus==="mencoba-lagi")return "⏳ Suara asli dicoba lagi…";
+ if(st.ttsStatus==="bicara")return "🗣️ NPC sedang bicara"+(st.ttsVoiceName?" — "+st.ttsVoiceName+" ("+(st.ttsVoiceLang||"")+")":"")+".";
+ if(st.ttsVoiceCount)return "✅ Suara Asli siap: "+st.ttsVoiceCount+" suara perangkat"+
+  (st.ttsHasId?", ada Bahasa Indonesia":" — Bahasa Indonesia belum terdeteksi, tetap dicoba id-ID")+
+  (st.ttsVoiceName?" • "+st.ttsVoiceName+" ("+(st.ttsVoiceLang||"")+")":"")+".";
+ return "🗣️ Suara Asli aktif. Ketuk 🔊 Tes Suara NPC untuk membuka suara perangkat.";
+}
+function testVoice(){
+ st.gestured=true;
+ if(!prefs.voice||prefs.voiceVol<=0){prefs.voice=true;if(prefs.voiceVol<=0)prefs.voiceVol=0.8;savePrefs()}
+ refreshVoices();unlockTts();syncButtons();
+ if(prefs.voiceMode==="lucu"){speakBlip("Bu Sari","Halo Ketua");say("🎵 Ini Bunyi Lucu. Ketuk Suara Asli untuk suara manusia.");return}
+ if(!ttsSupported()){say("⚠️ TTS tidak tersedia di browser ini.");syncButtons();return}
+ speakReal("Bu Sari","Halo Ketua, ini suara asli warga Desa Kakang.",true);
+ say("🔊 Tes suara asli NPC…");
 }
 function setMusic(on,announce){
  prefs.music=!!on;savePrefs();
@@ -21113,7 +21228,9 @@ function setVoice(on,announce){
  if(announce)say(prefs.voice?"💬 Suara NPC ngobrol AKTIF":"🔇 Suara NPC ngobrol MATI");
 }
 function setVoiceMode(mode,announce){
- prefs.voiceMode=mode==="lucu"?"lucu":"asli";savePrefs();stopVoice();syncButtons();
+ prefs.voiceMode=mode==="lucu"?"lucu":"asli";
+ prefs.voiceModeExplicit=true;prefs.voiceModeV=2;
+ savePrefs();stopVoice();refreshVoices();syncButtons();
  if(announce)say(prefs.voiceMode==="asli"?
   (ttsSupported()?"🗣️ Suara NPC: Suara Asli Bahasa Indonesia":"🗣️ TTS tidak tersedia di browser ini, suara NPC pakai Bunyi Lucu"):
   "🎵 Suara NPC: Bunyi Lucu");
@@ -21214,6 +21331,12 @@ function observeChat(){
 function onGesture(){
  var first=!st.gestured;st.gestured=true;
  if(st.ctx&&st.ctx.state==="suspended")st.ctx.resume();
+ if(prefs.voiceMode==="asli")unlockTts();
+ if(st.ttsPendingRetry&&prefs.voiceMode==="asli"&&ttsSupported()&&
+    Date.now()-st.ttsPendingAt<15000){
+  var pending=st.ttsPendingRetry;st.ttsPendingRetry=null;
+  setTimeout(function(){speakReal(pending.name,pending.text,false)},180);
+ }
  if(first&&prefs.music)startMusic();
 }
 function init(){
@@ -21227,8 +21350,18 @@ function init(){
   var t=ev.target;
   if(t&&t.closest&&t.closest('#btnLogout,[data-jelact="logout"]'))stopVoice();
  },true);
- if(ttsSupported()&&typeof window.speechSynthesis.addEventListener==="function")
-  window.speechSynthesis.addEventListener("voiceschanged",function(){syncButtons()});
+ if(ttsSupported()){
+  refreshVoices();
+  var onVoices=function(){
+   refreshVoices();syncButtons();
+   if(st.ttsQueue.length&&!st.ttsSpeaking)ttsNext(st.ttsGen);
+  };
+  if(typeof window.speechSynthesis.addEventListener==="function")
+   window.speechSynthesis.addEventListener("voiceschanged",onVoices);
+  else window.speechSynthesis.onvoiceschanged=onVoices;
+  /* sebagian Android mengisi voice list terlambat tanpa event */
+  [300,1000,2500].forEach(function(ms){setTimeout(onVoices,ms)});
+ }
  document.addEventListener("visibilitychange",function(){
   if(document.hidden){stopVoice();if(st.ctx&&st.ctx.state==="running")st.ctx.suspend()}
   else if(st.gestured&&st.ctx&&st.ctx.state==="suspended"){st.ctx.resume();if(st.started)st.nextT=Math.max(st.nextT,st.ctx.currentTime+0.08)}
@@ -21261,9 +21394,12 @@ function init(){
    voice:prefs.voice,voiceVol:prefs.voiceVol,voiceMode:prefs.voiceMode,
    ttsSupported:ttsSupported(),ttsSpeaking:st.ttsSpeaking,
    ttsQueue:st.ttsQueue.length,ttsVoiceName:st.ttsVoiceName,
-   ttsVoiceLang:st.ttsVoiceLang,hemat:hemat(),
+   ttsVoiceLang:st.ttsVoiceLang,ttsVoiceCount:st.ttsVoiceCount,
+   ttsHasId:st.ttsHasId,ttsStatus:st.ttsStatus,ttsError:st.ttsError,
+   ttsUnlocked:st.ttsUnlocked,voiceModeExplicit:prefs.voiceModeExplicit,
+   hemat:hemat(),
    ctxState:st.ctx?st.ctx.state:"none",duck:st.duck}},
-  speak:speak,laugh:laugh,wave:wave,stopVoice:stopVoice,
+  speak:speak,laugh:laugh,wave:wave,stopVoice:stopVoice,testVoice:testVoice,refreshVoices:refreshVoices,
   setMusic:setMusic,setVoice:setVoice,setVoiceMode:setVoiceMode,
   zones:Object.keys(ZONES),voices:Object.keys(VOICES),
   ttsProfiles:Object.keys(VOICES).reduce(function(acc,n){
@@ -22340,8 +22476,8 @@ body.vfx-hemat #dkDHTint{transition:none}
 (function(){
 "use strict";
 if(window.__dkDuniaHidup)return;window.__dkDuniaHidup=true;
-var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","dunia-hidup-20261213");
-window.__dkBuild="dunia-hidup-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","fix-suara-npc-20261213");
+window.__dkBuild="fix-suara-npc-20261213";
 function el(id){return document.getElementById(id)}
 function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
 function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
