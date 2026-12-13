@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="kota-toko-20261213">
+<meta name="dk-build" content="kamera-minimize-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -22107,5 +22107,128 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 
+<!-- Kamera Minimize: dock KIRI/DEPAN/KANAN/RESET bisa dilipat jadi tombol 📷
+     kecil, auto-hide setelah dipakai/idle, preferensi tersimpan per perangkat.
+     Drag orbit & pinch zoom canvas tidak diubah. -->
+<style id="dkKameraMinStyle">
+/* Dock di kanan chip zona, di kiri minimap: chip zona berakhir
+   ~edge-t+128, dock mulai 134. Kanan dock berhenti 76px dari edge-r
+   (minimap lebar 72 + gap) sehingga tidak pernah menimpa minimap;
+   lebar maks 212px (44+4x38+4x4), pada 320px tombol diperkecil
+   (total 188px) sehingga kiri dock >=50px, tetap di dalam layar. */
+#jelCamDock{top:calc(var(--dk-edge-t,6px) + 134px)!important;left:auto!important;right:calc(var(--dk-edge-r,6px) + 76px)!important;transform:none!important;align-items:center!important;transition:opacity .18s ease}
+@media(max-height:680px){#jelCamDock{top:calc(var(--dk-edge-t,6px) + 124px)!important}}
+@media(max-width:360px){#jelCamDock{right:calc(var(--dk-edge-r,6px) + 70px)!important}}
+#jelCamToggle{width:44px!important;height:44px!important;min-width:44px;min-height:44px;border-radius:14px;border:2px solid rgba(255,184,0,.85);background:linear-gradient(160deg,rgba(76,29,149,.92),rgba(24,16,48,.9));color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.32);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#jelCamToggle:active{transform:scale(.94)}
+#jelCamToggle:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
+#jelCamDock.dk-cam-min .jel-cambtn{display:none!important}
+#jelCamDock.dk-cam-min{opacity:.92}
+#jelCamDock:not(.dk-cam-min) #jelCamToggle{opacity:.85}
+@media(max-width:360px){
+ #jelCamDock{gap:3px!important}
+ #jelCamDock .jel-cambtn{width:34px!important;height:38px!important;font-size:14px!important}
+ #jelCamToggle{width:40px!important;height:40px!important;min-width:40px;min-height:40px;font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){#jelCamDock{transition:none}}
+body.vfx-hemat #jelCamDock{transition:none}
+</style>
+<script id="dkKameraMinScript">
+(function(){
+"use strict";
+if(window.__dkKameraMin)return;window.__dkKameraMin=true;
+var meta=document.querySelector('meta[name="dk-build"]');
+if(meta)meta.setAttribute("content","kamera-minimize-20261213");
+window.__dkBuild="kamera-minimize-20261213";
+var PREF_KEY="dkCamDockPrefV1";
+var IDLE_MS=6000,USE_MS=3500;
+var dock=null,toggle=null,timer=null,minimized=true,pref=null;
+function $(id){return document.getElementById(id)}
+function loadPref(){
+ try{var raw=localStorage.getItem(PREF_KEY);if(raw){var p=JSON.parse(raw);
+  if(p&&(p.mode==="min"||p.mode==="open"))return p.mode}}catch(e){}
+ return null;
+}
+function savePref(mode){
+ pref=mode;
+ try{localStorage.setItem(PREF_KEY,JSON.stringify({mode:mode}))}catch(e){}
+}
+function clearTimer(){if(timer){clearTimeout(timer);timer=null}}
+function scheduleAutoHide(ms){
+ clearTimer();
+ if(minimized)return;
+ timer=setTimeout(function(){
+  timer=null;
+  /* jangan lipat saat tutorial menyorot dock kamera */
+  if(dock&&dock.classList.contains("fase1-highlight")){scheduleAutoHide(IDLE_MS);return}
+  setMinimized(true,false);
+ },ms);
+}
+function setMinimized(min,remember){
+ minimized=!!min;
+ if(dock)dock.classList.toggle("dk-cam-min",minimized);
+ if(toggle){
+  toggle.setAttribute("aria-expanded",minimized?"false":"true");
+  toggle.setAttribute("aria-label",minimized?"Buka kontrol kamera":"Minimize kontrol kamera");
+  toggle.title=minimized?"Kontrol kamera":"Minimize kamera";
+ }
+ if(remember)savePref(minimized?"min":"open");
+ if(minimized)clearTimer();else scheduleAutoHide(IDLE_MS);
+}
+function jelajahOpen(){
+ var r=$("jelajahRoot");return !!(r&&r.classList.contains("open"));
+}
+function init(){
+ dock=$("jelCamDock");if(!dock)return;
+ if(!$("jelCamToggle")){
+  toggle=document.createElement("button");
+  toggle.id="jelCamToggle";toggle.type="button";toggle.textContent="📷";
+  toggle.setAttribute("aria-controls","jelCamDock");
+  dock.insertBefore(toggle,dock.firstChild);
+ }else toggle=$("jelCamToggle");
+ pref=loadPref();
+ /* Default minimize supaya layar bersih; hormati preferensi tersimpan. */
+ setMinimized(pref!=="open",false);
+ toggle.addEventListener("click",function(ev){
+  ev.stopPropagation();
+  setMinimized(!minimized,true);
+ });
+ /* Setelah tombol kamera dipakai, lipat lagi lebih cepat (auto-hide). */
+ ["jelCamLeft","jelCamFront","jelCamRight","jelCamReset"].forEach(function(id){
+  var b=$(id);if(!b)return;
+  b.addEventListener("click",function(){
+   if(!minimized)scheduleAutoHide(USE_MS);
+  });
+ });
+ /* Tutorial langkah kamera: buka dock saat disorot, tanpa mengubah pref. */
+ var mo=new MutationObserver(function(){
+  if(dock.classList.contains("fase1-highlight")&&minimized)setMinimized(false,false);
+ });
+ mo.observe(dock,{attributes:true,attributeFilter:["class"]});
+ /* Keluar Jelajah: hentikan timer; masuk lagi terapkan preferensi. */
+ var root=$("jelajahRoot");
+ if(root){
+  var mo2=new MutationObserver(function(){
+   if(jelajahOpen())setMinimized(pref!=="open",false);
+   else clearTimer();
+  });
+  mo2.observe(root,{attributes:true,attributeFilter:["class"]});
+ }
+ document.addEventListener("visibilitychange",function(){
+  if(document.hidden)clearTimer();
+  else if(!minimized)scheduleAutoHide(IDLE_MS);
+ });
+ window.DKKameraMin={
+  toggle:function(){setMinimized(!minimized,true)},
+  minimize:function(){setMinimized(true,true)},
+  expand:function(){setMinimized(false,true)},
+  state:function(){return{minimized:minimized,pref:pref,
+   hasToggle:!!toggle,autoHideArmed:!!timer}}
+ };
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
 </body>
 </html>
