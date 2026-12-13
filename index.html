@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="panel-minimize-20261213">
+<meta name="dk-build" content="musik-npc-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -20622,6 +20622,433 @@ function init(){
   state:function(){return panels.map(function(p){return{id:p.id,open:isOpen(p),minimized:isMinimized(p),expanded:isExpanded(p)}})}
  };
  sync();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<!-- ================= MUSIK DESA + SUARA NPC (WebAudio prosedural) =================
+     Musik ambient original buatan tim (tanpa file/aset eksternal, tanpa
+     musik berhak cipta): komposisi pentatonik per zona — Desa, Kebun,
+     Danau, Pemandian Air Panas, Hutan Kristal, Jalan Portal — dengan
+     lapisan ambience air/angin/uap/burung. Suara NPC: blip gibberish
+     per karakter (pitch beda) mengikuti bubble/caption/transkrip
+     obrolan warga + panel Warga, plus suara tertawa & lambaian.
+     Audio hanya mulai setelah gesture pengguna (klik/ketuk/tombol);
+     tidak ada autoplay. Kontrol volume/mute musik & suara NPC di
+     Menu Desa (Pengaturan) dan Menu Jelajah; tombol Musik existing
+     disinkronkan. HEMAT: aransemen lebih jarang, tanpa burung/harmoni,
+     blip lebih sedikit. HUD/panel existing tidak diubah. -->
+<style id="dkAudioStyle">
+.dk-audio-box{grid-column:1/-1;display:grid;gap:8px;padding:10px 12px;border-radius:14px;border:2px solid rgba(255,184,0,.55);background:rgba(23,11,51,.55);color:#fff;font-family:"Nunito",system-ui,sans-serif;text-align:left}
+.dk-audio-box h4{margin:0;font-size:13px;font-weight:950;color:#fde68a}
+.dk-audio-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.dk-audio-row label{font-size:12px;font-weight:900;line-height:1.25}
+.dk-audio-row label small{display:block;color:#e9d5ff;font-weight:800}
+.dk-audio-mute{width:44px;height:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.65);background:rgba(124,58,237,.85);color:#fff;font-size:17px;cursor:pointer}
+.dk-audio-mute[aria-pressed="true"]{background:rgba(71,85,105,.9);opacity:.75}
+.dk-audio-vol{width:100%;min-height:44px;accent-color:#ffb800;cursor:pointer}
+.dk-audio-pct{font-size:12px;font-weight:950;text-align:right;color:#fde68a}
+.dk-audio-note{margin:0;font-size:11px;font-weight:800;color:#e9d5ff;line-height:1.4}
+body.vfx-hemat .dk-audio-box{box-shadow:none}
+</style>
+<script id="dkAudioScript">
+(function(){"use strict";if(window.__dkAudio)return;window.__dkAudio=true;
+window.__dkBuild="musik-npc-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","musik-npc-20261213");
+function el(id){return document.getElementById(id)}
+function clamp(v,a,b){v=Number(v);return isNaN(v)?a:Math.max(a,Math.min(b,v))}
+/* ===== preferensi (perangkat ini saja, bukan save akun) ===== */
+var PREF_KEY="dkAudioPrefsV1";
+var prefs={music:true,musicVol:0.7,voice:true,voiceVol:0.8};
+try{var raw=JSON.parse(localStorage.getItem(PREF_KEY)||"null");
+ if(raw&&typeof raw==="object"){prefs.music=raw.music!==false;prefs.voice=raw.voice!==false;
+  prefs.musicVol=clamp(raw.musicVol==null?0.7:raw.musicVol,0,1);
+  prefs.voiceVol=clamp(raw.voiceVol==null?0.8:raw.voiceVol,0,1)}}catch(e){}
+function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
+function hemat(){return !!(document.body&&(document.body.classList.contains("vfx-hemat")||document.body.dataset.dkQuality==="0"))}
+function say(m){if(typeof toast==="function")try{toast(m)}catch(e){}}
+/* ===== komposisi original per zona (derajat semitone dari nada dasar) =====
+   mel: 32 langkah (0=istirahat, angka=semitone+12 agar 0 bebas);
+   bass: akar akor per 8 langkah; pad: akor per 16 langkah. */
+var ZONES={
+ desa:{label:"🏡 Desa Kakang",base:261.63,tempo:112,wave:"triangle",amb:"wind",ambGain:0.012,
+  mel:[12,16,19,24,19,16,14,16,12,0,16,19,21,19,16,14,12,16,19,24,28,24,19,16,14,12,9,12,0,0,14,0],
+  bass:[0,-3,5,7],pad:[[0,4,7,12],[-3,0,4,9],[5,9,12,17],[7,11,14,19]]},
+ farm:{label:"🌾 Kebun & Ladang",base:293.66,tempo:104,wave:"triangle",amb:"wind",ambGain:0.016,
+  mel:[12,14,16,19,16,14,12,9,12,0,14,16,19,21,19,16,14,16,19,24,21,19,16,14,12,14,9,7,12,0,0,0],
+  bass:[0,5,-3,7],pad:[[0,4,7,12],[5,9,12,17],[-3,0,4,9],[7,11,14,19]]},
+ danau:{label:"💧 Danau Kristal",base:246.94,tempo:76,wave:"sine",amb:"water",ambGain:0.05,
+  mel:[12,0,0,16,0,19,0,16,14,0,0,12,0,9,0,12,12,0,0,16,0,21,0,19,16,0,14,0,12,0,0,0],
+  bass:[0,-3,5,-3],pad:[[0,4,7,12],[-3,0,4,9],[5,9,12,17],[-3,0,4,9]]},
+ pemandian:{label:"♨️ Pemandian Air Panas",base:293.66,tempo:70,wave:"sine",amb:"steam",ambGain:0.035,
+  mel:[19,0,0,16,0,0,14,0,12,0,16,0,0,0,9,0,14,0,0,19,0,16,0,14,12,0,0,9,0,12,0,0],
+  bass:[0,5,7,5],pad:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[5,9,12,17]]},
+ hutan:{label:"🌲 Hutan Kristal",base:220,tempo:84,wave:"sine",amb:"wind",ambGain:0.03,birds:true,
+  mel:[12,0,15,0,19,0,15,12,10,0,12,0,15,0,0,0,12,0,15,0,22,0,19,15,12,0,10,0,12,0,0,0],
+  bass:[0,-4,3,-2],pad:[[0,3,7,12],[-4,0,3,8],[3,7,10,15],[-2,2,5,10]]},
+ portal:{label:"🌀 Jalan Portal",base:164.81,tempo:96,wave:"triangle",amb:"shimmer",ambGain:0.02,
+  mel:[12,15,19,24,19,15,12,15,10,12,15,19,15,12,10,7,12,15,19,24,27,24,19,15,19,15,12,10,12,0,0,0],
+  bass:[0,-2,3,5],pad:[[0,3,7,12],[-2,2,5,10],[3,7,10,15],[5,8,12,17]]}
+};
+var ZONE_MAP={desa:"desa",gerbang:"desa",luar:"desa",bunga:"farm",danau:"danau",
+ hutan:"hutan",portalroad:"portal",pemandian:"pemandian"};
+/* ===== profil suara NPC (pitch dasar Hz) ===== */
+var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05},"Pak Tani":{f:235,w:"square",r:0.9},
+ "Nara":{f:760,w:"triangle",r:1.15},"Dodi":{f:330,w:"square",r:1.1},
+ "Mbak Tirta":{f:560,w:"triangle",r:1},"Bu Laras":{f:475,w:"triangle",r:0.95},
+ "Ketua":{f:300,w:"triangle",r:1}};
+function voiceProfile(name){
+ if(VOICES[name])return VOICES[name];
+ var h=0,s=String(name||"Warga");for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%997;
+ return {f:320+(h%360),w:"triangle",r:0.95+(h%20)/100};
+}
+/* ===== state audio ===== */
+var st={ctx:null,master:null,musicGain:null,voiceGain:null,ambGain:null,ambFilter:null,
+ gestured:false,started:false,timer:null,step:0,nextT:0,zone:"desa",pendingZone:"desa",
+ voiceNodes:[],voiceUntil:0,lastLineKey:"",lastLineAt:0,duck:1};
+function ensureCtx(){
+ if(st.ctx)return st.ctx;
+ try{
+  if(window.AudioSys&&typeof AudioSys.init==="function")AudioSys.init();
+  st.ctx=(window.AudioSys&&AudioSys.ctx)||new (window.AudioContext||window.webkitAudioContext)();
+ }catch(e){st.ctx=null}
+ if(!st.ctx)return null;
+ var c=st.ctx;
+ var comp=c.createDynamicsCompressor();
+ comp.threshold.value=-20;comp.ratio.value=6;comp.connect(c.destination);
+ st.master=c.createGain();st.master.gain.value=0.9;st.master.connect(comp);
+ st.musicGain=c.createGain();st.musicGain.gain.value=0;st.musicGain.connect(st.master);
+ st.voiceGain=c.createGain();st.voiceGain.gain.value=prefs.voiceVol;st.voiceGain.connect(st.master);
+ /* lapisan ambience: noise loop -> filter -> gain (crossfade per zona) */
+ var len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),ch=buf.getChannelData(0),last=0;
+ for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.02*w)/1.02;ch[i]=last*3.2}
+ var src=c.createBufferSource();src.buffer=buf;src.loop=true;
+ st.ambFilter=c.createBiquadFilter();st.ambFilter.type="lowpass";st.ambFilter.frequency.value=500;
+ st.ambGain=c.createGain();st.ambGain.gain.value=0;
+ src.connect(st.ambFilter);st.ambFilter.connect(st.ambGain);st.ambGain.connect(st.musicGain);
+ src.start();
+ return c;
+}
+function freq(base,semi){return base*Math.pow(2,semi/12)}
+function note(f,t,dur,type,vol,dest,attack){
+ var c=st.ctx;if(!c)return;
+ var o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();
+ o.type=type;o.frequency.setValueAtTime(f,t);
+ fl.type="lowpass";fl.frequency.value=Math.min(5200,f*6+600);
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),t+(attack||0.015));
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(fl);fl.connect(g);g.connect(dest||st.musicGain);
+ o.start(t);o.stop(t+dur+0.05);
+}
+function pluck(f,t,vol,wave){
+ note(f,t,0.55,wave||"triangle",vol);
+ note(f*2,t,0.22,"sine",vol*0.32);
+}
+function padChord(base,chord,t,dur){
+ chord.forEach(function(semi,i){
+  note(freq(base,semi),t,dur,"triangle",0.028,st.musicGain,dur*0.35);
+  if(!hemat()&&i<2)note(freq(base,semi)*1.003,t,dur,"sine",0.016,st.musicGain,dur*0.4);
+ });
+}
+function birdChirp(t){
+ var f=2400+Math.random()*1400,c=st.ctx;if(!c)return;
+ for(var i=0;i<3;i++){
+  var o=c.createOscillator(),g=c.createGain(),tt=t+i*0.13;
+  o.type="sine";o.frequency.setValueAtTime(f,tt);
+  o.frequency.exponentialRampToValueAtTime(f*(1.25+Math.random()*0.3),tt+0.07);
+  o.frequency.exponentialRampToValueAtTime(f*0.95,tt+0.11);
+  g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime(0.02,tt+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,tt+0.12);
+  o.connect(g);g.connect(st.musicGain);o.start(tt);o.stop(tt+0.15);
+ }
+}
+function scheduleStep(step,t){
+ var z=ZONES[st.zone],hem=hemat();
+ var idx=step%32,bar=Math.floor(step/8)%4;
+ if(idx%8===0)note(freq(z.base,z.bass[bar]-12),t,1.6,"sine",0.075);
+ if(idx%16===0)padChord(z.base,z.pad[Math.floor(step/16)%4],t,(60/z.tempo)*8);
+ var m=z.mel[idx];
+ if(m&&(!hem||idx%2===0))pluck(freq(z.base,m),t,hem?0.05:0.062,z.wave);
+ if(!hem&&m&&idx%8===4)note(freq(z.base,m-12),t,0.4,"sine",0.02);
+ if(z.birds&&!hem&&idx===6&&Math.random()<0.55)birdChirp(t+0.1);
+ if(st.zone==="portal"&&!hem&&idx%16===8)note(freq(z.base,31),t,1.8,"sine",0.018);
+}
+function scheduler(){
+ if(!st.ctx||!st.started||document.hidden)return;
+ if(st.duck===0){st.nextT=Math.max(st.nextT,st.ctx.currentTime+0.1);return}
+ var ahead=hemat()?0.5:0.35;
+ if(st.nextT<st.ctx.currentTime-0.05)st.nextT=st.ctx.currentTime+0.05;
+ while(st.nextT<st.ctx.currentTime+ahead){
+  if(st.step%8===0&&st.pendingZone!==st.zone){st.zone=st.pendingZone;applyAmbience()}
+  scheduleStep(st.step,st.nextT);
+  st.nextT+=(60/ZONES[st.zone].tempo)/2;st.step++;
+ }
+}
+function applyAmbience(){
+ if(!st.ctx)return;
+ var z=ZONES[st.zone],t=st.ctx.currentTime;
+ var conf={wind:[420,"lowpass"],water:[900,"lowpass"],steam:[2400,"bandpass"],shimmer:[3200,"bandpass"]}[z.amb]||[500,"lowpass"];
+ st.ambFilter.type=conf[1];
+ st.ambFilter.frequency.setTargetAtTime(conf[0],t,0.8);
+ st.ambGain.gain.setTargetAtTime(z.ambGain*(hemat()?0.55:1),t,0.8);
+}
+function musicTarget(){
+ if(!prefs.music||!st.started)return 0;
+ return prefs.musicVol*0.55*st.duck;
+}
+function applyMusicGain(){
+ if(!st.ctx)return;
+ st.musicGain.gain.setTargetAtTime(musicTarget(),st.ctx.currentTime,0.4);
+}
+function startMusic(){
+ if(!st.gestured||!prefs.music)return false;
+ if(!ensureCtx())return false;
+ if(st.ctx.state==="suspended")st.ctx.resume();
+ if(!st.started){
+  st.started=true;st.step=0;st.nextT=st.ctx.currentTime+0.08;
+  st.zone=st.pendingZone;applyAmbience();
+  st.timer=setInterval(scheduler,hemat()?240:120);
+ }
+ applyMusicGain();syncButtons();
+ return true;
+}
+function stopMusic(){
+ st.started=false;
+ if(st.timer)clearInterval(st.timer);st.timer=null;
+ applyMusicGain();syncButtons();
+}
+/* ===== suara NPC gibberish ===== */
+function stopVoice(){
+ st.voiceNodes.forEach(function(n){try{n.stop()}catch(e){}});
+ st.voiceNodes=[];st.voiceUntil=0;
+}
+function blip(f,t,dur,wave,vol){
+ var c=st.ctx,o=c.createOscillator(),g=c.createGain(),bp=c.createBiquadFilter();
+ o.type=wave;o.frequency.setValueAtTime(f,t);
+ o.frequency.exponentialRampToValueAtTime(Math.max(60,f*(0.9+Math.random()*0.18)),t+dur);
+ bp.type="bandpass";bp.frequency.value=Math.min(3200,f*3.2);bp.Q.value=1.1;
+ g.gain.setValueAtTime(0.0001,t);
+ g.gain.exponentialRampToValueAtTime(vol,t+0.018);
+ g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(bp);bp.connect(g);g.connect(st.voiceGain);
+ o.start(t);o.stop(t+dur+0.03);st.voiceNodes.push(o);if(st.voiceNodes.length>64)st.voiceNodes.splice(0,st.voiceNodes.length-64);
+}
+function voiceReady(){
+ return st.gestured&&prefs.voice&&prefs.voiceVol>0&&!document.hidden&&
+  !(window.AudioSys&&AudioSys.soundOn===false)&&!!ensureCtx();
+}
+function speak(name,text){
+ if(!voiceReady())return false;
+ var clean=String(text||"").replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,"").trim();
+ if(!clean)return false;
+ if(/halo,?\s*halo/i.test(clean))return wave(name,false);
+ if(/sampai jumpa/i.test(clean))return wave(name,true);
+ stopVoice();
+ var p=voiceProfile(name),c=st.ctx;
+ if(c.state==="suspended")c.resume();
+ var words=clean.split(/\s+/).length;
+ var dur=clamp(0.45+clean.length*0.028,0.6,2.4)*(hemat()?0.8:1);
+ var gap=(hemat()?0.14:0.105)/p.r;
+ var n=Math.max(3,Math.min(hemat()?10:18,Math.round(dur/gap)));
+ var t0=c.currentTime+0.03;
+ for(var i=0;i<n;i++){
+  var contour=1+Math.sin(i/Math.max(1,n-1)*Math.PI)*0.12-(i===n-1?0.14:0);
+  var f=p.f*contour*(0.93+Math.random()*0.16);
+  if(/[?!]$/.test(clean)&&i>=n-2)f*=1.22;
+  blip(f,t0+i*gap,gap*0.82,p.w,0.16);
+ }
+ st.voiceUntil=t0+n*gap;
+ return true;
+}
+function laugh(name){
+ if(!voiceReady())return false;
+ stopVoice();
+ var p=voiceProfile(name),t0=st.ctx.currentTime+0.03,n=hemat()?3:5;
+ for(var i=0;i<n;i++)blip(p.f*(1.35-i*0.09),t0+i*0.16,0.11,p.w,0.17);
+ st.voiceUntil=t0+n*0.16;
+ return true;
+}
+function wave(name,bye){
+ if(!voiceReady())return false;
+ stopVoice();
+ var p=voiceProfile(name),t0=st.ctx.currentTime+0.03;
+ blip(p.f*(bye?1.3:1.05),t0,0.13,p.w,0.15);
+ blip(p.f*(bye?0.95:1.45),t0+0.17,0.17,p.w,0.15);
+ st.voiceUntil=t0+0.4;
+ return true;
+}
+function onLine(name,text){
+ if(/^Warga berkumpul/.test(text))return;
+ var key=name+"|"+text,now=Date.now();
+ if(key===st.lastLineKey&&now-st.lastLineAt<6000)return;
+ st.lastLineKey=key;st.lastLineAt=now;
+ if(/😄|♪/.test(text))laugh(name);else speak(name,text);
+}
+/* ===== kontrol volume / mute ===== */
+var controlSets=[];
+function makeControls(host,wide){
+ if(!host||host.querySelector(".dk-audio-box"))return;
+ var box=document.createElement("div");box.className="dk-audio-box";
+ if(wide)box.style.gridColumn="1/-1";
+ box.innerHTML="<h4>🎵 Musik Desa &amp; Suara NPC</h4>"+
+  "<div class=\"dk-audio-row\"><button type=\"button\" class=\"dk-audio-mute\" data-dka=\"musicMute\" aria-label=\"Bisukan musik\">🎵</button>"+
+  "<label>Musik zona<small data-dka=\"zoneLabel\">Desa • Kebun • Pemandian • Hutan • Portal</small></label>"+
+  "<span class=\"dk-audio-pct\" data-dka=\"musicPct\"></span></div>"+
+  "<input class=\"dk-audio-vol\" data-dka=\"musicVol\" type=\"range\" min=\"0\" max=\"100\" step=\"1\" aria-label=\"Volume musik\">"+
+  "<div class=\"dk-audio-row\"><button type=\"button\" class=\"dk-audio-mute\" data-dka=\"voiceMute\" aria-label=\"Bisukan suara NPC\">💬</button>"+
+  "<label>Suara NPC ngobrol<small>Blip suara per warga + tertawa</small></label>"+
+  "<span class=\"dk-audio-pct\" data-dka=\"voicePct\"></span></div>"+
+  "<input class=\"dk-audio-vol\" data-dka=\"voiceVol\" type=\"range\" min=\"0\" max=\"100\" step=\"1\" aria-label=\"Volume suara NPC\">"+
+  "<p class=\"dk-audio-note\">Musik mulai setelah ketukan pertama. Musik berganti mengikuti zona; mode HEMAT lebih ringan.</p>";
+ host.appendChild(box);
+ var set={box:box,
+  musicMute:box.querySelector('[data-dka="musicMute"]'),
+  voiceMute:box.querySelector('[data-dka="voiceMute"]'),
+  musicVol:box.querySelector('[data-dka="musicVol"]'),
+  voiceVol:box.querySelector('[data-dka="voiceVol"]'),
+  musicPct:box.querySelector('[data-dka="musicPct"]'),
+  voicePct:box.querySelector('[data-dka="voicePct"]'),
+  zoneLabel:box.querySelector('[data-dka="zoneLabel"]')};
+ set.musicMute.addEventListener("click",function(){setMusic(!prefs.music,true)});
+ set.voiceMute.addEventListener("click",function(){setVoice(!prefs.voice,true)});
+ set.musicVol.addEventListener("input",function(){
+  prefs.musicVol=clamp(set.musicVol.value/100,0,1);
+  if(prefs.musicVol>0&&!prefs.music)prefs.music=true;
+  savePrefs();if(prefs.music)startMusic();applyMusicGain();syncButtons();
+ });
+ set.voiceVol.addEventListener("input",function(){
+  prefs.voiceVol=clamp(set.voiceVol.value/100,0,1);
+  if(prefs.voiceVol>0&&!prefs.voice)prefs.voice=true;
+  savePrefs();if(st.voiceGain)st.voiceGain.gain.setTargetAtTime(prefs.voiceVol,st.ctx.currentTime,0.05);
+  syncButtons();
+ });
+ controlSets.push(set);syncButtons();
+}
+function syncButtons(){
+ controlSets.forEach(function(s){
+  s.musicMute.textContent=prefs.music?"🎵":"🔇";
+  s.musicMute.setAttribute("aria-pressed",prefs.music?"false":"true");
+  s.voiceMute.textContent=prefs.voice?"💬":"🔇";
+  s.voiceMute.setAttribute("aria-pressed",prefs.voice?"false":"true");
+  if(document.activeElement!==s.musicVol)s.musicVol.value=Math.round(prefs.musicVol*100);
+  if(document.activeElement!==s.voiceVol)s.voiceVol.value=Math.round(prefs.voiceVol*100);
+  s.musicPct.textContent=Math.round(prefs.musicVol*100)+"%";
+  s.voicePct.textContent=Math.round(prefs.voiceVol*100)+"%";
+  s.zoneLabel.textContent="Zona: "+ZONES[st.pendingZone].label;
+ });
+ var b=el("btnMusic");if(b)b.textContent=prefs.music?"🎵 Musik: ON":"🎵 Musik: OFF";
+ if(window.AudioSys)AudioSys.musicOn=!!(prefs.music&&st.started);
+}
+function setMusic(on,announce){
+ prefs.music=!!on;savePrefs();
+ if(prefs.music){st.gestured=true;startMusic()}else stopMusic();
+ syncButtons();
+ if(announce)say(prefs.music?"🎵 Musik desa AKTIF — berganti per zona":"🔇 Musik desa MATI");
+}
+function setVoice(on,announce){
+ prefs.voice=!!on;savePrefs();
+ if(!prefs.voice)stopVoice();
+ syncButtons();
+ if(announce)say(prefs.voice?"💬 Suara NPC ngobrol AKTIF":"🔇 Suara NPC ngobrol MATI");
+}
+/* ===== zona & ducking (poll ringan) ===== */
+function currentZoneKey(){
+ try{
+  var root=el("jelajahRoot");
+  if(root&&root.classList.contains("open")&&window.Jelajah&&Jelajah.zoneAt){
+   var z=Jelajah.zoneAt();return ZONE_MAP[z&&z.id]||"desa";
+  }
+ }catch(e){}
+ return "desa";
+}
+function poll(){
+ var zk=currentZoneKey();
+ if(zk!==st.pendingZone){st.pendingZone=zk;syncButtons()}
+ var auth=el("authOverlay"),battle=el("battleOverlay"),horde=el("hordeOverlay");
+ var duck=1;
+ if(auth&&auth.classList.contains("open"))duck=0;
+ else if((battle&&battle.classList.contains("open"))||(horde&&horde.classList.contains("open")))duck=0.3;
+ if(duck!==st.duck){st.duck=duck;applyMusicGain()}
+ if(st.started&&st.timer&&hemat()!==poll._hem){
+  poll._hem=hemat();clearInterval(st.timer);st.timer=setInterval(scheduler,poll._hem?240:120);
+  applyAmbience();
+ }
+}
+/* ===== hook bubble/caption/transkrip/panel Warga ===== */
+function observeChat(){
+ var cap=el("dkSocialCaption");
+ if(cap&&typeof MutationObserver!=="undefined"){
+  new MutationObserver(function(){
+   if(!cap.classList.contains("open"))return;
+   var b=cap.querySelector("b");if(!b)return;
+   var name=b.textContent.replace(/:\s*$/,"").trim();
+   var text=cap.textContent.slice(b.textContent.length).trim();
+   if(name&&text)onLine(name,text);
+  }).observe(cap,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:["class"]});
+ }
+ var tr=el("dkSocialTranscript");
+ if(tr&&typeof MutationObserver!=="undefined"){
+  new MutationObserver(function(){
+   var rows=tr.querySelectorAll(".dk-social-line:not(.me)");
+   if(!rows.length)return;
+   var last=rows[rows.length-1],b=last.querySelector("b");if(!b)return;
+   var name=b.textContent.replace(/:\s*$/,"").trim();
+   var text=last.textContent.slice(b.textContent.length).trim();
+   if(name&&text)onLine(name,text);
+  }).observe(tr,{childList:true});
+ }
+ var npcText=el("dkNpcText"),npcName=el("dkNpcName");
+ if(npcText&&typeof MutationObserver!=="undefined"){
+  new MutationObserver(function(){
+   var panel=el("dkNpcPanel");
+   if(!panel||!panel.classList.contains("open"))return;
+   var name=(npcName?npcName.textContent:"Warga").replace(/^💬\s*/,"").trim();
+   var text=npcText.textContent.trim();
+   if(name&&text)onLine(name,text);
+  }).observe(npcText,{childList:true,characterData:true,subtree:true});
+ }
+ document.querySelectorAll("[data-dksocial-choice]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var kind=btn.getAttribute("data-dksocial-choice");
+   setTimeout(function(){
+    if(kind==="laugh")laugh("Ketua");
+    else speak("Ketua",kind==="ask"?"Halo semua apa kabar":"Semangat terus ya");
+   },60);
+  });
+ });
+}
+/* ===== gesture pertama: satu-satunya pintu mulai audio ===== */
+function onGesture(){
+ var first=!st.gestured;st.gestured=true;
+ if(st.ctx&&st.ctx.state==="suspended")st.ctx.resume();
+ if(first&&prefs.music)startMusic();
+}
+function init(){
+ makeControls(document.querySelector("#dkGroupPengaturan .dk-settings-grid"),true);
+ makeControls(document.querySelector("#jelMenu .jel-grid"),true);
+ observeChat();
+ document.addEventListener("pointerdown",onGesture,true);
+ document.addEventListener("keydown",onGesture,true);
+ document.addEventListener("visibilitychange",function(){
+  if(document.hidden){stopVoice();if(st.ctx&&st.ctx.state==="running")st.ctx.suspend()}
+  else if(st.gestured&&st.ctx&&st.ctx.state==="suspended"){st.ctx.resume();if(st.started)st.nextT=Math.max(st.nextT,st.ctx.currentTime+0.08)}
+ });
+ /* tombol Musik existing mengendalikan musik zona baru (tanpa interval lama) */
+ if(window.AudioSys&&typeof AudioSys.toggleMusic==="function"&&!AudioSys.__dkZoneMusic){
+  AudioSys.__dkZoneMusic=true;
+  if(AudioSys.mTimer){clearInterval(AudioSys.mTimer);AudioSys.mTimer=null}
+  AudioSys.toggleMusic=function(){setMusic(!prefs.music,true)};
+ }
+ setInterval(poll,700);poll();syncButtons();
+ window.DKAudio={
+  state:function(){return {gestured:st.gestured,started:st.started,zone:st.zone,
+   pendingZone:st.pendingZone,music:prefs.music,musicVol:prefs.musicVol,
+   voice:prefs.voice,voiceVol:prefs.voiceVol,hemat:hemat(),
+   ctxState:st.ctx?st.ctx.state:"none",duck:st.duck}},
+  speak:speak,laugh:laugh,wave:wave,setMusic:setMusic,setVoice:setVoice,
+  zones:Object.keys(ZONES),voices:Object.keys(VOICES)
+ };
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
