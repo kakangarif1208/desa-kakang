@@ -25517,15 +25517,18 @@ var byLenEn=PAIRS.slice().sort(function(a,b){return b[1].length-a[1].length});
 function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
 function translateText(text,to){
  if(typeof text!=="string"||!text)return text;
- var list=to==="en"?byLen:byLenEn,out=text.split("Desa Kakang").join("\uE000DK\uE001");
+ var PH="\uE000DK\uE001";
+ var list=to==="en"?byLen:byLenEn,out=text.split("Desa Kakang").join(PH);
  for(var i=0;i<list.length;i++){
-  var from=to==="en"?list[i][0]:list[i][1],dest=to==="en"?list[i][1]:list[i][0];
+  /* frasa kamus yang memuat nama terlindungi ikut di-placeholder-kan agar tetap cocok */
+  var from=(to==="en"?list[i][0]:list[i][1]).split("Desa Kakang").join(PH),
+      dest=(to==="en"?list[i][1]:list[i][0]).split("Desa Kakang").join(PH);
   if(from&&out.indexOf(from)>=0){
    try{out=out.replace(new RegExp("(?<![A-Za-z\u00C0-\u00FF])"+escRe(from)+"(?![A-Za-z\u00C0-\u00FF])","g"),dest)}
    catch(e){out=out.split(from).join(dest)}
   }
  }
- return out.split("\uE000DK\uE001").join("Desa Kakang");
+ return out.split(PH).join("Desa Kakang");
 }
 var applying=false;
 function skipEl(el){return !el||/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.tagName||"")||(el.closest&&el.closest("#dkLangBar,#dkLangPill,.dk-lang-login,.dk-lang-menu"))}
@@ -25668,8 +25671,8 @@ window.DKBahasa={get:function(){return lang},set:function(v){setLang(v,false)},
  translate:translateText,pairs:PAIRS.length,
  ttsLang:function(){return lang==="en"?"en-US":"id-ID"}};
 var meta=document.querySelector('meta[name="dk-build"]');
-if(meta)meta.setAttribute("content","bahasa-rapi-20261213");
-window.__dkBuild="bahasa-rapi-20261213";
+if(meta)meta.setAttribute("content","bahasa-final-20261213");
+window.__dkBuild="bahasa-final-20261213";
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 })();
