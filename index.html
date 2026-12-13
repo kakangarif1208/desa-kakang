@@ -25491,11 +25491,11 @@ window.DKNagaHud={flying:function(){return document.body.classList.contains("dk-
 </script>
 <!-- Bahasa ID/EN: toggle login/menu, kamus inti, preferensi tersimpan, TTS mengikuti bahasa -->
 <style id="dkBahasaStyle">
-#dkLangBar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:4px;background:rgba(36,16,71,.94);border:2px solid rgba(255,184,0,.9);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-family:inherit}
-#dkLangBar button{border:0;border-radius:999px;padding:7px 13px;font-weight:900;font-size:13px;cursor:pointer;background:transparent;color:#e9d5ff}
+#dkLangBar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);left:auto;transform:none;z-index:9999;display:flex;align-items:center;gap:4px;background:rgba(36,16,71,.94);border:2px solid rgba(255,184,0,.9);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-family:inherit}
+#dkLangBar button{border:0;border-radius:999px;padding:6px 10px;font-weight:900;font-size:12px;cursor:pointer;background:transparent;color:#e9d5ff}
 #dkLangBar button.on{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03}
 #dkLangBar #dkLangMin{padding:7px 8px;color:#fde68a}
-#dkLangPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:9999;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,184,0,.9);background:rgba(36,16,71,.94);font-size:20px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+#dkLangPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);left:auto;transform:none;z-index:9999;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,184,0,.9);background:rgba(36,16,71,.94);font-size:20px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.5)}
 .dk-lang-login{display:flex;gap:6px;justify-content:center;margin:10px 0 4px}
 .dk-lang-login button{flex:1;max-width:150px;padding:10px;border-radius:12px;border:2px solid rgba(255,184,0,.85);background:rgba(76,29,149,.55);color:#fff;font-weight:900;cursor:pointer}
 .dk-lang-login button.on{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03}
@@ -25512,47 +25512,83 @@ var KEY="dkLangV1",MINKEY="dkLangMinV1";
 function norm(v){return v==="en"?"en":"id"} /* fallback: Bahasa Indonesia */
 var lang="id";try{lang=norm(localStorage.getItem(KEY))}catch(e){}
 var minimized=false;try{minimized=localStorage.getItem(MINKEY)==="1"}catch(e){}
-var byLen=PAIRS.slice().sort(function(a,b){return b[0].length-a[0].length});
-var byLenEn=PAIRS.slice().sort(function(a,b){return b[1].length-a[1].length});
+/* --- Ringan: kamus diprecompile + indeks kata pertama + cache hasil --- */
+var PH="\uE000DK\uE001";
 function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
-function translateText(text,to){
- if(typeof text!=="string"||!text)return text;
- var PH="\uE000DK\uE001";
- var list=to==="en"?byLen:byLenEn,out=text.split("Desa Kakang").join(PH);
- for(var i=0;i<list.length;i++){
-  /* frasa kamus yang memuat nama terlindungi ikut di-placeholder-kan agar tetap cocok */
-  var from=(to==="en"?list[i][0]:list[i][1]).split("Desa Kakang").join(PH),
-      dest=(to==="en"?list[i][1]:list[i][0]).split("Desa Kakang").join(PH);
-  if(from&&out.indexOf(from)>=0){
-   try{out=out.replace(new RegExp("(?<![A-Za-z\u00C0-\u00FF])"+escRe(from)+"(?![A-Za-z\u00C0-\u00FF])","g"),dest)}
-   catch(e){out=out.split(from).join(dest)}
-  }
- }
- return out.split(PH).join("Desa Kakang");
+function prepPairs(to){
+ var items=PAIRS.map(function(p){
+  var from=(to==="en"?p[0]:p[1]).split("Desa Kakang").join(PH),
+      dest=(to==="en"?p[1]:p[0]).split("Desa Kakang").join(PH),re=null;
+  try{re=new RegExp("(?<![A-Za-z\u00C0-\u00FF])"+escRe(from)+"(?![A-Za-z\u00C0-\u00FF])","g")}catch(e){}
+  var m=from.match(/[A-Za-z\u00C0-\u00FF]+/);
+  return {from:from,dest:dest,re:re,first:m?m[0].toLowerCase():null};
+ }).sort(function(a,b){return b.from.length-a.from.length});
+ var index={},always=[];
+ items.forEach(function(it){
+  if(it.first){(index[it.first]=index[it.first]||[]).push(it)}else always.push(it);
+ });
+ return {index:index,always:always};
 }
-var applying=false;
+var PREP={en:prepPairs("en"),id:prepPairs("id")};
+var textCache=new Map();
+function translateText(text,to){
+ if(typeof text!=="string"||!text||!/[A-Za-z\u00C0-\u00FF]/.test(text))return text;
+ var key=to+"\0"+text,hit=textCache.get(key);
+ if(hit!==undefined)return hit;
+ var prep=PREP[to]||PREP.id,out=text.split("Desa Kakang").join(PH);
+ var words=out.toLowerCase().match(/[a-z\u00e0-\u00ff]+/g)||[],seen={},cands=prep.always.slice();
+ words.forEach(function(w){
+  if(seen[w])return;seen[w]=1;
+  var arr=prep.index[w];if(arr)for(var i=0;i<arr.length;i++)cands.push(arr[i]);
+ });
+ cands.sort(function(a,b){return b.from.length-a.from.length});
+ for(var i=0;i<cands.length;i++){
+  var it=cands[i];
+  if(it.from&&out.indexOf(it.from)>=0)
+   out=it.re?out.replace(it.re,it.dest):out.split(it.from).join(it.dest);
+ }
+ out=out.split(PH).join("Desa Kakang");
+ if(textCache.size>900)textCache.clear();
+ textCache.set(key,out);
+ return out;
+}
+var applying=false,obs=null,appliedOnce=false;
+var nodeCache=new WeakMap(),attrCache=new WeakMap();
 function skipEl(el){return !el||/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.tagName||"")||(el.closest&&el.closest("#dkLangBar,#dkLangPill,.dk-lang-login,.dk-lang-menu"))}
+function doTextNode(node){
+ if(skipEl(node.parentElement))return;
+ var cur=node.nodeValue,c=nodeCache.get(node);
+ if(c&&c.lang===lang&&c.v===cur)return; /* sudah diterjemahkan, jangan ulang */
+ var v=translateText(cur,lang);
+ if(v!==cur)node.nodeValue=v;
+ nodeCache.set(node,{v:node.nodeValue,lang:lang});
+}
 function walk(root){
- if(!root||applying)return;applying=true;
+ if(!root)return;
+ var was=applying;applying=true;
  try{
-  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),nodes=[],n;
-  while((n=walker.nextNode()))nodes.push(n);
-  nodes.forEach(function(node){
-   if(skipEl(node.parentElement))return;
-   var v=translateText(node.nodeValue,lang);
-   if(v!==node.nodeValue)node.nodeValue=v;
-  });
-  if(root.querySelectorAll){
-   root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(function(el){
-    if(skipEl(el))return;
-    ["placeholder","title","aria-label"].forEach(function(attr){
-     var cur=el.getAttribute(attr);if(!cur)return;
-     var v=translateText(cur,lang);if(v!==cur)el.setAttribute(attr,v);
+  if(root.nodeType===3){doTextNode(root)}
+  else{
+   var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),nodes=[],n;
+   while((n=walker.nextNode()))nodes.push(n);
+   nodes.forEach(doTextNode);
+   if(root.querySelectorAll){
+    root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(function(el){
+     if(skipEl(el))return;
+     var cache=attrCache.get(el)||{};
+     ["placeholder","title","aria-label"].forEach(function(attr){
+      var cur=el.getAttribute(attr);if(!cur)return;
+      if(cache[attr]&&cache[attr].lang===lang&&cache[attr].v===cur)return;
+      var v=translateText(cur,lang);if(v!==cur)el.setAttribute(attr,v);
+      cache[attr]={v:el.getAttribute(attr),lang:lang};
+     });
+     attrCache.set(el,cache);
     });
-   });
+   }
   }
  }catch(e){}
- applying=false;
+ applying=was;
+ if(obs)obs.takeRecords(); /* buang mutasi kita sendiri: tidak ada loop */
 }
 function syncUI(){
  document.querySelectorAll("[data-dk-lang]").forEach(function(b){
@@ -25565,9 +25601,12 @@ function syncUI(){
  document.documentElement.lang=lang==="en"?"en":"id";
 }
 function setLang(next,announce){
- lang=norm(next);
+ next=norm(next);
+ if(next===lang&&appliedOnce){syncUI();return} /* sudah bahasa ini: jangan walk ulang */
+ lang=next;appliedOnce=true;
  try{localStorage.setItem(KEY,lang)}catch(e){}
- syncUI();walk(document.body);
+ stopObserve();syncUI();walk(document.body);
+ if(lang==="en")observe(); /* mode Indonesia = bahasa asli game, observer mati total */
  if(announce&&typeof window.toast==="function")
   window.toast(lang==="en"?"🌐 Language: English":"🌐 Bahasa: Indonesia");
 }
@@ -25645,34 +25684,48 @@ function hookTTS(){
   synth.__dkLangHook=true;
  }catch(e){}
 }
-var pending=new Set(),timer=null;
+var uiTimer=null;
+function queueBuildUI(){
+ if(uiTimer)return;
+ uiTimer=setTimeout(function(){uiTimer=null;buildUI()},300);
+}
 function observe(){
- if(typeof MutationObserver==="undefined")return;
- var obs=new MutationObserver(function(records){
-  if(applying)return;
+ if(obs||lang!=="en"||typeof MutationObserver==="undefined"||!document.body)return;
+ obs=new MutationObserver(function(records){
+  if(applying||lang!=="en")return;
+  var texts=[],roots=[],needUI=false;
   records.forEach(function(r){
-   if(r.type==="characterData"&&r.target&&r.target.parentElement)pending.add(r.target.parentElement);
+   if(r.type==="characterData"&&r.target)texts.push(r.target);
    if(r.addedNodes)r.addedNodes.forEach(function(n){
-    if(n.nodeType===1)pending.add(n);
-    else if(n.nodeType===3&&n.parentElement)pending.add(n.parentElement);
+    if(n.nodeType===3)texts.push(n);
+    else if(n.nodeType===1&&!skipEl(n)){
+     roots.push(n);
+     if(n.id==="dkGroupPengaturan"||n.id==="jelMenu"||(n.querySelector&&n.querySelector("#dkGroupPengaturan,#jelMenu,.auth-card")))needUI=true;
+    }
    });
   });
-  if(timer)return;
-  timer=setTimeout(function(){
-   timer=null;var roots=Array.from(pending);pending.clear();
-   roots.forEach(function(r){if(r.isConnected!==false&&!skipEl(r))walk(r)});
-   buildUI();
-  },140);
+  /* proses sekarang (microtask, sebelum paint) -> tidak ada flicker ID->EN */
+  applying=true;
+  try{
+   texts.forEach(doTextNode);
+   roots.filter(function(r,i){
+    return !roots.some(function(o,j){return j!==i&&o.contains&&o.contains(r)});
+   }).forEach(function(r){if(r.isConnected!==false)walk(r)});
+  }catch(e){}
+  if(obs)obs.takeRecords(); /* abaikan mutasi hasil terjemahan sendiri */
+  applying=false;
+  if(needUI)queueBuildUI();
  });
  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
 }
-function init(){buildUI();hookTTS();walk(document.body);observe();syncUI()}
+function stopObserve(){if(obs){obs.disconnect();obs=null}}
+function init(){buildUI();hookTTS();appliedOnce=true;if(lang==="en"){walk(document.body);observe()}syncUI()}
 window.DKBahasa={get:function(){return lang},set:function(v){setLang(v,false)},
  translate:translateText,pairs:PAIRS.length,
  ttsLang:function(){return lang==="en"?"en-US":"id-ID"}};
 var meta=document.querySelector('meta[name="dk-build"]');
-if(meta)meta.setAttribute("content","bahasa-final-20261213");
-window.__dkBuild="bahasa-final-20261213";
+if(meta)meta.setAttribute("content","bahasa-ringan-20261213");
+window.__dkBuild="bahasa-ringan-20261213";
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 })();
