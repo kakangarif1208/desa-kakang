@@ -11405,6 +11405,7 @@ function animate(now){
       if(typeof toast==="function")toast("🛬 Naga landing! Ketuk NAGA untuk turun, ⬆️ untuk terbang lagi.")}}
   else{flyAlt=0;flyTarget=0;flyLanding=false}
   var flyDock=$("jelFlyDock"),flyPill=$("jelFlyPill");
+  var flyCls=riding?"1":"0";if(document.body.dataset.dkFlying!==flyCls){document.body.dataset.dkFlying=flyCls;document.body.classList.toggle("dk-flying",!!riding)}
   if(flyDock){flyDock.style.display=riding&&!flyDockMin?"flex":"none";
     var fa=$("jelFlyAlt");if(fa)fa.textContent="🐉 "+flyAlt.toFixed(1)+" m"}
   if(flyPill)flyPill.style.display=riding&&flyDockMin?"block":"none";
@@ -25460,5 +25461,33 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else init();
 })();
 </script>
-<script id="dkDungeonPintuScript">window.__dkBuild="tunggangan-naga-20261213";var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","tunggangan-naga-20261213");</script></body>
+<!-- Naga HUD: dock terbang horizontal tengah di atas hotbar, tidak tertutup tutorial/chat -->
+<style id="dkNagaHudStyle">
+/* Dock lama: kanan bottom:196px vertikal z30 -> tertutup Tutorial pill (z91,
+   right bottom+222), tombol chat NPC (right bottom+170) dan panel lain.
+   Baru: horizontal di tengah, di atas hotbar + tombol aksi (bottom+122..166),
+   di antara tombol kiri (tas/kebun, x<=50) dan kanan (chat/tutorial). */
+#jelFlyDock{left:50%!important;right:auto!important;bottom:calc(var(--dk-edge-b,6px) + 172px)!important;transform:translateX(-50%);flex-direction:row!important;z-index:96!important;width:min(220px,calc(100dvw - 112px));box-sizing:border-box;justify-content:center;padding:7px!important;gap:6px!important;border-radius:20px!important;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 0 2px rgba(255,184,0,.25),0 0 22px rgba(168,85,247,.45);pointer-events:auto}
+#jelFlyDock .jel-move{width:48px;height:48px;flex:0 0 auto}
+#jelFlyDock #jelFlyLand small{font-size:6.5px}
+#jelFlyAlt{position:absolute;left:50%;top:-25px;transform:translateX(-50%);background:rgba(36,16,71,.94);border:1.5px solid rgba(255,184,0,.85);border-radius:999px;padding:2px 11px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#jelFlyMin{position:absolute;top:-15px;right:-9px;width:32px!important;height:32px!important;min-width:32px;font-size:13px!important;background:rgba(36,16,71,.96)!important;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+#jelFlyPill{left:50%!important;right:auto!important;bottom:calc(var(--dk-edge-b,6px) + 172px)!important;transform:translateX(-50%);z-index:96!important;width:56px!important;height:56px!important;font-size:26px!important;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 22px rgba(168,85,247,.5)}
+@media(max-width:360px){#jelFlyDock{width:min(212px,calc(100dvw - 108px))}#jelFlyDock .jel-move{width:44px;height:44px}}
+@media(max-height:680px){#jelFlyDock,#jelFlyPill{bottom:calc(var(--dk-edge-b,6px) + 168px)!important}}
+/* Saat terbang: tutorial + chat auto-minimize (sembunyi), kembali setelah landing/turun.
+   Panel chat yang sedang terbuka ikut disembunyikan visualnya saja, state tidak diubah. */
+body.dk-flying #dkTutorialPill,body.dk-flying .tutorial-coach,body.dk-flying #dkNpcBtn,body.dk-flying #jelBtnChat,body.dk-flying #jelChat,body.dk-flying #dkAktBtn,body.dk-flying #dkPemandianBtn,body.dk-flying #dkKotaBtn,body.dk-flying #dkKotaCaption,body.dk-flying #dkSocialJoinBtn,body.dk-flying .dk-dh-btn{display:none!important}
+</style>
+<script id="dkNagaHudScript">
+(function(){
+"use strict";
+if(window.__dkNagaHud)return;window.__dkNagaHud=true;
+var meta=document.querySelector('meta[name="dk-build"]');
+if(meta)meta.setAttribute("content","naga-hud-20261213");
+window.__dkBuild="naga-hud-20261213";
+window.DKNagaHud={flying:function(){return document.body.classList.contains("dk-flying")}};
+})();
+</script>
+</body>
 </html>
