@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
+<meta name="description" content="Desa Kakang: Rise of the Crystal Portal adalah game strategi dan petualangan 3D di browser HP. Bangun desa, latih hero dan pasukan, jelajahi dunia, berkebun, masuk dungeon, dan lawan goblin. Pemain baru bisa langsung main sebagai tamu.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="intro-login-20261213">
+<meta name="dk-build" content="deskripsi-game-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
-<meta property="og:description" content="Bangun desa. Kuasai portal. Taklukkan PvP. Latih pasukan, serang kampanye goblin, perang klan 5v5, jelajahi desa 3D, dan berlayar ke Basis Malam. Main gratis dari browser HP.">
+<meta property="og:description" content="Game strategi dan petualangan 3D: bangun desa, jelajahi dunia, berkebun, masuk dungeon, dan lawan goblin. Pemain baru bisa langsung main dari browser HP.">
 <meta property="og:url" content="https://kakangarif1208.github.io/desa-kakang/">
 <meta property="og:image" content="https://kakangarif1208.github.io/desa-kakang/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="id_ID">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Desa Kakang: Rise of the Crystal Portal">
-<meta name="twitter:description" content="Bangun desa. Kuasai portal. Taklukkan PvP. Perang klan dan jelajahi Basis Malam — main gratis dari browser HP.">
+<meta name="twitter:description" content="Bangun desa, jelajahi dunia 3D, berkebun, masuk dungeon, dan lawan goblin langsung dari browser HP.">
 <meta name="twitter:image" content="https://kakangarif1208.github.io/desa-kakang/og-image.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E">
 <title>Desa Kakang: Rise of the Crystal Portal — Game Strategi Desa 3D</title>
@@ -622,6 +622,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
   box-shadow:0 6px 20px rgba(0,0,0,.5),0 0 18px rgba(147,51,234,.65)}
 #dkIntro .dk-intro-tag{margin-top:12px;font-weight:900;font-size:clamp(13px,3.8vw,16px);color:#fde68a;
   text-shadow:0 2px 8px rgba(0,0,0,.85)}
+#dkIntro .dk-intro-desc{max-width:420px;margin:9px auto 0;padding:8px 13px;border-radius:14px;background:rgba(10,4,28,.48);border:1px solid rgba(255,255,255,.35);font-size:clamp(12px,3.5vw,14px);font-weight:800;line-height:1.5;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.9)}
 #dkIntro .dk-intro-bottom{position:absolute;left:0;right:0;bottom:0;
   padding:0 26px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;
   animation:dkIntroRise .6s ease .35s both}
@@ -697,6 +698,7 @@ body.fase1-coach-visible .toast{bottom:calc(var(--fase1-coach-h,240px) + 18px + 
     <div class="dk-intro-logo">DESA<br><span>KAKANG</span></div>
     <div class="dk-intro-ribbon">🔮 Rise of the Crystal Portal</div>
     <div class="dk-intro-tag">Bangun desa. Kuasai portal. Taklukkan PvP.</div>
+    <div class="dk-intro-desc">Game strategi + petualangan 3D: bangun desa, jelajahi dunia, berkebun, dan lawan goblin.</div>
   </div>
   <div class="dk-intro-bottom">
     <div class="dk-intro-status" id="dkIntroStatus">Menyiapkan desa…</div>
@@ -1410,6 +1412,8 @@ window.DKIntro={skip:function(){dismiss(true)},
     <div style="font-family:Fredoka,sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;color:#7C3AED;margin-top:2px">🔮 Rise of the Crystal Portal</div>
     <p style="font-weight:900;margin-top:6px">Bangun desa. Kuasai portal. Taklukkan PvP.</p>
     <p>Satu ketuk langsung main. Progresmu bisa disimpan online, atau pakai cara masuk lain di bawah.</p>
+    <div class="dk-login-desc">🏰 <b>Baru kenal Desa Kakang?</b> Ini game strategi + petualangan 3D. Bangun desa, latih hero, jelajahi dunia, berkebun, masuk dungeon, dan lawan goblin.</div>
+    <button type="button" class="dk-login-about-btn" id="dkAboutLoginBtn">ℹ️ Tentang Game &amp; Cara Main</button>
     <div id="authContinueBox" style="display:none;margin:14px 0;padding:12px;border:2px solid #facc15;border-radius:14px;background:rgba(250,204,21,.14)">
       <div style="font-weight:800;margin-bottom:8px">👋 Sesi terakhir tersimpan</div>
       <button class="btn btn-gold" id="btnContinueSaved" style="width:100%" onclick="continueSavedAccount()">▶️ Lanjutkan Main</button>
@@ -25087,5 +25091,243 @@ window.__dkBuild="dungeon-besar-20261213";
 })();
 </script>
 
+<!-- Deskripsi game untuk pemain baru: panel Tentang Game + Cara Main.
+     Bahasa sederhana, tanpa klaim realtime/multiplayer yang belum ada.
+     Bisa diminimize (tombol ▾ / geser header ke bawah), ditutup (✕ /
+     ketuk latar / Escape), dibuka dari login dan Menu Desa/Jelajah. -->
+<style id="dkDeskripsiStyle">
+.dk-login-desc{margin:10px auto 2px;max-width:360px;padding:10px 12px;border-radius:14px;
+  background:rgba(124,58,237,.10);border:1.5px solid rgba(124,58,237,.35);
+  color:#3b0764;font-size:13px;font-weight:800;line-height:1.55}
+.dk-login-about-btn{width:100%;min-height:48px;margin-top:10px;border-radius:14px;cursor:pointer;
+  border:2px solid #7c3aed;background:#fff;color:#4c1d95;
+  font:900 14px "Nunito",system-ui,sans-serif}
+.dk-login-about-btn:active{transform:translateY(1px)}
+#dkAboutBackdrop{position:fixed;inset:0;z-index:260;display:none;
+  background:rgba(8,3,24,.62);padding:calc(14px + env(safe-area-inset-top,0px)) 12px
+  calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#dkAboutBackdrop.open{display:flex}
+#dkAboutPanel{margin:auto;width:min(440px,100%);max-height:min(88dvh,760px);overflow-y:auto;
+  overscroll-behavior:contain;box-sizing:border-box;border-radius:24px;padding:0 18px 18px;
+  background:linear-gradient(180deg,#fffdf5,#f5f3ff);color:#2e1065;
+  border:3px solid #ffb800;box-shadow:0 24px 60px rgba(0,0,0,.55);
+  font-family:"Nunito",system-ui,sans-serif;text-align:left;
+  transition:transform .22s ease,opacity .22s ease}
+#dkAboutPanel.dk-about-min{transform:translateY(36px);opacity:0;pointer-events:none}
+.dk-about-head{position:sticky;top:0;z-index:2;margin:0 -18px;padding:10px 14px 10px;
+  background:linear-gradient(180deg,#fffdf5 78%,rgba(255,253,245,0));touch-action:none}
+.dk-about-handle{width:52px;height:5px;border-radius:999px;background:#c4b5fd;margin:0 auto 10px}
+.dk-about-title-row{display:flex;align-items:flex-start;gap:10px}
+.dk-about-title-row h2{flex:1;margin:0;font-family:"Fredoka",system-ui,sans-serif;
+  font-size:24px;line-height:1.15;color:#4c1d95}
+.dk-about-title-row p{margin:3px 0 0;font-size:12.5px;font-weight:900;color:#7c3aed}
+.dk-about-tools{display:flex;gap:7px}
+.dk-about-tools button{width:44px;height:44px;border-radius:13px;cursor:pointer;
+  border:2px solid #ddd6fe;background:#fff;color:#4c1d95;font-size:19px;font-weight:900}
+.dk-about-lead{margin:4px 0 0;font-size:14.5px;font-weight:800;line-height:1.65;color:#3b0764}
+.dk-about-sec{margin-top:16px}
+.dk-about-sec h3{margin:0 0 9px;font-family:"Fredoka",system-ui,sans-serif;
+  font-size:18px;color:#4c1d95}
+.dk-about-steps{display:grid;gap:9px}
+.dk-about-step{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;
+  padding:11px;border-radius:16px;background:#fff;border:2px solid #ede9fe}
+.dk-about-num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(180deg,#7c3aed,#4c1d95);color:#fff;
+  font-family:"Fredoka",system-ui,sans-serif;font-size:20px;font-weight:700;
+  border:2px solid #ffb800;box-sizing:border-box}
+.dk-about-step b{display:block;font-size:14.5px;color:#2e1065}
+.dk-about-step span{display:block;margin-top:2px;font-size:13px;font-weight:700;
+  line-height:1.55;color:#57534e}
+.dk-about-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dk-about-feat{padding:10px;border-radius:14px;background:#fff;border:2px solid #ede9fe;
+  font-size:13px;font-weight:900;line-height:1.4;color:#3b0764}
+.dk-about-feat small{display:block;margin-top:2px;font-size:11.5px;font-weight:700;
+  line-height:1.45;color:#78716c}
+.dk-about-accounts{display:grid;gap:8px}
+.dk-about-account{padding:10px 11px;border-radius:14px;background:#fffbeb;
+  border:1.5px dashed #f59e0b;font-size:13px;font-weight:700;line-height:1.55;color:#57534e}
+.dk-about-account b{color:#92400e}
+.dk-about-tip{margin-top:14px;padding:11px 12px;border-radius:14px;
+  background:rgba(124,58,237,.10);border:1.5px solid rgba(124,58,237,.35);
+  font-size:13px;font-weight:800;line-height:1.6;color:#3b0764}
+.dk-about-cta{width:100%;min-height:52px;margin-top:16px;border-radius:15px;cursor:pointer;
+  border:2px solid #166534;background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;
+  font:900 16px "Nunito",system-ui,sans-serif;box-shadow:0 4px 0 #14532d}
+#dkAboutPill{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:259;display:none;
+  align-items:stretch;width:min(280px,calc(100dvw - 24px));min-height:48px;
+  border:2px solid #ffb800;border-radius:999px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(76,29,149,.98),rgba(23,11,51,.98));
+  box-shadow:0 12px 28px rgba(0,0,0,.5);font-family:"Nunito",system-ui,sans-serif}
+#dkAboutPill.show{display:flex}
+#dkAboutPill button{border:0;background:transparent;color:#fff;cursor:pointer;
+  font:900 14px "Nunito",system-ui,sans-serif;min-height:48px}
+#dkAboutPillMain{flex:1;padding:0 8px 0 16px;text-align:left}
+#dkAboutPillClose{width:48px;font-size:18px}
+@media (max-width:360px){.dk-about-grid{grid-template-columns:1fr}
+  #dkAboutPanel{padding-left:14px;padding-right:14px}.dk-about-head{margin:0 -14px}}
+@media (prefers-reduced-motion:reduce){#dkAboutPanel{transition:none}}
+body.vfx-hemat #dkAboutPanel{transition:none}
+</style>
+<div id="dkAboutBackdrop" aria-hidden="true">
+  <section id="dkAboutPanel" role="dialog" aria-modal="true" aria-labelledby="dkAboutTitle">
+    <div class="dk-about-head" id="dkAboutHead">
+      <div class="dk-about-handle" aria-hidden="true"></div>
+      <div class="dk-about-title-row">
+        <div style="flex:1;min-width:0">
+          <h2 id="dkAboutTitle">🏰 Tentang Desa Kakang</h2>
+          <p>Rise of the Crystal Portal • game strategi + petualangan 3D</p>
+        </div>
+        <div class="dk-about-tools">
+          <button type="button" id="dkAboutMin" aria-label="Minimize panel Tentang Game">▾</button>
+          <button type="button" id="dkAboutClose" aria-label="Tutup panel Tentang Game">✕</button>
+        </div>
+      </div>
+    </div>
+    <p class="dk-about-lead">Kamu jadi Ketua Desa Kakang. Bangun desa, latih pasukan dan hero,
+      jelajahi dunia 3D, bantu warga, berkebun, lalu lawan goblin dan jaga portal kristal.
+      Main langsung dari browser HP — ikuti saja petunjuk <b>Tujuan Berikutnya</b> di layar.</p>
+
+    <div class="dk-about-sec">
+      <h3>🎮 Cara Main</h3>
+      <div class="dk-about-steps">
+        <div class="dk-about-step"><div class="dk-about-num">1</div><div>
+          <b>Masuk dulu</b>
+          <span>Pemain baru tekan <b>Main Sekarang</b>. Kamu dapat akun tamu baru sendiri
+          dengan nama acak seperti Tamu-4821, lalu bisa memilih nama dan hero.</span></div></div>
+        <div class="dk-about-step"><div class="dk-about-num">2</div><div>
+          <b>Bangun desa &amp; kumpulkan sumber daya</b>
+          <span>Panen emas dan elixir, bangun serta naikkan bangunan, lalu latih pasukan
+          dan hero supaya desamu makin kuat.</span></div></div>
+        <div class="dk-about-step"><div class="dk-about-num">3</div><div>
+          <b>Jelajahi &amp; bertarung</b>
+          <span>Gerakkan hero dengan joystick, ngobrol dengan warga, berkebun, memancing,
+          masuk dungeon, lawan goblin, dan tantang pertahanan desa pemain lain.</span></div></div>
+      </div>
+    </div>
+
+    <div class="dk-about-sec">
+      <h3>✨ Fitur Utama</h3>
+      <div class="dk-about-grid">
+        <div class="dk-about-feat">🏡 Bangun Desa<small>Bangunan, tembok, pertahanan, dan Basis Malam.</small></div>
+        <div class="dk-about-feat">🌍 Mode Jelajah 3D<small>Hero, warga, kota, kebun, dan tempat lain.</small></div>
+        <div class="dk-about-feat">⚔️ Pasukan &amp; Hero<small>Latih pasukan, pakai mantra, dan naikkan level.</small></div>
+        <div class="dk-about-feat">🔮 Dungeon &amp; Boss<small>Tiga ruangan, koridor, dan Raja Goblin Kristal.</small></div>
+        <div class="dk-about-feat">🌾 Kebun &amp; Hewan<small>Tanam, panen, pelihara hewan, masak, dan jual hasil.</small></div>
+        <div class="dk-about-feat">🏆 PvP &amp; Liga<small>Serang pertahanan pemain lain dan kumpulkan trofi.</small></div>
+      </div>
+    </div>
+
+    <div class="dk-about-sec">
+      <h3>👤 Akun Kamu</h3>
+      <div class="dk-about-accounts">
+        <div class="dk-about-account">👀 <b>Tamu Online</b> — akun baru terpisah untuk HP/browser ini,
+          bukan akun pemilik atau teman. Progres bisa tersimpan online; upgrade ke email
+          supaya lebih aman saat ganti HP.</div>
+        <div class="dk-about-account">📧 <b>Akun Email</b> — akunmu sendiri. Masuk dengan email
+          yang sama untuk melanjutkan progres cloud di HP lain.</div>
+        <div class="dk-about-account">👤 <b>Akun Lokal / Tamu Lokal</b> — hanya tersimpan di HP ini,
+          tanpa cloud. Jangan bagikan password atau PIN ke siapa pun.</div>
+      </div>
+    </div>
+
+    <div class="dk-about-tip">💡 Baru main? Ikuti <b>Tujuan Berikutnya</b> dan tutorial.
+      Kalau HP terasa berat, pakai kualitas <b>HEMAT</b> di Menu. Game ini masih terus
+      dikembangkan, jadi fitur dan tampilan bisa bertambah.</div>
+    <button type="button" class="dk-about-cta" id="dkAboutCta">✅ Mengerti, Ayo Main</button>
+  </section>
+</div>
+<div id="dkAboutPill" aria-hidden="true">
+  <button type="button" id="dkAboutPillMain">ℹ️ Tentang Game</button>
+  <button type="button" id="dkAboutPillClose" aria-label="Tutup pintasan Tentang Game">✕</button>
+</div>
+<script id="dkDeskripsiScript">
+(function(){
+"use strict";
+if(window.DKDeskripsi)return;
+var backdrop=document.getElementById("dkAboutBackdrop"),
+    panel=document.getElementById("dkAboutPanel"),
+    pill=document.getElementById("dkAboutPill"),
+    head=document.getElementById("dkAboutHead"),
+    lastFocus=null,state="closed";
+function el(id){return document.getElementById(id)}
+function render(){
+  var open=state==="open",min=state==="min";
+  if(backdrop){backdrop.classList.toggle("open",open);
+    backdrop.setAttribute("aria-hidden",open?"false":"true")}
+  if(panel)panel.classList.toggle("dk-about-min",min);
+  if(pill){pill.classList.toggle("show",min);
+    pill.setAttribute("aria-hidden",min?"false":"true")}
+}
+function open(from){
+  if(from&&from.focus)lastFocus=from;
+  state="open";render();
+  var c=el("dkAboutClose");if(c&&c.focus)c.focus();
+}
+function minimize(){if(state==="open"){state="min";render()}}
+function close(){
+  state="closed";render();
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+function injectMenuButtons(){
+  var grid=document.querySelector("#dkGroupPengaturan .dk-settings-grid");
+  if(grid&&!el("dkAboutMenuBtn")){
+    var b=document.createElement("button");
+    b.type="button";b.id="dkAboutMenuBtn";b.className="btn btn-white";
+    b.textContent="ℹ️ Tentang Game & Cara Main";
+    b.addEventListener("click",function(){open(b)});
+    grid.appendChild(b);
+  }
+  var jel=document.querySelector("#jelMenu .jel-grid");
+  if(jel&&!el("dkAboutJelBtn")){
+    var j=document.createElement("button");
+    j.type="button";j.id="dkAboutJelBtn";j.className="jel-menubtn";
+    j.textContent="ℹ️ Tentang Game";
+    j.addEventListener("click",function(){open(j)});
+    jel.appendChild(j);
+  }
+}
+function init(){
+  injectMenuButtons();render();
+  var loginBtn=el("dkAboutLoginBtn");
+  if(loginBtn)loginBtn.addEventListener("click",function(){open(loginBtn)});
+  el("dkAboutMin").addEventListener("click",minimize);
+  el("dkAboutClose").addEventListener("click",close);
+  el("dkAboutCta").addEventListener("click",close);
+  el("dkAboutPillMain").addEventListener("click",function(){open(el("dkAboutPillMain"))});
+  el("dkAboutPillClose").addEventListener("click",close);
+  backdrop.addEventListener("click",function(e){if(e.target===backdrop)close()});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&state!=="closed")close();
+  });
+  /* Geser header ke bawah untuk minimize, sama seperti panel fitur lain. */
+  var drag=null;
+  head.addEventListener("pointerdown",function(e){
+    if(e.target.closest&&e.target.closest("button"))return;
+    drag={id:e.pointerId,y:e.clientY,dy:0};
+    try{head.setPointerCapture(e.pointerId)}catch(err){}
+  });
+  head.addEventListener("pointermove",function(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    drag.dy=Math.max(0,e.clientY-drag.y);
+    panel.style.transform="translateY("+drag.dy+"px)";
+  });
+  function endDrag(e){
+    if(!drag||e.pointerId!==drag.id)return;
+    var dy=drag.dy;drag=null;panel.style.transform="";
+    if(dy>70)minimize();
+  }
+  head.addEventListener("pointerup",endDrag);
+  head.addEventListener("pointercancel",endDrag);
+  var meta=document.querySelector('meta[name="dk-build"]');
+  if(meta)meta.setAttribute("content","deskripsi-game-20261213");
+  window.__dkBuild="deskripsi-game-20261213";
+}
+window.DKDeskripsi={open:open,minimize:minimize,close:close,
+  state:function(){return state}};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
 </body>
 </html>
