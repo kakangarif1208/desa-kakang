@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="layar-aman-20261213">
+<meta name="dk-build" content="npc-ngobrol-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -11278,6 +11278,7 @@ function animate(now){
   var adt=ambientRun?ambientDt:0;if(ambientRun)ambientDt=0;
   /* NPC jalan santai (posisi tiap frame, pose hemat di bawah) */
   npcList.forEach(function(n){
+    if(n.social)return; /* DKNpcSocial mengendalikan posisi/pose saat ngobrol */
     var target=n.def.path[n.wp];
     var dx=target[0]-n.pos.x,dz=target[1]-n.pos.z,dist=Math.hypot(dx,dz);
     var sp=0;
@@ -11903,8 +11904,8 @@ else init();
 window.Jelajah={enter:function(){enterJelajah(true)},exit:function(){exitJelajah(true,true)},
   isActive:function(){return active},zones:WORLD_ZONES,zoneAt:function(){return zoneAt(heroPos.x,heroPos.z)},
   teleport:teleportWorld,openWorldMap:function(){drawWorldMap();closePanels("jelWorldMap");$("jelWorldMap").classList.add("open")},
-  pos:function(){return {x:heroPos.x,z:heroPos.z}},
-  fishingContext:function(){return {scene:scene,heroGroup:heroGroup,heroParts:heroParts,heroPos:heroPos,heroAngle:heroAngle,quality:quality,active:active,burst:burst,
+  pos:function(){return {x:heroPos.x,z:heroPos.z}},npcs:function(){return npcList},
+  fishingContext:function(){return {scene:scene,heroGroup:heroGroup,heroParts:heroParts,heroPos:heroPos,heroAngle:heroAngle,quality:quality,active:active,burst:burst,npcs:npcList,
     face:function(x,z){heroAngle=Math.atan2(x-heroPos.x,z-heroPos.z);if(heroGroup)heroGroup.rotation.y=heroAngle},
     play:function(name,sec){try{if(window.__jelajahHeroGLBPlay)window.__jelajahHeroGLBPlay(name,sec)}catch(e){}}}}};
 })();
@@ -18653,6 +18654,7 @@ function updateAnimals(dt,now){
 function updateNpcs(dt,now){
  var hem=hemat(st.ctx),hp=st.ctx.heroPos;st.nearNpc=null;var nd=4.2;
  st.npcs.forEach(function(n,idx){
+  if(n.social){if(n.heartT>0)n.heartT-=dt;var su=n.mesh.userData;su.heart.visible=n.heartT>0;if(n.heartT>0)su.heart.rotation.y=now*3;su.bang.visible=false;return}
   n.t+=dt;if(n.heartT>0)n.heartT-=dt;
   var wp=n.def.path[n.wp],dx=wp[0]-n.x,dz=wp[1]-n.z,d=Math.hypot(dx,dz),moving=false;
   if(n.state==="walk"){
@@ -18744,6 +18746,7 @@ function init(){
   plot:function(kind,i,crop){var p=plotPos(i);startAnim({kind:kind,plot:i,crop:crop,target:{x:p.x,z:p.z}})},
   animal:function(kind,id){ensureScene();var a=nearestAnimal(id);var t=a?{x:a.x,z:a.z}:{x:PEN.x,z:PEN.z};startAnim({kind:kind,animal:id,target:t})},
   gift:function(name,crop){ensureScene();var n=st.npcs.filter(function(x){return x.def.name===name})[0];var t=n?{x:n.x,z:n.z}:{x:FARM.x,z:FARM.z+3};startAnim({kind:"gift",npc:name,crop:crop,target:t})},
+  npcs:function(){return st.npcs},
   state:function(){return {anim:st.anim?st.anim.kind:null,queue:st.queue.length,animals:st.animals.length,npcs:st.npcs.length,nearNpc:st.nearNpc?st.nearNpc.def.name:null}}
  };
 }
@@ -19212,6 +19215,7 @@ function personPose(n,now,speed,sitting){
 }
 function npcTick(dt,now){
  st.npcs.forEach(function(n){
+  if(n.social){n.heartT=Math.max(0,n.heartT-dt);var pu=n.mesh.userData;pu.heart.visible=n.heartT>0;if(n.heartT>0){pu.heart.position.y=2.6;pu.heart.rotation.y=now*3}pu.bang.visible=false;return}
   n.heartT=Math.max(0,n.heartT-dt);
   var speed=0,sitting=false;
   if(n.id==="tirta"){
@@ -19490,7 +19494,7 @@ function init(){
   heroYOffset:function(){return st.yOff},
   poseHero:poseHero,
   onMoveInput:function(mag){if(mag>0.4&&(st.soak.phase==="soak"||st.soak.phase==="enter"))cancelSoak("move")},
-  buffActive:buffActive,quests:QUESTS,soaking:function(){return st.soak.phase!=="idle"},
+  buffActive:buffActive,quests:QUESTS,soaking:function(){return st.soak.phase!=="idle"},npcs:function(){return st.npcs},
   state:function(){var s=ensure();return {phase:st.soak.phase,soaks:s.soaks,buff:buffActive(),
    outfitUnlocked:s.outfitUnlocked,outfitEquipped:s.outfitEquipped,npcs:st.npcs.length,trees:st.trees.length,
    nearTirta:st.nearTirta,yOff:st.yOff}}
@@ -19583,6 +19587,778 @@ function sync(){var vv=window.visualViewport,r=document.documentElement;if(!vv||
 sync();window.addEventListener("resize",sync,{passive:true});window.addEventListener("orientationchange",function(){setTimeout(sync,60)},{passive:true});
 if(window.visualViewport){visualViewport.addEventListener("resize",sync,{passive:true});visualViewport.addEventListener("scroll",sync,{passive:true})}
 window.DKLayarAman={sync:sync,state:function(){return window.__dkViewport||null}};
+})();
+</script>
+<!-- ================= NPC NGOBROL (NPC-NPC interaction) =================
+     Warga berkumpul & ngobrol sendiri di Jelajah: cluster desa (4 warga),
+     kebun/kandang (4 pengurus), pemandian (Mbak Tirta + Bu Laras saat tidak
+     berendam). Satu encounter global, bubble 3D satu sprite dipakai ulang,
+     caption dengar + tombol Ikut Ngobrol, gestur lambaian/bicara/angguk/
+     tertawa, hubungan +1 sekali sehari per area. Tanpa renderer/light/
+     download baru; HEMAT setengah frame; layar-aman-20261213 dipertahankan. -->
+<style id="dkNpcSocialStyle">
+#dkSocialCaption{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--dk-edge-t,calc(6px + env(safe-area-inset-top,0px))) + 186px);z-index:43;display:none;width:min(68dvw,340px);max-width:calc(100dvw - 24px);padding:7px 12px;border-radius:999px;border:2px solid rgba(255,184,0,.85);background:rgba(23,11,51,.88);color:#fff;font:800 12.5px/1.35 "Nunito",system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+#dkSocialCaption.open{display:block}
+#dkSocialCaption b{color:#fde68a}
+#dkSocialJoinBtn{position:fixed;left:calc(50% - 34px);transform:translateX(-50%);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 232px);z-index:46;display:none;min-height:44px;max-width:min(62dvw,240px);padding:9px 16px;border-radius:999px;border:2px solid #ffb800;background:linear-gradient(160deg,rgba(124,58,237,.96),rgba(20,83,45,.96));color:#fff;font:950 13px "Nunito",system-ui,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 22px rgba(0,0,0,.42)}
+#dkSocialJoinBtn.open{display:block}
+#dkSocialJoinBtn:active{transform:translateX(-50%) scale(.96)}
+body.dk-social-near #dkTirtaBtn{display:none!important}
+#dkSocialPanel{position:fixed;left:50%;transform:translateX(-50%) translateY(14px);bottom:calc(var(--dk-edge-b,calc(6px + env(safe-area-inset-bottom,0px))) + 58px);z-index:88;width:min(430px,calc(100dvw - 16px));max-width:calc(100dvw - 16px);max-height:min(58dvh,540px);overflow:auto;display:none;padding:14px;border-radius:20px;border:2px solid #ffb800;background:linear-gradient(165deg,#2a1454,#170b33);color:#fff;font-family:"Nunito",system-ui,sans-serif;box-shadow:0 18px 44px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#dkSocialPanel.open{display:block;opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+#dkSocialPanel h3{margin:0 48px 2px 0;font-size:17px;line-height:1.25}
+#dkSocialSub{color:#e9d5ff;font-size:12px;font-weight:800;margin:0 0 9px;line-height:1.45}
+#dkSocialClose{position:absolute;top:9px;right:9px;width:44px;height:44px;min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.6);background:rgba(255,255,255,.08);color:#fff;font-weight:950;cursor:pointer}
+#dkSocialTranscript{max-height:168px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+.dk-social-line{background:rgba(255,255,255,.08);border:1px solid rgba(255,184,0,.35);border-radius:13px;padding:7px 10px;font-size:13px;line-height:1.45;font-weight:750}
+.dk-social-line b{color:#fde68a}
+.dk-social-line.me{background:rgba(20,83,45,.55);border-color:rgba(74,222,128,.55);align-self:flex-end}
+#dkSocialChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+#dkSocialChoices button{min-height:48px;border-radius:13px;border:2px solid rgba(255,184,0,.6);background:linear-gradient(160deg,#7c3aed,#4c1d95);color:#fff;font-family:inherit;font-weight:950;font-size:12.5px;cursor:pointer;padding:7px 4px;line-height:1.3}
+#dkSocialChoices button:disabled{opacity:.45;cursor:default}
+#dkSocialNote{color:#fde68a;font-size:12px;font-weight:850;line-height:1.45;margin:9px 0 0;min-height:17px}
+body.vfx-hemat #dkSocialCaption,body.vfx-hemat #dkSocialJoinBtn,body.vfx-hemat #dkSocialPanel{box-shadow:none}
+body.vfx-hemat #dkSocialPanel{transition:none}
+@media(max-height:680px){#dkSocialCaption{top:calc(var(--dk-edge-t,calc(6px + env(safe-area-inset-top,0px))) + 190px)}#dkSocialPanel{max-height:54dvh}#dkSocialTranscript{max-height:128px}}
+@media(prefers-reduced-motion:reduce){#dkSocialPanel{transition:none}}
+</style>
+<div id="dkSocialCaption" aria-live="polite"></div>
+<button id="dkSocialJoinBtn" type="button" aria-label="Ikut ngobrol dengan warga">💬 Ikut Ngobrol</button>
+<section id="dkSocialPanel" role="dialog" aria-modal="false" aria-labelledby="dkSocialTitle">
+<button id="dkSocialClose" type="button" aria-label="Tutup obrolan">✕</button>
+<h3 id="dkSocialTitle">💬 Warga Ngobrol</h3>
+<p id="dkSocialSub">Dengarkan obrolan warga, lalu ikut menyapa.</p>
+<div id="dkSocialTranscript"></div>
+<div id="dkSocialChoices">
+<button type="button" data-dksocial-choice="laugh">😄 Ikut tertawa</button>
+<button type="button" data-dksocial-choice="ask">💬 Tanya kabar</button>
+<button type="button" data-dksocial-choice="cheer">💪 Beri semangat</button>
+</div>
+<p id="dkSocialNote"></p>
+</section>
+<script id="dkNpcSocialScript">
+(function(){"use strict";if(window.__dkNpcSocial)return;window.__dkNpcSocial=true;
+window.__dkBuild="npc-ngobrol-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","npc-ngobrol-20261213");
+/* ===== cluster & titik kumpul (koordinat dunia Jelajah existing) ===== */
+var CLUSTERS={
+ village:{id:"village",label:"🏡 Desa Kakang",topic:"village",near:17,
+  center:{x:0,z:2},meet:[{x:0,z:3},{x:-4,z:6},{x:4,z:-2},{x:0,z:-6}]},
+ farm:{id:"farm",label:"🌾 Kebun & Kandang",topic:"farm",near:16,
+  center:{x:-16.5,z:-23},meet:[{x:-16.5,z:-22.6},{x:-13.8,z:-24.8},{x:-19.2,z:-24.8}]},
+ pemandian:{id:"pemandian",label:"♨️ Pemandian Air Panas",topic:"hotspring",near:15,
+  center:{x:23,z:-48},meet:[{x:22.6,z:-46.9}]}
+};
+var KEBUN_NAMES=["Bu Sari","Pak Tani","Nara","Dodi"];
+/* ===== naskah obrolan kontekstual (Indonesia, bergantian pembicara) ===== */
+var SCRIPTS={
+ village:[
+  ["Pagi ini desa terasa segar sekali ya.","Iya, cahaya portal kristal juga lembut.","Nanti kita bantu Ketua cek Tujuan Berikutnya.","Setuju, desa kompak pasti cepat maju!"],
+  ["Dengar kabar dari gerbang utara?","Aman, jalur ke Jalan Portal bersih.","Syukurlah, warga bisa jalan santai.","Kalau ke Hutan Kristal, jangan lupa bawa lentera."],
+  ["Bunga di ladang barat lagi mekar.","Wangi sekali, kupu-kupu beterbangan.","Nara pasti senang benihnya tumbuh.","Kita petik seperlunya saja ya, jaga ladangnya."],
+  ["Kamu sudah lihat danau kristal pagi ini?","Sudah, pantulan portalnya cantik.","Airnya jernih, ikan-ikannya lincah.","Desa kita memang istimewa."]
+ ],
+ farm:[
+  ["Tanaman yang disiram pagi ini tumbuhnya ngebut.","Benih bertanda bintang memang istimewa.","Ayam dan kambing juga sudah sarapan.","Hasil kebun siap diantar ke warga!"],
+  ["Lobak kristalnya mulai oranye cerah.","Tomat ungu juga sebentar lagi panen.","Jangan lupa siram sekali sehari ya.","Siap, biar tumbuhnya makin cepat."],
+  ["Sapi kristal tadi melenguh senang.","Susunya pasti segar untuk warga.","Wol kambing bulan juga lembut sekali.","Kandang bersih, hewan pun betah."],
+  ["Jalur portal aman untuk kurir hari ini.","Bagus, hasil kebun bisa cepat sampai.","Lewat Ladang Bunga sekalian cek benih.","Hati-hati di dekat Hutan Kristal ya."]
+ ],
+ hotspring:[
+  ["Uap kolam pagi ini menenangkan sekali.","Air turquoise-nya hangat, pas untuk relaksasi.","Bilas dulu di pancuran bambu ya, sopan dan segar.","Habis berendam semangat langsung naik!"],
+  ["Dek bambunya bersih, terima kasih ya.","Sama-sama, tamu nyaman itu yang utama.","Pohon di Hutan Kristal bergoyang pelan.","Suara sungainya bikin hati adem."],
+  ["Handuknya sudah disiapkan di pondok ganti.","Bagus, berendam sebahu saja yang sopan.","Cooldown dulu sebelum berendam lagi ya.","Siap, sambil minum air hangat dulu."],
+  ["Kristal di tepi kolam berdenyut lembut.","Cahayanya memantul di uap air.","Pemandian kita makin cantik.","Ketua pasti betah mampir ke sini."]
+ ]
+};
+var JOIN_LINES={
+ laugh:{me:"Haha, obrolannya seru! 😄",reply:"Haha, Ketua ikut tertawa juga! 😄"},
+ ask:{me:"Halo semua, apa kabar hari ini?",reply:"Kabar kami baik, Ketua. Terima kasih sudah menyapa! 💬"},
+ cheer:{me:"Semangat terus ya, kalian hebat! 💪",reply:"Semangat! Desa Kakang makin kompak! 💪"}
+};
+/* ===== state simpan aditif S.npcSocial (save lama tetap valid) ===== */
+function el(id){return document.getElementById(id)}
+function plain(v){return !!v&&typeof v==="object"&&!Array.isArray(v)}
+function clampInt(v,max){v=Math.floor(Number(v)||0);return v<0?0:(v>max?max:v)}
+function todayKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function defaultSocial(){return {v:1,joins:0,encounters:0,lastJoinDay:"",
+ lastRewardDay:{village:"",farm:"",pemandian:""},relations:{tirta:0,laras:0}}}
+function sanitizeSocial(raw){
+ var out=defaultSocial();if(!plain(raw))return out;
+ out.joins=clampInt(raw.joins,100000);out.encounters=clampInt(raw.encounters,100000);
+ if(typeof raw.lastJoinDay==="string")out.lastJoinDay=raw.lastJoinDay.slice(0,20);
+ if(plain(raw.lastRewardDay))Object.keys(out.lastRewardDay).forEach(function(k){
+  if(typeof raw.lastRewardDay[k]==="string")out.lastRewardDay[k]=raw.lastRewardDay[k].slice(0,20)});
+ if(plain(raw.relations)){out.relations.tirta=clampInt(raw.relations.tirta,1000);
+  out.relations.laras=clampInt(raw.relations.laras,1000)}
+ return out;
+}
+function ensureSocial(){
+ if(typeof S==="undefined")return defaultSocial();
+ S.npcSocial=sanitizeSocial(S.npcSocial);return S.npcSocial;
+}
+function say(m){if(typeof toast==="function")try{toast(m)}catch(e){}}
+/* ===== konteks & penjaga panel/auth ===== */
+function ctx(){try{return window.Jelajah&&Jelajah.fishingContext?Jelajah.fishingContext():null}catch(e){return null}}
+function authOpen(){var a=el("authOverlay");return !!(a&&a.classList.contains("open"))}
+function jelajahOpen(){var r=el("jelajahRoot");return !!(r&&r.classList.contains("open"))}
+function otherPanelOpen(){
+ var ids=["dkNpcPanel","dkAktPanel","dkKebunPanel","dkPemandianPanel","dkMenuSheet"];
+ for(var i=0;i<ids.length;i++){var p=el(ids[i]);if(p&&p.classList.contains("open"))return true}
+ if(document.querySelector(".jel-panel.open"))return true;
+ var b=el("battleOverlay"),h=el("hordeOverlay");
+ function shown(x){if(!x)return false;var cs=window.getComputedStyle?getComputedStyle(x):null;
+  return !!cs&&cs.display!=="none"&&cs.visibility!=="hidden"&&x.classList.contains("open")}
+ return shown(b)||shown(h);
+}
+function hemat(c){return !c||c.quality===0||document.body.classList.contains("vfx-hemat")}
+function heroDist(c,x,z){return Math.hypot(c.heroPos.x-x,c.heroPos.z-z)}
+/* ===== state sesi ===== */
+var st={raf:0,last:0,frame:0,enc:null,cooldownUntil:0,nextTry:0,nearSince:{},
+ bubble:null,bubbleCanvas:null,bubbleTex:null,hearts:[],domT:0,checkT:0};
+/* ===== bungkus NPC per cluster (identitas cluster-scoped) ===== */
+function wrapPart(clusterId,raw,idx){
+ var p={cluster:clusterId,raw:raw,idx:idx,slot:null,arrived:false,orig:null};
+ if(clusterId==="village"){
+  p.name=raw.def.name;p.id=raw.def.name;p.mesh=raw.parts.group;p.baseY=0;
+  p.armL=raw.parts.armL;p.armR=raw.parts.armR;p.head=raw.parts.head;
+  p.hips=raw.parts.hips;p.legL=raw.parts.legL;p.legR=raw.parts.legR;
+  p.spine=raw.parts.spine;p.hipsY=raw.parts.hips.position.y;
+  p.orig={wp:raw.wp,wait:raw.wait,angle:raw.angle};
+ }else{
+  var u=raw.mesh.userData;
+  p.mesh=raw.mesh;p.armL=u.arms[0];p.armR=u.arms[1];p.head=u.head;p.hips=u.hips;
+  p.legL=u.legs[0];p.legR=u.legs[1];p.spine=null;p.hipsY=u.hips.position.y;
+  if(clusterId==="farm"){
+   p.name=raw.def.name;p.id=raw.def.name;p.role=raw.def.role;p.baseY=0;
+   p.orig={wp:raw.wp,state:raw.state,t:raw.t};
+  }else{
+   p.id=raw.id;p.name=raw.id==="tirta"?"Mbak Tirta":"Bu Laras";p.baseY=0.14;
+   p.orig={wp:raw.wp,state:raw.state,t:raw.t,angle:raw.angle,yOff:raw.yOff||0};
+  }
+ }
+ return p;
+}
+function candidates(clusterId){
+ var raws=[];
+ try{
+  if(clusterId==="village"){
+   var c=ctx();raws=(c&&c.npcs)||(window.Jelajah&&Jelajah.npcs?Jelajah.npcs():[])||[];
+  }else if(clusterId==="farm"){
+   raws=(window.DKFarmAnim&&DKFarmAnim.npcs)?DKFarmAnim.npcs():[];
+  }else{
+   raws=(window.DKPemandian&&DKPemandian.npcs)?DKPemandian.npcs():[];
+  }
+ }catch(e){raws=[]}
+ return (raws||[]).filter(function(raw){
+  if(!raw||raw.social)return false;
+  /* Bu Laras hanya ikut saat istirahat / sudah keluar kolam: siklus
+     berendam (soak/toPool) tidak pernah diinterupsi. */
+  if(clusterId==="pemandian"&&raw.id==="laras"){
+   return raw.state==="wait"||(raw.state==="leave"&&raw.wp>=2);
+  }
+  return true;
+ });
+}
+function partPos(p){
+ if(p.cluster==="village")return {x:p.raw.pos.x,z:p.raw.pos.z};
+ return {x:p.raw.x,z:p.raw.z};
+}
+function setPartPos(p,x,z,bob){
+ if(p.cluster==="village"){p.raw.pos.x=x;p.raw.pos.z=z;
+  p.mesh.position.set(x,bob||0,z)}
+ else{p.raw.x=x;p.raw.z=z;p.mesh.position.set(x,p.baseY+(bob||0),z)}
+}
+function partAngle(p){
+ if(p.cluster==="farm")return p.mesh.rotation.y;
+ return p.raw.angle||0;
+}
+function setPartAngle(p,a){
+ if(p.cluster!=="farm")p.raw.angle=a;
+ p.mesh.rotation.y=a;
+}
+function turnToward(p,targetA,dt){
+ var cur=partAngle(p);
+ var dd=((targetA-cur+Math.PI*3)%(Math.PI*2))-Math.PI;
+ setPartAngle(p,cur+dd*Math.min(1,dt*7));
+}
+function resetPose(p){
+ try{
+  if(p.armL){p.armL.rotation.x=0;p.armL.rotation.z=0}
+  if(p.armR){p.armR.rotation.x=0;p.armR.rotation.z=0}
+  if(p.legL)p.legL.rotation.x=0;if(p.legR)p.legR.rotation.x=0;
+  if(p.head){p.head.rotation.x=0;p.head.rotation.y=0}
+  if(p.hips){p.hips.rotation.x=0;p.hips.rotation.z=0;p.hips.rotation.y=0;
+   p.hips.position.y=p.hipsY;p.hips.position.x=0}
+  if(p.spine){p.spine.rotation.x=0;p.spine.rotation.y=0;p.spine.rotation.z=0}
+  var pos=partPos(p);setPartPos(p,pos.x,pos.z,0);
+ }catch(e){}
+}
+/* Pulihkan rutinitas asal setelah encounter (posisi tetap di titik kumpul,
+   NPC jalan kembali ke waypoint-nya sendiri). */
+function restorePart(p){
+ var raw=p.raw;
+ try{
+  raw.social=false;resetPose(p);
+  if(p.cluster==="village"){
+   raw.wp=p.orig.wp;raw.wait=Math.min(p.orig.wait||0,1.2);
+  }else if(p.cluster==="farm"){
+   raw.wp=p.orig.wp;raw.state="walk";raw.t=0;
+  }else if(p.id==="laras"){
+   raw.wp=p.orig.wp;raw.yOff=p.orig.yOff||0;
+   if(p.orig.state==="wait"){raw.state="wait";raw.t=Math.max(2.5,p.orig.t||0)}
+   else{raw.state=p.orig.state;raw.t=p.orig.t}
+  }else{
+   raw.wp=p.orig.wp;raw.state="walk";raw.t=0;
+  }
+ }catch(e){}
+}
+/* ===== gestur: wave / talk / nod-listen / laugh / bye / walk ===== */
+function pose(p,mode,now,speakerPos){
+ var idx=p.idx,armL=p.armL,armR=p.armR,head=p.head,hips=p.hips;
+ if(!armL||!armR||!head||!hips)return;
+ hips.position.y=p.hipsY;hips.rotation.x=0;hips.rotation.z=0;hips.rotation.y=0;
+ if(p.spine){p.spine.rotation.x=0;p.spine.rotation.y=0;p.spine.rotation.z=0}
+ head.rotation.y=0;
+ if(mode==="walk"){
+  var sw=Math.sin(now*8+idx*1.7);
+  if(p.legL)p.legL.rotation.x=sw*0.55;if(p.legR)p.legR.rotation.x=-sw*0.55;
+  armL.rotation.x=-sw*0.45;armR.rotation.x=sw*0.45;
+  armL.rotation.z=0.06;armR.rotation.z=-0.06;
+  head.rotation.x=0;hips.position.y=p.hipsY+Math.abs(Math.cos(now*8+idx*1.7))*0.035;
+ }else if(mode==="wave"||mode==="bye"){
+  if(p.legL)p.legL.rotation.x=0;if(p.legR)p.legR.rotation.x=0;
+  armR.rotation.z=2.35+Math.sin(now*10+idx)*0.32;armR.rotation.x=-0.15;
+  armL.rotation.x=-0.2+Math.sin(now*2+idx)*0.06;armL.rotation.z=0.1;
+  head.rotation.x=-0.06+Math.sin(now*3+idx)*0.05;
+  hips.rotation.z=Math.sin(now*5+idx)*0.04;
+ }else if(mode==="talk"){
+  if(p.legL)p.legL.rotation.x=0.06;if(p.legR)p.legR.rotation.x=-0.06;
+  armR.rotation.x=-0.72+Math.sin(now*6.2+idx*2)*0.34;armR.rotation.z=-0.28;
+  armL.rotation.x=-0.48+Math.cos(now*5.3+idx)*0.3;armL.rotation.z=0.28;
+  head.rotation.x=Math.sin(now*4.1+idx)*0.09;
+  head.rotation.y=Math.sin(now*1.9+idx)*0.16;
+  hips.position.y=p.hipsY+Math.abs(Math.sin(now*3.4+idx))*0.022;
+  if(p.spine)p.spine.rotation.x=0.06;
+ }else if(mode==="laugh"){
+  if(p.legL)p.legL.rotation.x=0.14;if(p.legR)p.legR.rotation.x=-0.14;
+  armL.rotation.x=-0.85+Math.sin(now*9+idx)*0.2;armL.rotation.z=-0.5;
+  armR.rotation.x=-0.85+Math.cos(now*9+idx)*0.2;armR.rotation.z=0.5;
+  head.rotation.x=-0.2+Math.sin(now*9+idx)*0.11;
+  hips.position.y=p.hipsY+Math.abs(Math.sin(now*9+idx*1.3))*0.07;
+  hips.rotation.z=Math.sin(now*9+idx)*0.05;
+ }else{ /* listen: angguk + menoleh ke pembicara */
+  if(p.legL)p.legL.rotation.x=0;if(p.legR)p.legR.rotation.x=0;
+  armL.rotation.x=-0.16+Math.sin(now*1.8+idx)*0.05;armL.rotation.z=0.1;
+  armR.rotation.x=-0.16+Math.cos(now*1.7+idx)*0.05;armR.rotation.z=-0.1;
+  head.rotation.x=0.1+Math.max(0,Math.sin(now*3.1+idx*1.4))*0.13;
+  if(speakerPos){
+   var pos=partPos(p);
+   var want=Math.atan2(speakerPos.x-pos.x,speakerPos.z-pos.z);
+   var dd=((want-partAngle(p)+Math.PI*3)%(Math.PI*2))-Math.PI;
+   head.rotation.y=Math.max(-0.55,Math.min(0.55,dd));
+  }
+ }
+}
+/* ===== bubble 3D: satu sprite, canvas dipakai ulang per baris ===== */
+function ensureBubble(scene){
+ if(typeof THREE==="undefined"||!scene)return null;
+ if(st.bubble&&st.bubble.parent===scene)return st.bubble;
+ disposeBubble();
+ var cv=document.createElement("canvas");cv.width=512;cv.height=256;
+ st.bubbleCanvas=cv;
+ st.bubbleTex=new THREE.CanvasTexture(cv);st.bubbleTex.minFilter=THREE.LinearFilter;
+ var mat=new THREE.SpriteMaterial({map:st.bubbleTex,transparent:true,depthWrite:false,depthTest:false});
+ st.bubble=new THREE.Sprite(mat);st.bubble.renderOrder=999;
+ st.bubble.scale.set(3.3,1.65,1);st.bubble.visible=false;
+ scene.add(st.bubble);return st.bubble;
+}
+function disposeBubble(){
+ if(st.bubble){
+  if(st.bubble.parent)st.bubble.parent.remove(st.bubble);
+  if(st.bubble.material)st.bubble.material.dispose();
+  st.bubble=null;
+ }
+ if(st.bubbleTex){st.bubbleTex.dispose();st.bubbleTex=null}
+ st.bubbleCanvas=null;
+}
+function drawBubble(scene,name,text,hem){
+ var sp=ensureBubble(scene);if(!sp)return;
+ var cv=st.bubbleCanvas,g=cv.getContext("2d");
+ g.clearRect(0,0,512,256);
+ g.fillStyle="rgba(255,251,235,.97)";
+ g.beginPath();
+ if(g.roundRect)g.roundRect(14,12,484,196,34);else g.rect(14,12,484,196);
+ g.fill();
+ g.beginPath();g.moveTo(228,204);g.lineTo(284,204);g.lineTo(256,246);g.closePath();g.fill();
+ g.strokeStyle="#7c3aed";g.lineWidth=7;
+ g.beginPath();
+ if(g.roundRect)g.roundRect(14,12,484,196,34);else g.rect(14,12,484,196);
+ g.stroke();
+ g.fillStyle="#7c3aed";g.font="950 30px Nunito,system-ui,sans-serif";
+ g.textAlign="center";g.textBaseline="middle";
+ g.fillText(name,256,48);
+ g.fillStyle="#241147";g.font="800 33px Nunito,system-ui,sans-serif";
+ var words=String(text).split(/\s+/),lines=[],line="";
+ words.forEach(function(w){
+  var test=line?line+" "+w:w;
+  if(g.measureText(test).width>430&&line){lines.push(line);line=w}
+  else line=test;
+ });
+ if(line)lines.push(line);
+ if(lines.length>3){lines=lines.slice(0,3);lines[2]=lines[2].replace(/\s+\S*$/,"")+"…"}
+ var y0=104-(lines.length-1)*20;
+ lines.forEach(function(ln,i){g.fillText(ln,256,y0+i*40)});
+ st.bubbleTex.needsUpdate=true;
+ sp.scale.set(hem?3.0:3.3,hem?1.5:1.65,1);
+ sp.visible=true;
+}
+function ensureHearts(scene){
+ if(typeof THREE==="undefined"||!scene)return;
+ if(st.hearts.length&&st.hearts[0].parent===scene)return;
+ disposeHearts();
+ for(var i=0;i<3;i++){
+  var cv=document.createElement("canvas");cv.width=128;cv.height=128;
+  var g=cv.getContext("2d");g.font="92px system-ui,sans-serif";
+  g.textAlign="center";g.textBaseline="middle";g.fillText("❤️",64,70);
+  var tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false}));
+  sp.renderOrder=998;sp.scale.set(0.62,0.62,1);sp.visible=false;
+  scene.add(sp);st.hearts.push(sp);
+ }
+}
+function disposeHearts(){
+ st.hearts.forEach(function(sp){
+  if(sp.parent)sp.parent.remove(sp);
+  if(sp.material){if(sp.material.map)sp.material.map.dispose();sp.material.dispose()}
+ });
+ st.hearts=[];
+}
+function placeBubble(p,now){
+ if(!st.bubble||!p)return;
+ var pos=partPos(p);
+ st.bubble.position.set(pos.x,p.baseY+3.12+Math.sin(now*2.4+p.idx)*0.05,pos.z);
+}
+function placeHearts(enc,now,show){
+ enc.parts.forEach(function(p,i){
+  var sp=st.hearts[i];if(!sp)return;
+  sp.visible=!!show;
+  if(show){var pos=partPos(p);
+   sp.position.set(pos.x,p.baseY+2.62+Math.sin(now*5+i*1.4)*0.09,pos.z)}
+ });
+ for(var j=enc.parts.length;j<st.hearts.length;j++)st.hearts[j].visible=false;
+}
+/* ===== encounter ===== */
+function makeLines(topic,parts){
+ var pool=SCRIPTS[topic]||SCRIPTS.village;
+ var script=pool[Math.floor(Math.random()*pool.length)].slice();
+ var start=Math.floor(Math.random()*parts.length);
+ return script.map(function(text,i){
+  return {speaker:(start+i)%parts.length,text:text,shown:false};
+ });
+}
+function startEncounter(clusterId,manual){
+ if(st.enc)return false;
+ var cl=CLUSTERS[clusterId];if(!cl)return false;
+ var c=ctx();
+ if(!c||!c.active||!c.scene||authOpen()||!jelajahOpen())return false;
+ if(otherPanelOpen())return false;
+ var raws=candidates(clusterId);
+ if(raws.length<2)return false;
+ var meet=cl.meet[Math.floor(Math.random()*cl.meet.length)];
+ /* sesekali grup 3 (desa/kebun), tidak selalu berpasangan */
+ var count=2;
+ if(clusterId!=="pemandian"&&raws.length>=3&&Math.random()<0.38)count=3;
+ var sorted=raws.slice();
+ if(clusterId!=="pemandian"){
+  sorted.sort(function(a,b){
+   function d(r){var x=clusterId==="village"?r.pos.x:r.x,z=clusterId==="village"?r.pos.z:r.z;
+    return Math.hypot(x-meet.x,z-meet.z)+Math.random()*5}
+   return d(a)-d(b);
+  });
+ }
+ var parts=sorted.slice(0,count).map(function(raw,i){return wrapPart(clusterId,raw,i)});
+ var radius=count===3?1.15:0.95,baseA=Math.random()*Math.PI*2;
+ parts.forEach(function(p,i){
+  var a=baseA+i*(Math.PI*2/count);
+  p.slot={x:meet.x+Math.sin(a)*radius,z:meet.z+Math.cos(a)*radius};
+  p.raw.social=true;
+ });
+ var nowMs=Date.now();
+ st.enc={cluster:clusterId,label:cl.label,topic:cl.topic,center:meet,parts:parts,
+  phase:"gather",phaseT:0,scene:c.scene,manual:!!manual,
+  manualGrace:nowMs+25000,heroNearOnce:heroDist(c,meet.x,meet.z)<=cl.near+2,
+  lines:makeLines(cl.topic,parts),lineIdx:0,lineT:0,speakerIdx:0,
+  transcript:[],captionText:"",joined:false,panelOpen:false,
+  choicesUsed:{},rewarded:false,rewardNote:"",heartT:0,startedAt:nowMs};
+ try{ensureSocial().encounters++}catch(e){}
+ ensureHearts(c.scene);
+ ensureLoop();updateDom(true);
+ return true;
+}
+function setPhase(enc,phase){enc.phase=phase;enc.phaseT=0}
+function showLine(enc,c){
+ var line=enc.lines[enc.lineIdx];if(!line)return;
+ enc.speakerIdx=line.speaker;
+ var speaker=enc.parts[line.speaker];
+ enc.lineT=Math.max(2.6,Math.min(4.2,2.3+line.text.length*0.045));
+ enc.captionText=line.text;
+ drawBubble(enc.scene,speaker.name,line.text,hemat(c));
+ placeBubble(speaker,performance.now()/1000);
+ if(!line.shown){line.shown=true;
+  enc.transcript.push({name:speaker.name,text:line.text,me:false});
+  if(enc.transcript.length>24)enc.transcript=enc.transcript.slice(-24);
+ }
+ if(enc.panelOpen)renderPanel();
+ updateDom(true);
+}
+function endEncounter(reason){
+ var enc=st.enc;if(!enc){hideDom();return false}
+ st.enc=null;
+ enc.parts.forEach(restorePart);
+ disposeBubble();disposeHearts();
+ hideDom();
+ var nowMs=Date.now();
+ if(reason==="done"){
+  var c=ctx();
+  st.cooldownUntil=nowMs+(hemat(c)?55000:40000)+Math.random()*20000;
+ }else{
+  st.cooldownUntil=Math.max(st.cooldownUntil,nowMs+12000);
+ }
+ delete st.nearSince[enc.cluster];
+ return true;
+}
+function updateEncounter(dt,now,c){
+ var enc=st.enc;if(!enc)return;
+ enc.phaseT+=dt;
+ if(enc.heartT>0)enc.heartT-=dt;
+ var speaker=enc.parts[enc.speakerIdx]||enc.parts[0];
+ var speakerPos=speaker?partPos(speaker):enc.center;
+ if(enc.phase==="gather"){
+  var allArrived=true;
+  enc.parts.forEach(function(p){
+   var pos=partPos(p),dx=p.slot.x-pos.x,dz=p.slot.z-pos.z,d=Math.hypot(dx,dz);
+   if(d<0.18){p.arrived=true;pose(p,"listen",now,enc.center);
+    turnToward(p,Math.atan2(enc.center.x-pos.x,enc.center.z-pos.z),dt)}
+   else{
+    allArrived=false;p.arrived=false;
+    var sp=1.35,step=Math.min(d,sp*dt);
+    setPartPos(p,pos.x+dx/d*step,pos.z+dz/d*step,Math.abs(Math.sin(now*8+p.idx))*0.04);
+    turnToward(p,Math.atan2(dx,dz),dt);pose(p,"walk",now,null);
+   }
+  });
+  enc.captionText="Warga berkumpul…";
+  if(allArrived||enc.phaseT>16){
+   setPhase(enc,"wave");enc.speakerIdx=0;
+   enc.captionText="Halo, halo! 👋";
+   drawBubble(enc.scene,enc.parts[0].name,"Halo, halo! 👋",hemat(c));
+   enc.transcript.push({name:enc.parts[0].name,text:"Halo, halo! 👋",me:false});
+   updateDom(true);
+  }
+ }else if(enc.phase==="wave"){
+  enc.parts.forEach(function(p){
+   var pos=partPos(p);
+   turnToward(p,Math.atan2(enc.center.x-pos.x,enc.center.z-pos.z),dt);
+   pose(p,"wave",now,null);
+  });
+  placeBubble(enc.parts[0],now);
+  if(enc.phaseT>1.6){setPhase(enc,"talk");enc.lineIdx=0;showLine(enc,c)}
+ }else if(enc.phase==="talk"){
+  enc.lineT-=dt;
+  enc.parts.forEach(function(p,i){
+   var pos=partPos(p);
+   turnToward(p,Math.atan2(enc.center.x-pos.x,enc.center.z-pos.z),dt);
+   pose(p,i===enc.speakerIdx?"talk":"listen",now,speakerPos);
+  });
+  placeBubble(speaker,now);
+  if(enc.lineT<=0){
+   if(enc.lineIdx<enc.lines.length-1){enc.lineIdx++;showLine(enc,c)}
+   else{
+    setPhase(enc,"laugh");
+    enc.speakerIdx=Math.floor(Math.random()*enc.parts.length);
+    enc.captionText="😄 ♪";
+    drawBubble(enc.scene,enc.parts[enc.speakerIdx].name,"😄 ♪",hemat(c));
+    enc.heartT=Math.max(enc.heartT,1.6);
+    updateDom(true);
+   }
+  }
+ }else if(enc.phase==="laugh"){
+  enc.parts.forEach(function(p){pose(p,"laugh",now,null)});
+  placeBubble(enc.parts[enc.speakerIdx],now);
+  if(enc.phaseT>1.9){
+   setPhase(enc,"bye");enc.speakerIdx=enc.lines.length?enc.lines[enc.lines.length-1].speaker:0;
+   enc.captionText="Sampai jumpa! 👋";
+   drawBubble(enc.scene,enc.parts[enc.speakerIdx].name,"Sampai jumpa! 👋",hemat(c));
+   updateDom(true);
+  }
+ }else if(enc.phase==="bye"){
+  enc.parts.forEach(function(p){
+   var pos=partPos(p);
+   turnToward(p,Math.atan2(enc.center.x-pos.x,enc.center.z-pos.z),dt);
+   pose(p,"bye",now,null);
+  });
+  placeBubble(enc.parts[enc.speakerIdx],now);
+  if(enc.phaseT>1.7){endEncounter("done");return}
+ }
+ placeHearts(enc,now,enc.phase==="laugh"||enc.heartT>0);
+}
+/* ===== ikut ngobrol & hubungan ===== */
+function rewardOnce(enc){
+ if(enc.rewarded)return;
+ enc.rewarded=true;
+ var social=ensureSocial(),today=todayKey();
+ social.joins++;social.lastJoinDay=today;
+ if(social.lastRewardDay[enc.cluster]===today){
+  enc.rewardNote="Sudah dapat poin ngobrol di area ini hari ini — tetap seru! 💬";
+  return;
+ }
+ social.lastRewardDay[enc.cluster]=today;
+ var names=[],kebun=null;
+ try{if(window.DKKebun)kebun=DKKebun.ensure()}catch(e){}
+ enc.parts.forEach(function(p){
+  if(KEBUN_NAMES.indexOf(p.name)>=0&&kebun&&plain(kebun.relations)){
+   if(names.indexOf(p.name)<0){
+    kebun.relations[p.name]=Math.min(1000,(kebun.relations[p.name]||0)+1);
+    names.push(p.name);
+   }
+  }else if(p.id==="tirta"||p.id==="laras"){
+   social.relations[p.id]=Math.min(1000,(social.relations[p.id]||0)+1);
+   if(names.indexOf(p.name)<0)names.push(p.name);
+  }
+ });
+ enc.rewardNote="💝 +1 hubungan untuk "+names.join(", ")+" (sekali sehari per area).";
+ say(enc.rewardNote);
+}
+function joinEncounter(){
+ var enc=st.enc;if(!enc)return false;
+ var c=ctx();if(!c||!c.active||authOpen())return false;
+ enc.joined=true;enc.panelOpen=true;
+ if(c.face)c.face(enc.center.x,enc.center.z);
+ /* bergabung memperpanjang obrolan sebentar */
+ if(enc.phase==="talk"){
+  enc.lineT=Math.max(enc.lineT,2);
+  if(enc.lines.length-enc.lineIdx<3){
+   var extra=makeLines(enc.topic,enc.parts).slice(0,2);
+   enc.lines=enc.lines.concat(extra);
+  }
+ }else if(enc.phase==="laugh"||enc.phase==="bye"){
+  enc.lines=makeLines(enc.topic,enc.parts).slice(0,2);
+  enc.lineIdx=0;setPhase(enc,"talk");showLine(enc,c);
+ }
+ el("dkSocialPanel").classList.add("open");
+ renderPanel();updateDom(true);
+ return true;
+}
+function closePanel(){
+ var enc=st.enc;if(enc)enc.panelOpen=false;
+ el("dkSocialPanel").classList.remove("open");
+ updateDom(true);
+}
+function choose(kind){
+ var enc=st.enc;if(!enc||enc.choicesUsed[kind]||!JOIN_LINES[kind])return;
+ enc.choicesUsed[kind]=true;
+ var c=ctx();
+ enc.transcript.push({name:"Ketua",text:JOIN_LINES[kind].me,me:true});
+ /* pembalas: peserta terdekat hero */
+ var replyIdx=0,bd=1e9;
+ if(c)enc.parts.forEach(function(p,i){
+  var pos=partPos(p),d=heroDist(c,pos.x,pos.z);
+  if(d<bd){bd=d;replyIdx=i}
+ });
+ var reply={speaker:replyIdx,text:JOIN_LINES[kind].reply,shown:false};
+ if(enc.phase==="talk"){
+  enc.lines.splice(enc.lineIdx+1,0,reply);
+  enc.lineT=Math.min(enc.lineT,1.1);
+ }else if(enc.phase==="gather"||enc.phase==="wave"){
+  enc.lines=[reply].concat(enc.lines);
+ }else{ /* laugh/bye: buka lagi obrolan singkat */
+  enc.lines=[reply].concat(makeLines(enc.topic,enc.parts).slice(0,1));
+  enc.lineIdx=0;setPhase(enc,"talk");if(c)showLine(enc,c);
+ }
+ enc.heartT=2.5;
+ enc.parts.forEach(function(p){if(p.raw.heartT!=null)p.raw.heartT=2.5});
+ rewardOnce(enc);
+ renderPanel();updateDom(true);
+}
+function renderPanel(){
+ var enc=st.enc;if(!enc)return;
+ el("dkSocialTitle").textContent="💬 "+enc.parts.map(function(p){return p.name}).join(" • ");
+ el("dkSocialSub").textContent=enc.label+" — warga lagi ngobrol. Pilih sapaan untuk +1 hubungan (sekali sehari per area).";
+ var box=el("dkSocialTranscript");box.innerHTML="";
+ if(!enc.transcript.length){
+  var empty=document.createElement("div");empty.className="dk-social-line";
+  empty.textContent="Warga sedang berkumpul…";box.appendChild(empty);
+ }
+ enc.transcript.forEach(function(t){
+  var row=document.createElement("div");
+  row.className="dk-social-line"+(t.me?" me":"");
+  var b=document.createElement("b");b.textContent=t.name+": ";
+  row.appendChild(b);row.appendChild(document.createTextNode(t.text));
+  box.appendChild(row);
+ });
+ box.scrollTop=box.scrollHeight;
+ document.querySelectorAll("[data-dksocial-choice]").forEach(function(btn){
+  btn.disabled=!!enc.choicesUsed[btn.getAttribute("data-dksocial-choice")];
+ });
+ el("dkSocialNote").textContent=enc.rewardNote||"";
+}
+/* ===== DOM caption / tombol (throttled, tanpa clutter HUD) ===== */
+function hideDom(){
+ var cap=el("dkSocialCaption"),btn=el("dkSocialJoinBtn"),panel=el("dkSocialPanel");
+ if(cap)cap.classList.remove("open");
+ if(btn)btn.classList.remove("open");
+ if(panel)panel.classList.remove("open");
+ document.body.classList.remove("dk-social-near");
+}
+function updateDom(force){
+ var enc=st.enc,cap=el("dkSocialCaption"),btn=el("dkSocialJoinBtn");
+ if(!cap||!btn)return;
+ if(!enc||document.hidden){cap.classList.remove("open");btn.classList.remove("open");
+  document.body.classList.remove("dk-social-near");return}
+ var c=ctx();
+ if(!c||!c.active||authOpen()||!jelajahOpen()){
+  cap.classList.remove("open");btn.classList.remove("open");
+  document.body.classList.remove("dk-social-near");return;
+ }
+ var d=heroDist(c,enc.center.x,enc.center.z);
+ var blocked=otherPanelOpen();
+ var showCap=d<=9&&!blocked&&!enc.panelOpen&&!!enc.captionText;
+ if(showCap){
+  var speaker=enc.parts[enc.speakerIdx];
+  var key=(speaker?speaker.name:"Warga")+"|"+enc.captionText;
+  if(st.captionKey!==key){
+   st.captionKey=key;
+   cap.innerHTML="<b></b> ";
+   cap.querySelector("b").textContent=(speaker?speaker.name:"Warga")+":";
+   cap.appendChild(document.createTextNode(enc.captionText));
+  }
+  cap.classList.add("open");
+ }else{cap.classList.remove("open");st.captionKey=""}
+ var showBtn=d<=5.5&&!blocked&&!enc.panelOpen;
+ btn.classList.toggle("open",showBtn);
+ document.body.classList.toggle("dk-social-near",showBtn);
+}
+/* ===== loop: satu rAF hanya saat encounter; scheduler interval ringan ===== */
+function tick(ts){
+ st.raf=0;
+ var c=ctx();
+ if(!c||!c.active||!c.scene||authOpen()||!jelajahOpen()){
+  if(st.enc)endEncounter("inactive");else hideDom();
+  return;
+ }
+ if(st.enc&&st.enc.scene!==c.scene)endEncounter("scene");
+ if(!st.enc){hideDom();return}
+ var dt=Math.min(0.05,(ts-(st.last||ts))/1000||0.016);st.last=ts;st.frame++;
+ st.checkT-=dt;st.domT-=dt;
+ if(st.checkT<=0){
+  st.checkT=0.25;
+  var enc=st.enc,cl=CLUSTERS[enc.cluster];
+  var d=heroDist(c,enc.center.x,enc.center.z);
+  if(d<=cl.near+2)enc.heroNearOnce=true;
+  if(otherPanelOpen()&&!enc.panelOpen){endEncounter("panel");return}
+  var farLimit=cl.near+9;
+  if(d>farLimit&&(enc.heroNearOnce||Date.now()>enc.manualGrace)){
+   endEncounter("far");return;
+  }
+  if(enc.panelOpen&&d>14)closePanel();
+ }
+ var hem=hemat(c);
+ /* HEMAT: setengah frame */
+ if(!hem||st.frame%2===0)updateEncounter(hem?dt*2:dt,ts/1000,c);
+ if(!st.enc)return;
+ if(st.domT<=0){st.domT=0.16;updateDom(false)}
+ st.raf=requestAnimationFrame(tick);
+}
+function ensureLoop(){if(!st.raf){st.last=0;st.raf=requestAnimationFrame(tick)}}
+function scheduler(){
+ if(document.hidden)return;
+ var c=ctx();
+ if(!c||!c.active||!c.scene||authOpen()||!jelajahOpen()){
+  if(st.enc)endEncounter("inactive");
+  st.nearSince={};return;
+ }
+ if(st.enc){ensureLoop();return}
+ if(otherPanelOpen()){st.nearSince={};return}
+ var nowMs=Date.now(),best=null,bd=1e9;
+ Object.keys(CLUSTERS).forEach(function(id){
+  var cl=CLUSTERS[id],d=heroDist(c,cl.center.x,cl.center.z);
+  if(d>cl.near+5)delete st.nearSince[id];
+  if(d<=cl.near&&d<bd){bd=d;best=id}
+ });
+ if(!best)return;
+ if(!st.nearSince[best]){
+  /* encounter pertama segera terlihat: 6-10 detik setelah dekat cluster */
+  st.nearSince[best]={since:nowMs,delay:6000+Math.random()*4000};
+  return;
+ }
+ var ns=st.nearSince[best];
+ if(nowMs-ns.since>=ns.delay&&nowMs>=st.cooldownUntil&&nowMs>=st.nextTry){
+  if(!startEncounter(best,false))st.nextTry=nowMs+2500;
+ }
+}
+/* ===== simpan: akun lokal + cloud + Save Code (pola pemandian) ===== */
+function installHooks(){
+ if(typeof window.authSerialize==="function"){
+  var _ser=window.authSerialize;
+  window.authSerialize=function(){var d=_ser.apply(this,arguments);
+   try{d.npcSocial=JSON.parse(JSON.stringify(ensureSocial()))}catch(e){}return d};
+ }
+ if(typeof window.authApply==="function"){
+  var _apply=window.authApply;
+  window.authApply=function(data){endEncounter("apply");var r=_apply.apply(this,arguments);
+   try{S.npcSocial=sanitizeSocial(data&&data.npcSocial);ensureSocial()}catch(e){}return r};
+ }
+ if(typeof window.exportSave==="function"){
+  var _exp=window.exportSave;
+  window.exportSave=function(){var r=_exp.apply(this,arguments);
+   try{var ta=el("saveCode");var data=JSON.parse(decodeURIComponent(escape(atob(ta.value.trim()))));
+    data.npcSocial=ensureSocial();ta.value=btoa(unescape(encodeURIComponent(JSON.stringify(data))))}catch(e){}
+   return r};
+ }
+ if(typeof window.importSave==="function"){
+  var _imp=window.importSave;
+  window.importSave=function(){
+   var incoming=null,before=null;
+   try{before=S.buildings;var data=JSON.parse(decodeURIComponent(escape(atob(el("saveCode").value.trim()))));
+    if(data&&data.npcSocial)incoming=sanitizeSocial(data.npcSocial)}catch(e){}
+   var r=_imp.apply(this,arguments);
+   try{if(incoming&&S.buildings!==before){endEncounter("import");S.npcSocial=incoming;ensureSocial()}}catch(e){}
+   return r};
+ }
+}
+function init(){
+ try{ensureSocial()}catch(e){}
+ installHooks();
+ el("dkSocialJoinBtn").addEventListener("click",function(){joinEncounter()});
+ el("dkSocialClose").addEventListener("click",function(){closePanel()});
+ document.querySelectorAll("[data-dksocial-choice]").forEach(function(btn){
+  btn.addEventListener("click",function(){choose(btn.getAttribute("data-dksocial-choice"))});
+ });
+ document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"&&st.enc&&st.enc.panelOpen)closePanel();
+ });
+ document.addEventListener("visibilitychange",function(){updateDom(true)});
+ setInterval(scheduler,650);
+ window.DKNpcSocial={
+  state:function(){
+   var enc=st.enc,social=ensureSocial();
+   return {active:!!enc,cluster:enc?enc.cluster:null,phase:enc?enc.phase:null,
+    participants:enc?enc.parts.map(function(p){return p.name}):[],
+    speaker:enc&&enc.parts[enc.speakerIdx]?enc.parts[enc.speakerIdx].name:null,
+    lineIdx:enc?enc.lineIdx:0,lines:enc?enc.lines.length:0,
+    joined:enc?enc.joined:false,rewarded:enc?enc.rewarded:false,
+    cooldownMs:Math.max(0,st.cooldownUntil-Date.now()),
+    joins:social.joins,encounters:social.encounters,
+    relations:{tirta:social.relations.tirta,laras:social.relations.laras},
+    lastRewardDay:JSON.parse(JSON.stringify(social.lastRewardDay))};
+  },
+  startNow:function(cluster){return startEncounter(cluster||"village",true)},
+  end:function(){return endEncounter("manual")},
+  join:function(){return joinEncounter()},
+  ensure:ensureSocial,sanitize:sanitizeSocial
+ };
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 </script>
 </body>
