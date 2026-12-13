@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Desa Kakang: Rise of the Crystal Portal — Bangun desa. Kuasai portal. Taklukkan PvP. Game strategi desa 3D di browser: bangun desa, latih pasukan, perang klan, jelajahi desa, dan berlayar ke Basis Malam. Main gratis langsung dari HP, progres tersimpan di cloud.">
 <meta name="theme-color" content="#2a1454">
-<meta name="dk-build" content="musik-npc-20261213">
+<meta name="dk-build" content="suara-npc-asli-20261213">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Desa Kakang">
 <meta property="og:title" content="Desa Kakang: Rise of the Crystal Portal">
@@ -20630,9 +20630,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
      Musik ambient original buatan tim (tanpa file/aset eksternal, tanpa
      musik berhak cipta): komposisi pentatonik per zona — Desa, Kebun,
      Danau, Pemandian Air Panas, Hutan Kristal, Jalan Portal — dengan
-     lapisan ambience air/angin/uap/burung. Suara NPC: blip gibberish
-     per karakter (pitch beda) mengikuti bubble/caption/transkrip
-     obrolan warga + panel Warga, plus suara tertawa & lambaian.
+     lapisan ambience air/angin/uap/burung. Suara NPC default "Suara
+     Asli": speechSynthesis Bahasa Indonesia (id-ID bila tersedia,
+     fallback suara apa pun) dengan pitch/rate per karakter, antrean
+     satu-satu tanpa tumpang tindih, mengikuti bubble/caption/
+     transkrip obrolan warga + panel Warga + dialog pemandian.
+     Toggle "Bunyi Lucu" mengembalikan blip gibberish lama (juga
+     fallback otomatis bila TTS browser tidak tersedia/error).
+     Privasi: TTS adalah layanan suara bawaan browser/perangkat dan
+     tergantung browser bisa diproses layanan suara perangkat/
+     browser; game sendiri tidak mengirim teks ke API eksternal.
      Audio hanya mulai setelah gesture pengguna (klik/ketuk/tombol);
      tidak ada autoplay. Kontrol volume/mute musik & suara NPC di
      Menu Desa (Pengaturan) dan Menu Jelajah; tombol Musik existing
@@ -20649,21 +20656,25 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .dk-audio-vol{width:100%;min-height:44px;accent-color:#ffb800;cursor:pointer}
 .dk-audio-pct{font-size:12px;font-weight:950;text-align:right;color:#fde68a}
 .dk-audio-note{margin:0;font-size:11px;font-weight:800;color:#e9d5ff;line-height:1.4}
+.dk-audio-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dk-audio-mode button{min-height:44px;border-radius:12px;border:2px solid rgba(255,184,0,.65);background:rgba(124,58,237,.55);color:#fff;font:inherit;font-size:12px;font-weight:950;cursor:pointer;padding:6px}
+.dk-audio-mode button[aria-pressed="true"]{background:#ffb800;color:#2a1454}
 body.vfx-hemat .dk-audio-box{box-shadow:none}
 </style>
 <script id="dkAudioScript">
 (function(){"use strict";if(window.__dkAudio)return;window.__dkAudio=true;
-window.__dkBuild="musik-npc-20261213";
-var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","musik-npc-20261213");
+window.__dkBuild="suara-npc-asli-20261213";
+var meta=document.querySelector('meta[name="dk-build"]');if(meta)meta.setAttribute("content","suara-npc-asli-20261213");
 function el(id){return document.getElementById(id)}
 function clamp(v,a,b){v=Number(v);return isNaN(v)?a:Math.max(a,Math.min(b,v))}
 /* ===== preferensi (perangkat ini saja, bukan save akun) ===== */
 var PREF_KEY="dkAudioPrefsV1";
-var prefs={music:true,musicVol:0.7,voice:true,voiceVol:0.8};
+var prefs={music:true,musicVol:0.7,voice:true,voiceVol:0.8,voiceMode:"asli"};
 try{var raw=JSON.parse(localStorage.getItem(PREF_KEY)||"null");
  if(raw&&typeof raw==="object"){prefs.music=raw.music!==false;prefs.voice=raw.voice!==false;
   prefs.musicVol=clamp(raw.musicVol==null?0.7:raw.musicVol,0,1);
-  prefs.voiceVol=clamp(raw.voiceVol==null?0.8:raw.voiceVol,0,1)}}catch(e){}
+  prefs.voiceVol=clamp(raw.voiceVol==null?0.8:raw.voiceVol,0,1);
+  prefs.voiceMode=raw.voiceMode==="lucu"?"lucu":"asli"}}catch(e){}
 function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
 function hemat(){return !!(document.body&&(document.body.classList.contains("vfx-hemat")||document.body.dataset.dkQuality==="0"))}
 function say(m){if(typeof toast==="function")try{toast(m)}catch(e){}}
@@ -20693,19 +20704,23 @@ var ZONES={
 var ZONE_MAP={desa:"desa",gerbang:"desa",luar:"desa",bunga:"farm",danau:"danau",
  hutan:"hutan",portalroad:"portal",pemandian:"pemandian"};
 /* ===== profil suara NPC (pitch dasar Hz) ===== */
-var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05},"Pak Tani":{f:235,w:"square",r:0.9},
- "Nara":{f:760,w:"triangle",r:1.15},"Dodi":{f:330,w:"square",r:1.1},
- "Mbak Tirta":{f:560,w:"triangle",r:1},"Bu Laras":{f:475,w:"triangle",r:0.95},
- "Ketua":{f:300,w:"triangle",r:1}};
+var VOICES={"Bu Sari":{f:620,w:"triangle",r:1.05,p:1.15,rt:0.98},
+ "Pak Tani":{f:235,w:"square",r:0.9,p:0.65,rt:0.9},
+ "Nara":{f:760,w:"triangle",r:1.15,p:1.35,rt:1.08},
+ "Dodi":{f:330,w:"square",r:1.1,p:0.9,rt:1.05},
+ "Mbak Tirta":{f:560,w:"triangle",r:1,p:1.1,rt:1},
+ "Bu Laras":{f:475,w:"triangle",r:0.95,p:1,rt:0.94},
+ "Ketua":{f:300,w:"triangle",r:1,p:0.8,rt:1}};
 function voiceProfile(name){
  if(VOICES[name])return VOICES[name];
  var h=0,s=String(name||"Warga");for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%997;
- return {f:320+(h%360),w:"triangle",r:0.95+(h%20)/100};
+ return {f:320+(h%360),w:"triangle",r:0.95+(h%20)/100,p:0.8+(h%50)/100,rt:0.92+(h%16)/100};
 }
 /* ===== state audio ===== */
 var st={ctx:null,master:null,musicGain:null,voiceGain:null,ambGain:null,ambFilter:null,
  gestured:false,started:false,timer:null,step:0,nextT:0,zone:"desa",pendingZone:"desa",
- voiceNodes:[],voiceUntil:0,lastLineKey:"",lastLineAt:0,duck:1};
+ voiceNodes:[],voiceUntil:0,lastLineKey:"",lastLineAt:0,duck:1,
+ ttsQueue:[],ttsSpeaking:false,ttsGen:0,ttsTimer:null,ttsVoiceName:"",ttsVoiceLang:""};
 function ensureCtx(){
  if(st.ctx)return st.ctx;
  try{
@@ -20795,7 +20810,7 @@ function applyAmbience(){
 }
 function musicTarget(){
  if(!prefs.music||!st.started)return 0;
- return prefs.musicVol*0.55*st.duck;
+ return prefs.musicVol*0.55*st.duck*(st.ttsSpeaking?0.4:1);
 }
 function applyMusicGain(){
  if(!st.ctx)return;
@@ -20818,11 +20833,22 @@ function stopMusic(){
  if(st.timer)clearInterval(st.timer);st.timer=null;
  applyMusicGain();syncButtons();
 }
-/* ===== suara NPC gibberish ===== */
-function stopVoice(){
+/* ===== suara NPC: Suara Asli (speechSynthesis id-ID) / Bunyi Lucu (blip) ===== */
+function stopBlips(){
  st.voiceNodes.forEach(function(n){try{n.stop()}catch(e){}});
  st.voiceNodes=[];st.voiceUntil=0;
 }
+function ttsSupported(){
+ return typeof window!=="undefined"&&"speechSynthesis" in window&&
+  typeof window.SpeechSynthesisUtterance==="function";
+}
+function stopSpeech(){
+ st.ttsGen++;st.ttsQueue=[];st.ttsSpeaking=false;
+ if(st.ttsTimer){clearTimeout(st.ttsTimer);st.ttsTimer=null}
+ if(ttsSupported()){try{window.speechSynthesis.cancel()}catch(e){}}
+ applyMusicGain();
+}
+function stopVoice(){stopBlips();stopSpeech()}
 function blip(f,t,dur,wave,vol){
  var c=st.ctx,o=c.createOscillator(),g=c.createGain(),bp=c.createBiquadFilter();
  o.type=wave;o.frequency.setValueAtTime(f,t);
@@ -20834,20 +20860,103 @@ function blip(f,t,dur,wave,vol){
  o.connect(bp);bp.connect(g);g.connect(st.voiceGain);
  o.start(t);o.stop(t+dur+0.03);st.voiceNodes.push(o);if(st.voiceNodes.length>64)st.voiceNodes.splice(0,st.voiceNodes.length-64);
 }
-function voiceReady(){
+function voiceGate(){
  return st.gestured&&prefs.voice&&prefs.voiceVol>0&&!document.hidden&&
-  !(window.AudioSys&&AudioSys.soundOn===false)&&!!ensureCtx();
+  !(window.AudioSys&&AudioSys.soundOn===false);
 }
-function speak(name,text){
+function voiceReady(){return voiceGate()&&!!ensureCtx()}
+function cleanSpeechText(text){
+ var clean=String(text||"")
+  .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F♪]/gu," ")
+  .replace(/[*_#`>]/g," ").replace(/[—–]/g,", ")
+  .replace(/\b(\d+)x\b/gi,"$1 kali")
+  .replace(/\s+/g," ").trim();
+ if(clean.length>260){
+  clean=clean.slice(0,260);
+  var cut=Math.max(clean.lastIndexOf(". "),clean.lastIndexOf("! "),clean.lastIndexOf("? "));
+  clean=(cut>80?clean.slice(0,cut+1):clean.replace(/\s+\S*$/,"")).trim();
+ }
+ return clean;
+}
+function pickTtsVoice(){
+ if(!ttsSupported())return null;
+ var voices=[];
+ try{voices=window.speechSynthesis.getVoices()||[]}catch(e){}
+ if(!voices.length)return null;
+ function lang(v){return String(v&&v.lang||"").toLowerCase().replace(/_/g,"-")}
+ var pick=null,i;
+ for(i=0;i<voices.length;i++)if(lang(voices[i])==="id-id"){pick=voices[i];break}
+ if(!pick)for(i=0;i<voices.length;i++)if(lang(voices[i]).indexOf("id")===0){pick=voices[i];break}
+ if(!pick)for(i=0;i<voices.length;i++)
+  if(/indonesia|bahasa/i.test(String(voices[i].name||""))){pick=voices[i];break}
+ if(!pick)for(i=0;i<voices.length;i++)if(voices[i].default){pick=voices[i];break}
+ return pick||voices[0];
+}
+function chunkSpeech(clean){
+ var parts=clean.match(/[^.!?…]+[.!?…]*/g)||[clean],out=[];
+ parts.forEach(function(part){
+  part=part.trim();if(!part)return;
+  while(part.length>150){
+   var cut=part.lastIndexOf(", ",150);
+   if(cut<60)cut=part.lastIndexOf(" ",150);
+   if(cut<40)cut=150;
+   out.push(part.slice(0,cut+1).trim());part=part.slice(cut+1).trim();
+  }
+  if(part)out.push(part);
+ });
+ return out;
+}
+function ttsNext(gen){
+ if(gen!==st.ttsGen)return;
+ if(st.ttsTimer){clearTimeout(st.ttsTimer);st.ttsTimer=null}
+ var item=st.ttsQueue.shift();
+ if(!item){st.ttsSpeaking=false;applyMusicGain();return}
+ if(!voiceGate()){stopSpeech();return}
+ st.ttsSpeaking=true;applyMusicGain();
+ var prof=voiceProfile(item.name),u;
+ try{u=new window.SpeechSynthesisUtterance(item.text)}catch(e){
+  st.ttsSpeaking=false;speakBlip(item.name,item.text);ttsNext(gen);return;
+ }
+ var v=pickTtsVoice();
+ if(v){u.voice=v;u.lang=v.lang||"id-ID";st.ttsVoiceName=String(v.name||"");st.ttsVoiceLang=String(v.lang||"")}
+ else{u.lang="id-ID";st.ttsVoiceName="";st.ttsVoiceLang="id-ID"}
+ u.pitch=clamp(prof.p==null?1:prof.p,0,2);
+ u.rate=clamp(prof.rt==null?1:prof.rt,0.5,2);
+ u.volume=clamp(prefs.voiceVol,0,1);
+ var done=false;
+ function finish(err){
+  if(done||gen!==st.ttsGen)return;done=true;
+  if(st.ttsTimer){clearTimeout(st.ttsTimer);st.ttsTimer=null}
+  var code=err&&err.error?String(err.error):"";
+  if(code&&code!=="canceled"&&code!=="interrupted"){
+   /* TTS gagal di perangkat ini: fallback Bunyi Lucu untuk baris ini */
+   st.ttsQueue=[];st.ttsSpeaking=false;speakBlip(item.name,item.text);
+  }
+  ttsNext(gen);
+ }
+ u.onend=function(){finish(null)};
+ u.onerror=function(ev){finish(ev)};
+ /* sebagian browser tidak pernah memanggil onend: batas aman per potongan */
+ var estMs=clamp(1200+item.text.length*95/(u.rate||1),2500,30000);
+ st.ttsTimer=setTimeout(function(){finish(null)},estMs);
+ try{window.speechSynthesis.speak(u)}
+ catch(e){finish({error:"speak-failed"})}
+}
+function speakReal(name,clean,replace){
+ if(replace)stopSpeech();
+ var gen=st.ttsGen,chunks=chunkSpeech(clean);
+ chunks.forEach(function(c){st.ttsQueue.push({name:name,text:c})});
+ while(st.ttsQueue.length>6)st.ttsQueue.shift();
+ if(!st.ttsSpeaking)ttsNext(gen);
+ return true;
+}
+function speakBlip(name,clean){
  if(!voiceReady())return false;
- var clean=String(text||"").replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,"").trim();
- if(!clean)return false;
- if(/halo,?\s*halo/i.test(clean))return wave(name,false);
- if(/sampai jumpa/i.test(clean))return wave(name,true);
- stopVoice();
+ if(/halo,?\s*halo/i.test(clean))return waveBlip(name,false);
+ if(/sampai jumpa/i.test(clean))return waveBlip(name,true);
+ stopBlips();
  var p=voiceProfile(name),c=st.ctx;
  if(c.state==="suspended")c.resume();
- var words=clean.split(/\s+/).length;
  var dur=clamp(0.45+clean.length*0.028,0.6,2.4)*(hemat()?0.8:1);
  var gap=(hemat()?0.14:0.105)/p.r;
  var n=Math.max(3,Math.min(hemat()?10:18,Math.round(dur/gap)));
@@ -20861,29 +20970,46 @@ function speak(name,text){
  st.voiceUntil=t0+n*gap;
  return true;
 }
+function speak(name,text,opts){
+ if(!voiceGate())return false;
+ var clean=cleanSpeechText(text);
+ if(!clean)return false;
+ var replace=!!(opts&&opts.replace);
+ if(prefs.voiceMode==="asli"&&ttsSupported())return speakReal(name,clean,replace);
+ return speakBlip(name,clean);
+}
 function laugh(name){
+ if(!voiceGate())return false;
+ if(prefs.voiceMode==="asli"&&ttsSupported())return speakReal(name,"Ha ha ha!",false);
  if(!voiceReady())return false;
- stopVoice();
+ stopBlips();
  var p=voiceProfile(name),t0=st.ctx.currentTime+0.03,n=hemat()?3:5;
  for(var i=0;i<n;i++)blip(p.f*(1.35-i*0.09),t0+i*0.16,0.11,p.w,0.17);
  st.voiceUntil=t0+n*0.16;
  return true;
 }
-function wave(name,bye){
+function waveBlip(name,bye){
  if(!voiceReady())return false;
- stopVoice();
+ stopBlips();
  var p=voiceProfile(name),t0=st.ctx.currentTime+0.03;
  blip(p.f*(bye?1.3:1.05),t0,0.13,p.w,0.15);
  blip(p.f*(bye?0.95:1.45),t0+0.17,0.17,p.w,0.15);
  st.voiceUntil=t0+0.4;
  return true;
 }
-function onLine(name,text){
+function wave(name,bye){
+ if(!voiceGate())return false;
+ if(prefs.voiceMode==="asli"&&ttsSupported())
+  return speakReal(name,bye?"Sampai jumpa!":"Halo, halo!",false);
+ return waveBlip(name,bye);
+}
+function onLine(name,text,opts){
  if(/^Warga berkumpul/.test(text))return;
  var key=name+"|"+text,now=Date.now();
  if(key===st.lastLineKey&&now-st.lastLineAt<6000)return;
  st.lastLineKey=key;st.lastLineAt=now;
- if(/😄|♪/.test(text))laugh(name);else speak(name,text);
+ if(/😄|♪/.test(text)&&prefs.voiceMode!=="asli")laugh(name);
+ else speak(name,text,opts);
 }
 /* ===== kontrol volume / mute ===== */
 var controlSets=[];
@@ -20897,10 +21023,13 @@ function makeControls(host,wide){
   "<span class=\"dk-audio-pct\" data-dka=\"musicPct\"></span></div>"+
   "<input class=\"dk-audio-vol\" data-dka=\"musicVol\" type=\"range\" min=\"0\" max=\"100\" step=\"1\" aria-label=\"Volume musik\">"+
   "<div class=\"dk-audio-row\"><button type=\"button\" class=\"dk-audio-mute\" data-dka=\"voiceMute\" aria-label=\"Bisukan suara NPC\">💬</button>"+
-  "<label>Suara NPC ngobrol<small>Blip suara per warga + tertawa</small></label>"+
+  "<label>Suara NPC ngobrol<small data-dka=\"voiceDesc\">Suara asli Bahasa Indonesia</small></label>"+
   "<span class=\"dk-audio-pct\" data-dka=\"voicePct\"></span></div>"+
   "<input class=\"dk-audio-vol\" data-dka=\"voiceVol\" type=\"range\" min=\"0\" max=\"100\" step=\"1\" aria-label=\"Volume suara NPC\">"+
-  "<p class=\"dk-audio-note\">Musik mulai setelah ketukan pertama. Musik berganti mengikuti zona; mode HEMAT lebih ringan.</p>";
+  "<div class=\"dk-audio-mode\" role=\"group\" aria-label=\"Mode suara NPC\">"+
+  "<button type=\"button\" data-dka=\"voiceModeAsli\" aria-pressed=\"true\">🗣️ Suara Asli</button>"+
+  "<button type=\"button\" data-dka=\"voiceModeLucu\" aria-pressed=\"false\">🎵 Bunyi Lucu</button></div>"+
+  "<p class=\"dk-audio-note\">Suara Asli memakai text-to-speech bawaan browser/perangkat (Bahasa Indonesia bila tersedia). Tergantung browser, suara bisa diproses layanan suara perangkat/browser; game tidak mengirim teks ke API eksternal. Musik &amp; suara mulai setelah ketukan pertama.</p>";
  host.appendChild(box);
  var set={box:box,
   musicMute:box.querySelector('[data-dka="musicMute"]'),
@@ -20909,9 +21038,14 @@ function makeControls(host,wide){
   voiceVol:box.querySelector('[data-dka="voiceVol"]'),
   musicPct:box.querySelector('[data-dka="musicPct"]'),
   voicePct:box.querySelector('[data-dka="voicePct"]'),
-  zoneLabel:box.querySelector('[data-dka="zoneLabel"]')};
+  zoneLabel:box.querySelector('[data-dka="zoneLabel"]'),
+  voiceDesc:box.querySelector('[data-dka="voiceDesc"]'),
+  voiceModeAsli:box.querySelector('[data-dka="voiceModeAsli"]'),
+  voiceModeLucu:box.querySelector('[data-dka="voiceModeLucu"]')};
  set.musicMute.addEventListener("click",function(){setMusic(!prefs.music,true)});
  set.voiceMute.addEventListener("click",function(){setVoice(!prefs.voice,true)});
+ set.voiceModeAsli.addEventListener("click",function(){setVoiceMode("asli",true)});
+ set.voiceModeLucu.addEventListener("click",function(){setVoiceMode("lucu",true)});
  set.musicVol.addEventListener("input",function(){
   prefs.musicVol=clamp(set.musicVol.value/100,0,1);
   if(prefs.musicVol>0&&!prefs.music)prefs.music=true;
@@ -20921,6 +21055,7 @@ function makeControls(host,wide){
   prefs.voiceVol=clamp(set.voiceVol.value/100,0,1);
   if(prefs.voiceVol>0&&!prefs.voice)prefs.voice=true;
   savePrefs();if(st.voiceGain)st.voiceGain.gain.setTargetAtTime(prefs.voiceVol,st.ctx.currentTime,0.05);
+  if(prefs.voiceVol<=0)stopVoice();
   syncButtons();
  });
  controlSets.push(set);syncButtons();
@@ -20936,6 +21071,11 @@ function syncButtons(){
   s.musicPct.textContent=Math.round(prefs.musicVol*100)+"%";
   s.voicePct.textContent=Math.round(prefs.voiceVol*100)+"%";
   s.zoneLabel.textContent="Zona: "+ZONES[st.pendingZone].label;
+  if(s.voiceModeAsli)s.voiceModeAsli.setAttribute("aria-pressed",prefs.voiceMode==="asli"?"true":"false");
+  if(s.voiceModeLucu)s.voiceModeLucu.setAttribute("aria-pressed",prefs.voiceMode==="lucu"?"true":"false");
+  if(s.voiceDesc)s.voiceDesc.textContent=prefs.voiceMode==="asli"?
+   (ttsSupported()?"Suara asli Bahasa Indonesia (TTS browser)":"Suara asli tidak tersedia, pakai Bunyi Lucu"):
+   "Blip lucu per warga + tertawa";
  });
  var b=el("btnMusic");if(b)b.textContent=prefs.music?"🎵 Musik: ON":"🎵 Musik: OFF";
  if(window.AudioSys)AudioSys.musicOn=!!(prefs.music&&st.started);
@@ -20951,6 +21091,12 @@ function setVoice(on,announce){
  if(!prefs.voice)stopVoice();
  syncButtons();
  if(announce)say(prefs.voice?"💬 Suara NPC ngobrol AKTIF":"🔇 Suara NPC ngobrol MATI");
+}
+function setVoiceMode(mode,announce){
+ prefs.voiceMode=mode==="lucu"?"lucu":"asli";savePrefs();stopVoice();syncButtons();
+ if(announce)say(prefs.voiceMode==="asli"?
+  (ttsSupported()?"🗣️ Suara NPC: Suara Asli Bahasa Indonesia":"🗣️ TTS tidak tersedia di browser ini, suara NPC pakai Bunyi Lucu"):
+  "🎵 Suara NPC: Bunyi Lucu");
 }
 /* ===== zona & ducking (poll ringan) ===== */
 function currentZoneKey(){
@@ -20970,6 +21116,7 @@ function poll(){
  if(auth&&auth.classList.contains("open"))duck=0;
  else if((battle&&battle.classList.contains("open"))||(horde&&horde.classList.contains("open")))duck=0.3;
  if(duck!==st.duck){st.duck=duck;applyMusicGain()}
+ if(auth&&auth.classList.contains("open")&&(st.ttsSpeaking||st.ttsQueue.length))stopVoice();
  if(st.started&&st.timer&&hemat()!==poll._hem){
   poll._hem=hemat();clearInterval(st.timer);st.timer=setInterval(scheduler,poll._hem?240:120);
   applyAmbience();
@@ -21005,8 +21152,30 @@ function observeChat(){
    if(!panel||!panel.classList.contains("open"))return;
    var name=(npcName?npcName.textContent:"Warga").replace(/^💬\s*/,"").trim();
    var text=npcText.textContent.trim();
-   if(name&&text)onLine(name,text);
+   if(name&&text)onLine(name,text,{replace:true});
   }).observe(npcText,{childList:true,characterData:true,subtree:true});
+ }
+ var pmText=el("dkPmDialogText");
+ if(pmText&&typeof MutationObserver!=="undefined"){
+  new MutationObserver(function(){
+   var panel=el("dkPemandianPanel");
+   if(!panel||!panel.classList.contains("open"))return;
+   var text=pmText.textContent.trim();
+   if(text)onLine("Mbak Tirta",text,{replace:true});
+  }).observe(pmText,{childList:true,characterData:true,subtree:true});
+ }
+ /* panel dialog ditutup -> suara berhenti (caption obrolan tidak, agar
+    kalimat tidak terpotong saat caption hilang sendiri) */
+ if(typeof MutationObserver!=="undefined"){
+  ["dkNpcPanel","dkSocialPanel","dkPemandianPanel"].forEach(function(id){
+   var panel=el(id);if(!panel)return;
+   var wasOpen=panel.classList.contains("open");
+   new MutationObserver(function(){
+    var open=panel.classList.contains("open");
+    if(wasOpen&&!open)stopVoice();
+    wasOpen=open;
+   }).observe(panel,{attributes:true,attributeFilter:["class"]});
+  });
  }
  document.querySelectorAll("[data-dksocial-choice]").forEach(function(btn){
   btn.addEventListener("click",function(){
@@ -21030,6 +21199,13 @@ function init(){
  observeChat();
  document.addEventListener("pointerdown",onGesture,true);
  document.addEventListener("keydown",onGesture,true);
+ window.addEventListener("pagehide",function(){stopVoice()});
+ document.addEventListener("click",function(ev){
+  var t=ev.target;
+  if(t&&t.closest&&t.closest('#btnLogout,[data-jelact="logout"]'))stopVoice();
+ },true);
+ if(ttsSupported()&&typeof window.speechSynthesis.addEventListener==="function")
+  window.speechSynthesis.addEventListener("voiceschanged",function(){syncButtons()});
  document.addEventListener("visibilitychange",function(){
   if(document.hidden){stopVoice();if(st.ctx&&st.ctx.state==="running")st.ctx.suspend()}
   else if(st.gestured&&st.ctx&&st.ctx.state==="suspended"){st.ctx.resume();if(st.started)st.nextT=Math.max(st.nextT,st.ctx.currentTime+0.08)}
@@ -21040,14 +21216,35 @@ function init(){
   if(AudioSys.mTimer){clearInterval(AudioSys.mTimer);AudioSys.mTimer=null}
   AudioSys.toggleMusic=function(){setMusic(!prefs.music,true)};
  }
+ /* tombol Suara existing (mute efek) juga menghentikan suara NPC */
+ if(window.AudioSys&&typeof AudioSys.toggleSound==="function"&&!AudioSys.__dkVoiceMute){
+  AudioSys.__dkVoiceMute=true;
+  var origToggleSound=AudioSys.toggleSound;
+  AudioSys.toggleSound=function(){
+   origToggleSound.apply(AudioSys,arguments);
+   if(AudioSys.soundOn===false)stopVoice();
+  };
+ }
+ /* logout programatik juga menghentikan suara NPC */
+ if(typeof window.doLogout==="function"&&!window.__dkVoiceLogout){
+  window.__dkVoiceLogout=true;
+  var origLogout=window.doLogout;
+  window.doLogout=function(){stopVoice();return origLogout.apply(this,arguments)};
+ }
  setInterval(poll,700);poll();syncButtons();
  window.DKAudio={
   state:function(){return {gestured:st.gestured,started:st.started,zone:st.zone,
    pendingZone:st.pendingZone,music:prefs.music,musicVol:prefs.musicVol,
-   voice:prefs.voice,voiceVol:prefs.voiceVol,hemat:hemat(),
+   voice:prefs.voice,voiceVol:prefs.voiceVol,voiceMode:prefs.voiceMode,
+   ttsSupported:ttsSupported(),ttsSpeaking:st.ttsSpeaking,
+   ttsQueue:st.ttsQueue.length,ttsVoiceName:st.ttsVoiceName,
+   ttsVoiceLang:st.ttsVoiceLang,hemat:hemat(),
    ctxState:st.ctx?st.ctx.state:"none",duck:st.duck}},
-  speak:speak,laugh:laugh,wave:wave,setMusic:setMusic,setVoice:setVoice,
-  zones:Object.keys(ZONES),voices:Object.keys(VOICES)
+  speak:speak,laugh:laugh,wave:wave,stopVoice:stopVoice,
+  setMusic:setMusic,setVoice:setVoice,setVoiceMode:setVoiceMode,
+  zones:Object.keys(ZONES),voices:Object.keys(VOICES),
+  ttsProfiles:Object.keys(VOICES).reduce(function(acc,n){
+   acc[n]={pitch:VOICES[n].p,rate:VOICES[n].rt};return acc},{})
  };
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
