@@ -25489,5 +25489,190 @@ window.__dkBuild="naga-hud-20261213";
 window.DKNagaHud={flying:function(){return document.body.classList.contains("dk-flying")}};
 })();
 </script>
+<!-- Bahasa ID/EN: toggle login/menu, kamus inti, preferensi tersimpan, TTS mengikuti bahasa -->
+<style id="dkBahasaStyle">
+#dkLangBar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:4px;background:rgba(36,16,71,.94);border:2px solid rgba(255,184,0,.9);border-radius:999px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-family:inherit}
+#dkLangBar button{border:0;border-radius:999px;padding:7px 13px;font-weight:900;font-size:13px;cursor:pointer;background:transparent;color:#e9d5ff}
+#dkLangBar button.on{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03}
+#dkLangBar #dkLangMin{padding:7px 8px;color:#fde68a}
+#dkLangPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:9999;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,184,0,.9);background:rgba(36,16,71,.94);font-size:20px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.dk-lang-login{display:flex;gap:6px;justify-content:center;margin:10px 0 4px}
+.dk-lang-login button{flex:1;max-width:150px;padding:10px;border-radius:12px;border:2px solid rgba(255,184,0,.85);background:rgba(76,29,149,.55);color:#fff;font-weight:900;cursor:pointer}
+.dk-lang-login button.on{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03}
+.dk-lang-menu{display:flex;gap:6px;margin:8px 0}
+.dk-lang-menu button{flex:1;padding:10px;border-radius:12px;border:2px solid rgba(255,184,0,.85);background:rgba(76,29,149,.45);color:inherit;font-weight:900;cursor:pointer}
+.dk-lang-menu button.on{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03}
+</style>
+<script id="dkBahasaScript">
+(function(){
+"use strict";
+if(window.__dkBahasa)return;window.__dkBahasa=true;
+var PAIRS=[["Desa Kakang","Desa Kakang"],["Ketua Desa","Village Chief"],["Kebun Santai","Cozy Farm"],["Ketua","Chief"],["Bangun desa. Kuasai portal. Taklukkan PvP.", "Build your village. Master the portal. Conquer PvP."], ["Game strategi + petualangan 3D: bangun desa, jelajahi dunia, berkebun, dan lawan goblin.", "3D strategy + adventure game: build a village, explore the world, farm, and fight goblins."], ["Menyiapkan desa…", "Preparing the village…"], ["Membuka portal kristal…", "Opening the crystal portal…"], ["Memanggil naga penjaga…", "Calling the guardian dragon…"], ["Hampir siap, Ketua…", "Almost ready, Chief…"], ["Memuat dunia 3D...", "Loading the 3D world..."], ["Memuat game", "Loading game"], ["Ketuk untuk lewati ›", "Tap to skip ›"], ["Ketuk untuk lewati", "Tap to skip"], ["Pembuka Desa Kakang: Rise of the Crystal Portal. Ketuk untuk lewati ke login.", "Desa Kakang opening: Rise of the Crystal Portal. Tap to skip to login."], ["Satu ketuk langsung main. Progresmu bisa disimpan online, atau pakai cara masuk lain di bawah.", "One tap to play. Save your progress online, or use another sign-in option below."], ["Baru kenal Desa Kakang?", "New to Desa Kakang?"], ["Ini game strategi + petualangan 3D. Bangun desa, latih hero, jelajahi dunia, berkebun, masuk dungeon, dan lawan goblin.", "This is a 3D strategy + adventure game. Build a village, train heroes, explore the world, farm, enter dungeons, and fight goblins."], ["Tentang Game & Cara Main", "About the Game & How to Play"], ["Tentang Game", "About the Game"], ["Pilih cara masuk. Setiap cara punya progres sendiri-sendiri.", "Choose how to enter. Each option has its own separate progress."], ["Sesi terakhir tersimpan", "Last session saved"], ["Lanjutkan Main", "Continue Playing"], ["Atau tekan Main Sekarang / Cara masuk lain di bawah ini.", "Or tap Play Now / Other sign-in options below."], ["Main Sekarang", "Play Now"], ["Masuk cepat sebagai", "Quick entry as"], ["bisa cloud-save. Nanti bisa di-upgrade ke email biar tidak hilang saat ganti HP.", "with cloud save. Upgrade to email later so progress is not lost when you change phones."], ["Cara masuk lain", "Other sign-in options"], ["akunmu sendiri, bisa pindah HP.", "your own account, works across phones."], ["buat akun baru (email atau lokal).", "create a new account (email or local)."], ["Akun Lokal (nama+PIN)", "Local Account (name+PIN)"], ["hanya di HP ini.", "only on this phone."], ["main di HP ini saja, tanpa cloud.", "play on this phone only, no cloud."], ["AKUN ONLINE — EMAIL", "ONLINE ACCOUNT — EMAIL"], ["Akun Online", "Online Account"], ["akun tamu baru terpisah.", "a separate new guest account."], ["buat akun email baru.", "create a new email account."], ["Buat Tamu Online Baru", "Create New Online Guest"], ["Daftar Email Baru", "New Email Registration"], ["Masuk Email — Akunku", "Email Login — My Account"], ["Masuk / Daftar Email — Akunku Sendiri", "Email Login / Register — My Own Account"], ["Tamu Lokal — HP Ini Saja", "Local Guest — This Phone Only"], ["Tamu Online", "Online Guest"], ["Tamu Lokal", "Local Guest"], ["Masuk Email", "Email Login"], ["Daftar Email", "Email Registration"], ["PIN lokal hanya untuk HP ini, bukan password email. Jangan bagikan PIN/password ke siapa pun.", "The local PIN is only for this phone, not your email password. Never share your PIN/password with anyone."], ["Hanya untuk", "Only for"], ["email pemilik", "the owner's email"], ["yang diizinkan server. Tamu dan akun lokal tidak bisa masuk. Pemain biasa tidak perlu membuka ini.", "allowed by the server. Guests and local accounts cannot enter. Regular players do not need to open this."], ["Nama Pemain Baru", "New Player Name"], ["Nama Pemain", "Player Name"], ["Buat PIN (4–6 angka)", "Create PIN (4–6 digits)"], ["PIN (4–6 angka)", "PIN (4–6 digits)"], ["Ulangi PIN", "Repeat PIN"], ["cth: Kakang", "e.g. Kakang"], ["3–20 karakter, cth: Kakang", "3–20 characters, e.g. Kakang"], ["Masuk & Main", "Log In & Play"], ["Buat Akun & Main", "Create Account & Play"], ["Masuk Lokal", "Local Login"], ["Daftar Lokal", "Local Register"], ["Bahasa / Language", "Language / Bahasa"], ["Cara main singkat", "How to play in brief"], ["Cara Main 1-2-3", "How to Play 1-2-3"], ["Fitur utama", "Main features"], ["Penjelasan akun", "Account guide"], ["Bangun Desa", "Build Your Village"], ["Mode Jelajah 3D", "3D Explore Mode"], ["Pasukan & Hero", "Troops & Heroes"], ["Dungeon & Boss", "Dungeons & Bosses"], ["Kebun & Hewan", "Farm & Animals"], ["PvP & Liga", "PvP & League"], ["Tutorial pemain baru", "New player tutorial"], ["Tutorial • Langkah", "Tutorial • Step"], ["Tutorial Jelajah • Langkah", "Explore Tutorial • Step"], ["dari 5", "of 5"], ["dari 8", "of 8"], ["Selamat datang!", "Welcome!"], ["Ikuti tombol yang menyala emas", "Follow the glowing gold button"], ["Lewati langkah ini ›", "Skip this step ›"], ["Lewati tutorial", "Skip tutorial"], ["Mulai", "Start"], ["Kecilkan tutorial", "Minimize tutorial"], ["Ulangi Tutorial", "Replay Tutorial"], ["Langkah Jelajah selesai! Lanjut langkah", "Explore step complete! Next step"], ["Langkah tutorial selesai! Lanjut langkah", "Tutorial step complete! Next step"], ["Klaim Hadiah Tutorial", "Claim Tutorial Reward"], ["Hadiah tutorial", "Tutorial reward"], ["selamat bermain, Ketua Desa!", "happy playing, Village Chief!"], ["selamat menjelajah!", "happy exploring!"], ["Kamu sekarang di Mode Jelajah. Geser joystick kiri bawah dan jalan sebentar mengelilingi portal.", "You are now in Explore Mode. Drag the bottom-left joystick and walk around the portal."], ["Menu bawah sekarang ada Desa, Peta, Jelajah, Serang, Pasukan, dan Menu. Semua fitur lebih cepat ditemukan.", "The bottom menu now has Village, Map, Explore, Attack, Troops, and Menu. Every feature is quicker to find."], ["Kalau bingung mulai dari mana, ikuti Tujuan Berikutnya. Itu jalur progres paling aman.", "If you are unsure where to start, follow Next Goal. It is the safest progress path."], ["Tujuan Berikutnya", "Next Goal"], ["PETA DUNIA", "WORLD MAP"], ["Peta Dunia", "World Map"], ["Mode Desa (Strategi)", "Village Mode (Strategy)"], ["Mode Desa", "Village Mode"], ["Menu Desa Kakang", "Desa Kakang Menu"], ["Menu Desa", "Village Menu"], ["Menu Jelajah", "Explore Menu"], ["Semua fitur dikelompokkan rapi. Ketuk satu fitur untuk membuka.", "All features are neatly grouped. Tap one to open it."], ["Semua fitur lama tetap ada — menu ini membuka fitur yang sama.", "All classic features are still here — this menu opens the same features."], ["Desa & Bangunan", "Village & Buildings"], ["Serang & Perang", "Attack & War"], ["Pasukan & Progres", "Troops & Progress"], ["Pengaturan", "Settings"], ["Toko bangunan", "Building shop"], ["Kumpulkan hasil", "Collect resources"], ["Desa kedua", "Second village"], ["Pilih & avatar", "Choose & avatar"], ["Akun & online", "Account & online"], ["Akun & Simpan", "Account & Save"], ["Lawan NPC", "vs NPC"], ["Pemain asli", "Real players"], ["10 desa goblin", "10 goblin villages"], ["Donasi & anggota", "Donations & members"], ["5 gelombang", "5 waves"], ["Pasukan & spell", "Troops & spells"], ["Hadiah musim", "Season rewards"], ["Harian & musim", "Daily & seasonal"], ["Kualitas HEMAT", "LOW Quality"], ["Kualitas NORMAL", "NORMAL Quality"], ["Kualitas ULTRA", "ULTRA Quality"], ["Suara", "Sound"], ["Musik", "Music"], ["Keluar ke Login", "Log Out to Login"], ["Latih Pasukan", "Train Troops"], ["Serang Desa", "Attack Village"], ["Kampanye Goblin", "Goblin Campaign"], ["Perang Klan", "Clan War"], ["Serangan Massal", "Mass Attack"], ["Basis Malam", "Night Base"], ["Hero & Avatar", "Hero & Avatar"], ["Tutup menu", "Close menu"], ["Tutup peta dunia", "Close world map"], ["Keluar lewat gerbang utara desa, atau ketuk tujuan untuk perjalanan cepat. Tanda ! adalah titik NPC/quest.", "Exit through the north village gate, or tap a destination for fast travel. ! marks NPC/quest points."], ["Joystick gerak hero", "Hero movement joystick"], ["Jurus gerak hero", "Hero movement skills"], ["Lompat (Spasi)", "Jump (Space)"], ["Putaran kristal (Q)", "Crystal spin (Q)"], ["Dash kristal (Shift)", "Crystal dash (Shift)"], ["Serangan combo (J)", "Combo attack (J)"], ["LOMPAT", "JUMP"], ["PUTAR", "SPIN"], ["PETIR", "LIGHTNING"], ["SEMBUH", "HEAL"], ["GAIB", "VANISH"], ["NAGA", "DRAGON"], ["KIRI", "LEFT"], ["DEPAN", "FRONT"], ["KANAN", "RIGHT"], ["Tersimpan ke cloud", "Saved to cloud"], ["Tersimpan", "Saved"], ["Belum tersimpan", "Not saved yet"], ["Gagal tersimpan", "Save failed"], ["akun terpisah", "separate account"], ["tanpa cloud", "no cloud"], ["Desa", "Village"], ["Peta", "Map"], ["Jelajah", "Explore"], ["Serang", "Attack"], ["Pasukan", "Troops"], ["Bangun", "Build"], ["Panen", "Harvest"], ["Profil", "Profile"], ["Kampanye", "Campaign"], ["Klan", "Clan"], ["Latih", "Train"], ["Misi", "Missions"], ["Keluar", "Exit"], ["Tutup", "Close"], ["Aksi", "Action"], ["Dungeon Kristal", "Crystal Dungeon"], ["Masuk Dungeon", "Enter Dungeon"], ["Menyerah", "Give Up"], ["Pintu terbuka! Jalan ke utara ke Ruangan", "Door open! Head north to Room"], ["Pintu terbuka! Jalan ke utara", "Door open! Head north"], ["Ke Ruangan BOSS", "To the BOSS Room"], ["Ke Ruangan", "To Room"], ["Masuk Ruangan BOSS!", "Entering the BOSS Room!"], ["Masuk Ruangan", "Entering Room"], ["Ruangan BOSS", "BOSS Room"], ["Ruang BOSS", "BOSS Room"], ["Ruangan", "Room"], ["musuh", "enemies"], ["Dibantu masuk ruangan!", "Helped into the room!"], ["Koridor terbuka lebar, lanjut bertarung.", "The corridor is wide open, keep fighting."], ["Bersihkan 3 ruangan dan kalahkan Raja Goblin Kristal.", "Clear 3 rooms and defeat the Crystal Goblin King."], ["Raja Goblin Kristal", "Crystal Goblin King"], ["Kapten Goblin Amethyst", "Amethyst Goblin Captain"], ["Ratu Pemanah Bulan", "Moon Archer Queen"], ["Penyihir Api Kawah", "Crater Fire Sorcerer"], ["Penguasa Naga Kristal", "Crystal Dragon Overlord"], ["Gua Kristal", "Crystal Cave"], ["Tambang Amethyst", "Amethyst Mine"], ["Sarang Pemanah Bulan", "Moon Archer Den"], ["Kawah Penyihir Api", "Fire Sorcerer Crater"], ["Takhta Naga Kristal", "Crystal Dragon Throne"], ["Level Dungeon (terbuka sampai Level", "Dungeon Levels (unlocked up to Level"], ["Semua level dungeon sudah ditaklukkan!", "All dungeon levels conquered!"], ["Menang membuka level berikutnya.", "Winning unlocks the next level."], ["Level itu belum terbuka. Menang level sebelumnya dulu ya.", "That level is not unlocked yet. Win the previous level first."], ["Buka Peti Harta", "Open Treasure Chest"], ["Peti Harta", "Treasure Chest"], ["Peti terbuka!", "Chest opened!"], ["Hadiah peti", "Chest reward"], ["Cooldown dungeon", "Dungeon cooldown"], ["Masuk Mode Jelajah dulu untuk masuk dungeon.", "Enter Explore Mode first to enter the dungeon."], ["Selesaikan dungeon dulu ya.", "Finish the dungeon first."], ["Tidak bisa teleport saat dungeon berjalan.", "Cannot teleport during a dungeon run."], ["Fase 2!", "Phase 2!"], ["Fase 3!", "Phase 3!"], ["Boss memanggil bantuan + serangan beruntun!", "The boss summons help + chain attacks!"], ["Tunggangan (pilih/simpan, kecepatan nyata, turun otomatis di dungeon/pemandian/rumah)", "Mounts (choose/save, real speed, auto-dismount in dungeon/bath/house)"], ["Kerbau Sawah", "Ricefield Buffalo"], ["Kuda Kristal", "Crystal Horse"], ["Rusa Bulan", "Moon Deer"], ["Serigala Hutan", "Forest Wolf"], ["Unicorn Kristal", "Crystal Unicorn"], ["Tombol NAGA di hotbar Jelajah: naik ⬆️, turun ⬇️, landing 🛬. Terbang tinggi melewati pagar & bangunan.", "DRAGON button on the Explore hotbar: rise ⬆️, descend ⬇️, land 🛬. Fly high over fences & buildings."], ["Minimize kontrol terbang", "Minimize flight controls"], ["Naga naik", "Dragon rise"], ["Naga turun", "Dragon descend"], ["NAIK", "RISE"], ["TURUN", "DOWN"], ["Pilih warna sadel mount.", "Choose a mount saddle color."], ["Mount tidak bisa dipanggil di dungeon/rumah.", "Mounts cannot be summoned in dungeons/houses."], ["kini milikmu! Panggil dari panel Mount & Pet.", "is now yours! Summon it from the Mount & Pet panel."], ["diadopsi! Beri nama di panel Mount & Pet.", "adopted! Name it in the Mount & Pet panel."], ["Miliki 1 mount.", "Own 1 mount."], ["Mount Pertama", "First Mount"], ["Masuk", "Log In"], ["Daftar", "Register"], ["Hadiah", "Reward"], ["Selesai", "Done"], ["Halo Ketua, ini suara asli warga Desa Kakang.", "Hello Chief, this is the real voice of Desa Kakang villagers."], ["Tes Suara NPC", "Test NPC Voice"], ["Suara Asli", "Real Voice"], ["Bunyi Lucu", "Funny Sounds"]];
+var KEY="dkLangV1",MINKEY="dkLangMinV1";
+function norm(v){return v==="en"?"en":"id"} /* fallback: Bahasa Indonesia */
+var lang="id";try{lang=norm(localStorage.getItem(KEY))}catch(e){}
+var minimized=false;try{minimized=localStorage.getItem(MINKEY)==="1"}catch(e){}
+var byLen=PAIRS.slice().sort(function(a,b){return b[0].length-a[0].length});
+var byLenEn=PAIRS.slice().sort(function(a,b){return b[1].length-a[1].length});
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
+function translateText(text,to){
+ if(typeof text!=="string"||!text)return text;
+ var list=to==="en"?byLen:byLenEn,out=text.split("Desa Kakang").join("\uE000DK\uE001");
+ for(var i=0;i<list.length;i++){
+  var from=to==="en"?list[i][0]:list[i][1],dest=to==="en"?list[i][1]:list[i][0];
+  if(from&&out.indexOf(from)>=0){
+   try{out=out.replace(new RegExp("(?<![A-Za-z\u00C0-\u00FF])"+escRe(from)+"(?![A-Za-z\u00C0-\u00FF])","g"),dest)}
+   catch(e){out=out.split(from).join(dest)}
+  }
+ }
+ return out.split("\uE000DK\uE001").join("Desa Kakang");
+}
+var applying=false;
+function skipEl(el){return !el||/^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.tagName||"")||(el.closest&&el.closest("#dkLangBar,#dkLangPill,.dk-lang-login,.dk-lang-menu"))}
+function walk(root){
+ if(!root||applying)return;applying=true;
+ try{
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),nodes=[],n;
+  while((n=walker.nextNode()))nodes.push(n);
+  nodes.forEach(function(node){
+   if(skipEl(node.parentElement))return;
+   var v=translateText(node.nodeValue,lang);
+   if(v!==node.nodeValue)node.nodeValue=v;
+  });
+  if(root.querySelectorAll){
+   root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(function(el){
+    if(skipEl(el))return;
+    ["placeholder","title","aria-label"].forEach(function(attr){
+     var cur=el.getAttribute(attr);if(!cur)return;
+     var v=translateText(cur,lang);if(v!==cur)el.setAttribute(attr,v);
+    });
+   });
+  }
+ }catch(e){}
+ applying=false;
+}
+function syncUI(){
+ document.querySelectorAll("[data-dk-lang]").forEach(function(b){
+  var on=b.getAttribute("data-dk-lang")===lang;
+  b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");
+ });
+ var bar=document.getElementById("dkLangBar"),pill=document.getElementById("dkLangPill");
+ if(bar)bar.style.display=minimized?"none":"flex";
+ if(pill)pill.style.display=minimized?"block":"none";
+ document.documentElement.lang=lang==="en"?"en":"id";
+}
+function setLang(next,announce){
+ lang=norm(next);
+ try{localStorage.setItem(KEY,lang)}catch(e){}
+ syncUI();walk(document.body);
+ if(announce&&typeof window.toast==="function")
+  window.toast(lang==="en"?"🌐 Language: English":"🌐 Bahasa: Indonesia");
+}
+function langButtons(cls){
+ var wrap=document.createElement("div");wrap.className=cls;
+ wrap.setAttribute("role","group");wrap.setAttribute("aria-label","Bahasa / Language");
+ [["id","🇮🇩 Indonesia"],["en","🇬🇧 English"]].forEach(function(p){
+  var b=document.createElement("button");b.type="button";b.textContent=p[1];
+  b.setAttribute("data-dk-lang",p[0]);
+  b.addEventListener("click",function(){setLang(p[0],true)});
+  wrap.appendChild(b);
+ });
+ return wrap;
+}
+function buildUI(){
+ if(!document.getElementById("dkLangBar")){
+  var bar=document.createElement("div");bar.id="dkLangBar";
+  bar.setAttribute("role","group");bar.setAttribute("aria-label","Bahasa / Language");
+  var globe=document.createElement("span");globe.textContent="🌐";globe.setAttribute("aria-hidden","true");
+  bar.appendChild(globe);
+  [["id","ID"],["en","EN"]].forEach(function(p){
+   var b=document.createElement("button");b.type="button";b.textContent=p[1];
+   b.setAttribute("data-dk-lang",p[0]);b.title=p[0]==="id"?"Bahasa Indonesia":"English";
+   b.addEventListener("click",function(){setLang(p[0],true)});
+   bar.appendChild(b);
+  });
+  var min=document.createElement("button");min.type="button";min.id="dkLangMin";min.textContent="▾";
+  min.title="Minimize";min.setAttribute("aria-label","Minimize language / Kecilkan bahasa");
+  min.addEventListener("click",function(){
+   minimized=true;try{localStorage.setItem(MINKEY,"1")}catch(e){}syncUI();
+  });
+  bar.appendChild(min);document.body.appendChild(bar);
+  var pill=document.createElement("button");pill.type="button";pill.id="dkLangPill";pill.textContent="🌐";
+  pill.title="Bahasa / Language";pill.setAttribute("aria-label","Bahasa / Language");
+  pill.addEventListener("click",function(){
+   minimized=false;try{localStorage.setItem(MINKEY,"0")}catch(e){}syncUI();
+  });
+  document.body.appendChild(pill);
+ }
+ var card=document.querySelector("#authOverlay .auth-card");
+ if(card&&!card.querySelector(".dk-lang-login")){
+  var loginBtns=langButtons("dk-lang-login");
+  var anchor=card.querySelector(".dk-login-desc")||card.querySelector("p");
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(loginBtns,anchor);
+  else card.insertBefore(loginBtns,card.firstChild);
+ }
+ ["#dkGroupPengaturan","#jelMenu .jel-grid"].forEach(function(sel){
+  var host=document.querySelector(sel);
+  if(host&&!host.querySelector(".dk-lang-menu"))host.appendChild(langButtons("dk-lang-menu"));
+ });
+ syncUI();
+}
+/* TTS mengikuti bahasa: teks NPC diterjemahkan kamus inti, voice/lang id-ID atau en-US */
+function hookTTS(){
+ try{
+  var synth=window.speechSynthesis;
+  if(!synth||synth.__dkLangHook)return;
+  var orig=synth.speak.bind(synth);
+  synth.speak=function(u){
+   try{
+    if(u){
+     if(lang==="en"&&typeof u.text==="string")u.text=translateText(u.text,"en");
+     var want=lang==="en"?"en":"id",voices=synth.getVoices()||[],pick=null;
+     for(var i=0;i<voices.length;i++){
+      var vl=String(voices[i].lang||"").toLowerCase().replace(/_/g,"-");
+      if(vl===(want==="en"?"en-us":"id-id")){pick=voices[i];break}
+      if(!pick&&vl.indexOf(want)===0)pick=voices[i];
+     }
+     if(pick){u.voice=pick;u.lang=pick.lang}
+     else u.lang=lang==="en"?"en-US":"id-ID";
+    }
+   }catch(e){}
+   return orig(u);
+  };
+  synth.__dkLangHook=true;
+ }catch(e){}
+}
+var pending=new Set(),timer=null;
+function observe(){
+ if(typeof MutationObserver==="undefined")return;
+ var obs=new MutationObserver(function(records){
+  if(applying)return;
+  records.forEach(function(r){
+   if(r.type==="characterData"&&r.target&&r.target.parentElement)pending.add(r.target.parentElement);
+   if(r.addedNodes)r.addedNodes.forEach(function(n){
+    if(n.nodeType===1)pending.add(n);
+    else if(n.nodeType===3&&n.parentElement)pending.add(n.parentElement);
+   });
+  });
+  if(timer)return;
+  timer=setTimeout(function(){
+   timer=null;var roots=Array.from(pending);pending.clear();
+   roots.forEach(function(r){if(r.isConnected!==false&&!skipEl(r))walk(r)});
+   buildUI();
+  },140);
+ });
+ obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+function init(){buildUI();hookTTS();walk(document.body);observe();syncUI()}
+window.DKBahasa={get:function(){return lang},set:function(v){setLang(v,false)},
+ translate:translateText,pairs:PAIRS.length,
+ ttsLang:function(){return lang==="en"?"en-US":"id-ID"}};
+var meta=document.querySelector('meta[name="dk-build"]');
+if(meta)meta.setAttribute("content","bahasa-20261213");
+window.__dkBuild="bahasa-20261213";
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
 </body>
 </html>
