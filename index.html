@@ -23348,7 +23348,7 @@ var GATE={id:"dungeon",name:"Dungeon Kristal",icon:"⚔️",x:-12,z:-51,tx:-12,t
 var ROOMS=[{x1:-11,x2:11,z1:-113,z2:-95,name:"Ruangan 1"},
  {x1:-12,x2:12,z1:-139,z2:-121,name:"Ruangan 2"},
  {x1:-14,x2:14,z1:-167,z2:-147,name:"Ruangan BOSS"}];
-var CORRIDORS=[{x1:-2.5,x2:2.5,z1:-121,z2:-113},{x1:-2.5,x2:2.5,z1:-147,z2:-139}];
+var CORRIDORS=[{x1:-3,x2:3,z1:-121,z2:-113},{x1:-3,x2:3,z1:-147,z2:-139}];
 var ARENA={x1:-14,x2:14,z1:-167,z2:-95};
 var DUNGEON_ENTRY={x:0,z:-97.5},CHEST_POS={x:0,z:-164.6};
 var DUNGEON_PILLARS=[[-8,-104],[8,-104],[-8.5,-130],[8.5,-130],[0,-130],
@@ -23418,7 +23418,7 @@ var ENEMY_DEF={goblin:{hp:90,dmg:12,speed:1.7,range:1.35,cd:1.1,scale:1,body:0x4
  boss:{hp:950,dmg:26,speed:1.55,range:1.9,cd:1.3,scale:1.85,body:0x3f6212,cloth:0x581c87,boss:true}};
 var run={active:false,room:0,heroHp:0,heroMax:650,enemies:[],queue:[],projectiles:[],
  telegraphs:[],companion:null,runId:"",chestReady:false,claimed:false,phase:1,
- iframeUntil:0,invisUntil:0,spellCd:{},bossRef:null,addsSpawned:false,startedAt:0,camKey:""};
+ iframeUntil:0,invisUntil:0,spellCd:{},bossRef:null,addsSpawned:false,startedAt:0,camKey:"",enteredRoom:0};
 function heroMaxHp(){var base=650;
  try{if(typeof getHero==="function")base=getHero().hp||650}catch(e){}
  if(buffKind()==="maxhp")base=Math.round(base*1.15);return base}
@@ -23428,7 +23428,7 @@ function startRun(){var d=ensureDungeon();
  if(cooldownLeft()>0){say("⏳ Dungeon cooldown: "+fmtWait(cooldownLeft())+" lagi.");return false}
  var p=heroPos();if(!p){say("🌍 Masuk Mode Jelajah dulu untuk masuk dungeon.");return false}
  dismount("dungeon");insideHouse=false;
- d.runs++;run.active=true;run.room=1;run.heroMax=heroMaxHp();run.heroHp=run.heroMax;
+ d.runs++;run.active=true;run.room=1;run.enteredRoom=1;run.heroMax=heroMaxHp();run.heroHp=run.heroMax;
  run.enemies=[];run.projectiles=[];run.telegraphs=[];run.chestReady=false;run.claimed=false;
  run.phase=1;run.bossRef=null;run.addsSpawned=false;run.spellCd={};
  run.runId="run-"+Date.now()+"-"+Math.floor(Math.random()*1e6);
@@ -23593,6 +23593,11 @@ function updateRun(dt){if(!run.active)return;
  var p=heroPos();if(!p)return;
  /* clamp interior: ruangan terbuka + koridor, ruangan terkunci belum bisa */
  dungeonCollide(p,0.45);
+ if(run.room>1&&run.enteredRoom<run.room&&p.z<=ROOMS[run.room-1].z2-0.5){
+  run.enteredRoom=run.room;dungeonCamera();
+  caption(run.room>=3?"👹 <b>Masuk Ruangan BOSS!</b>":"⚔️ <b>Masuk Ruangan "+run.room+"/3!</b> Kalahkan semua musuh.",3500);
+  if(run.companion&&!run.companion.faint){run.companion.x=p.x-1.2;run.companion.z=p.z+1.2}
+  syncRunHud()}
  /* regen buff makanan */
  var bk=buffKind();
  if(bk==="regen"||bk==="speed")run.heroHp=Math.min(run.heroMax,run.heroHp+dt*(bk==="regen"?6:3));
@@ -23658,7 +23663,8 @@ function updateCompanion(dt){var c=run.companion,p=heroPos();if(!c||!p)return;
  var tx=p.x-1.1,tz=p.z+0.9;
  if(target&&def.range>2){tx=p.x-1.4;tz=p.z+1.1}
  var dx=tx-c.x,dz=tz-c.z,dist=Math.hypot(dx,dz);
- if(dist>0.35){c.x+=dx/dist*3.4*dt;c.z+=dz/dist*3.4*dt;c.moving=true}else c.moving=false;
+ if(dist>10){c.x=p.x-1.2;c.z=p.z+1.2;dx=tx-c.x;dz=tz-c.z;dist=Math.hypot(dx,dz)}
+ if(dist>0.35){c.x+=dx/dist*4.4*dt;c.z+=dz/dist*4.4*dt;c.moving=true}else c.moving=false;
  clampToRects(c,dungeonRects(run.chestReady?3:run.room),0.45);
  dungeonObstacles(c,0.45);
  if(c.cd<=0){
@@ -23690,7 +23696,9 @@ function syncRunHud(){var boss=el("dkDHBoss"),room=el("dkDHRoom");
  if(room){var showRoom=run.active&&!(run.bossRef&&run.bossRef.hp>0);
   room.classList.toggle("show",!!showRoom);
   if(showRoom)room.textContent=run.chestReady?"🎁 Buka peti harta!":
-   "⚔️ "+(run.room>=3?"Ruang BOSS":"Ruangan "+run.room+"/3")+" • musuh "+enemiesLeft()}
+   (run.enteredRoom<run.room?"⬆️ Pintu terbuka! Jalan ke utara ke "+
+     (run.room>=3?"Ruangan BOSS":"Ruangan "+run.room+"/3"):
+    "⚔️ "+(run.room>=3?"Ruang BOSS":"Ruangan "+run.room+"/3")+" • musuh "+enemiesLeft())}
  syncStoryHud()}
 /* ================= klaim quest generik ================= */
 function claimQuest(kind,id){var map={
@@ -23873,7 +23881,7 @@ function clearRun3D(){run.enemies.forEach(function(e){removeObj3D(e.group)});
  if(st3.companionGroup){disposeGroup(st3.companionGroup);st3.companionGroup=null;st3.companionId=""}
  if(st3.chest)st3.chest.visible=false}
 function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
- st3.doors=[];st3.torchFlames=[];st3.decorGroups={};
+ st3.doors=[];st3.doorArrows=[];st3.torchFlames=[];st3.decorGroups={};
  var hem=hemat(),g=new THREE.Group();g.name="dkDuniaHidup";c.scene.add(g);
  st3.group=g;st3.scene=c.scene;
  /* ---- gerbang dungeon ---- */
@@ -23909,11 +23917,11 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
    mat(i===2?0xef4444:0xc084fc,{emissive:i===2?0x991b1b:0x6d28d9,transparent:true,opacity:0.75,double:true}),
    cx,0.11,cz);ring.rotation.x=-Math.PI/2;
   /* utara tinggi dengan celah koridor 5 (boss: dinding penuh + takhta) */
-  if(i<2){var seg=(w-5)/2;
+  if(i<2){var seg=(w-6)/2;
    wallRun(seg,0.7,rm.x1+seg/2,rm.z1-0.35,4.4);
    wallRun(seg,0.7,rm.x2-seg/2,rm.z1-0.35,4.4);
-   box(arena,6.2,0.65,0.8,trim,0,4.15,rm.z1-0.35);
-   [-2.9,2.9].forEach(function(dx){cyl(arena,0.34,0.44,4.4,stoneDark,dx,2.2,rm.z1-0.35,9);
+   box(arena,7.2,0.65,0.8,trim,0,4.15,rm.z1-0.35);
+   [-3.4,3.4].forEach(function(dx){cyl(arena,0.34,0.44,4.4,stoneDark,dx,2.2,rm.z1-0.35,9);
     cone(arena,0.4,1.0,crystalMat,dx,4.9,rm.z1-0.35,7)})}
   else{wallRun(w+1.4,0.8,cx,rm.z1-0.4,5.2);
    box(arena,7.5,0.7,0.9,trim,0,4.9,rm.z1-0.4);
@@ -23928,7 +23936,11 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
    wallRun(segS,0.6,rm.x2-segS/2,rm.z2+0.3,1.05);
    box(arena,5.6,0.45,0.7,trim,0,2.7,rm.z2+0.3);
    [-2.6,2.6].forEach(function(dx){cyl(arena,0.3,0.4,2.7,stoneDark,dx,1.35,rm.z2+0.3,9)})}
-  else wallRun(w+1.2,0.6,cx,rm.z2+0.3,1.05);
+  else{var segE=(w-6)/2; /* celah koridor masuk: JANGAN dinding penuh */
+   wallRun(segE,0.6,rm.x1+segE/2,rm.z2+0.3,1.05);
+   wallRun(segE,0.6,rm.x2-segE/2,rm.z2+0.3,1.05);
+   box(arena,7.2,0.5,0.7,trim,0,3.1,rm.z2+0.3);
+   [-3.4,3.4].forEach(function(dx){cyl(arena,0.32,0.42,3.1,stoneDark,dx,1.55,rm.z2+0.3,9)})}
   /* timur/barat parapet rendah + pilar sudut tinggi */
   wallRun(0.6,d,rm.x1-0.3,cz,1.15);wallRun(0.6,d,rm.x2+0.3,cz,1.15);
   [[rm.x1-0.3,rm.z1-0.3],[rm.x2+0.3,rm.z1-0.3],[rm.x1-0.3,rm.z2+0.3],[rm.x2+0.3,rm.z2+0.3]]
@@ -23959,12 +23971,22 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
    cone(arena,0.28,1.35,crystalMat,-3.5,0.67,dz,7);
    cone(arena,0.28,1.35,crystalMat,3.5,0.67,dz,7)});
   var door=new THREE.Group();door.position.set(0,0,cor.z2-0.4);arena.add(door);
-  for(var bx2=-2.2;bx2<=2.21;bx2+=0.55)
+  for(var bx2=-2.75;bx2<=2.76;bx2+=0.55)
    cyl(door,0.07,0.07,2.9,M(0x9a8fb0),bx2,1.45,0,6);
-  box(door,5.2,0.32,0.18,trim,0,2.95,0);
-  box(door,5.2,0.22,0.16,M(0x78716c),0,0.35,0);
+  box(door,6.2,0.32,0.18,trim,0,2.95,0);
+  box(door,6.2,0.22,0.16,M(0x78716c),0,0.35,0);
   var dl=textSprite(i===0?"🔒 Ruangan 2":"🔒 👹 BOSS",2.5,"rgba(127,29,29,.94)");
-  dl.position.y=3.65;door.add(dl);if(run.active&&run.room>i+1)door.position.y=-2.4;st3.doors.push(door)});
+  dl.position.y=3.65;door.add(dl);door.userData.label=dl;
+  /* terbuka = tenggelam PENUH ke lantai (-3.6), bukan sisa palang kuning */
+  if(run.active&&run.room>i+1){door.position.y=-3.6;dl.visible=false}
+  st3.doors.push(door);
+  /* panah objektif melayang di mulut koridor setelah pintu terbuka */
+  var arrow=new THREE.Group();arrow.position.set(0,2.3,cor.z2-1.6);arena.add(arrow);
+  var ah=cone(arrow,0.55,1.5,mat(0xfbbf24,{emissive:0xb45309}),0,0,0,10);
+  ah.rotation.x=-Math.PI/2;
+  var al=textSprite(i===0?"⬆️ Ke Ruangan 2":"⬆️ Ke Ruangan BOSS",2.7,"rgba(21,101,52,.94)");
+  al.position.y=1.05;arrow.add(al);arrow.visible=false;
+  (st3.doorArrows=st3.doorArrows||[]).push(arrow)});
  /* pilar arena (collider sama dengan DUNGEON_PILLARS) */
  DUNGEON_PILLARS.forEach(function(o){
   cyl(arena,0.58,0.74,3.3,stoneDark,o[0],1.65,o[1],10);
@@ -24285,7 +24307,13 @@ function tick(ts){st3.raf=0;
   f.scale.set(1+Math.sin(t*9+i)*0.15,1+Math.sin(t*11+i*2)*0.2,1)});
  st3.doors.forEach(function(door,i){
   var open=run.active&&run.room>i+1;
-  door.position.y+= ((open?-2.4:0)-door.position.y)*Math.min(1,dt*3)});
+  door.position.y+= ((open?-3.6:0)-door.position.y)*Math.min(1,dt*4);
+  if(door.userData.label)door.userData.label.visible=!open;
+  var arrow=(st3.doorArrows||[])[i];
+  if(arrow){var heroInNext=p&&p.z<=ROOMS[i+1].z2-0.5;
+   arrow.visible=!!(open&&!heroInNext&&run.enteredRoom<=i+1);
+   if(arrow.visible)arrow.position.y=2.3+Math.sin(t*4)*0.28;
+   arrow.position.z=CORRIDORS[i].z2-1.6-Math.sin(t*4)*0.35}});
  if(st3.chest&&st3.chest.visible&&st3.chestLid)
   st3.chestLid.rotation.x=-0.7+Math.sin(t*3)*0.08;
  /* musuh 3D */
@@ -25332,5 +25360,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else init();
 })();
 </script>
-</body>
+<script id="dkDungeonPintuScript">window.__dkBuild="dungeon-pintu-20261213";var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","dungeon-pintu-20261213");</script></body>
 </html>
