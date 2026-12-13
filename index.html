@@ -8357,6 +8357,14 @@ body:has(#jelajahRoot.open) #dkTutorialPill{right:8px;bottom:calc(206px + env(sa
       <button class="jel-move" id="jelDashBtn" type="button" aria-label="Dash kristal (Shift)">💨<small>DASH</small></button>
       <button class="jel-move" id="jelAttackBtn" type="button" aria-label="Serangan combo (J)">⚔️<small>COMBO</small></button>
     </div>
+    <div id="jelFlyDock" style="display:none;position:absolute;right:10px;bottom:196px;z-index:30;flex-direction:column;gap:6px;align-items:center;background:rgba(43,26,84,.88);border:2px solid rgba(255,184,0,.85);border-radius:16px;padding:8px">
+      <button class="jel-move" id="jelFlyMin" type="button" aria-label="Minimize kontrol terbang" style="width:34px;height:34px;font-size:14px">▾</button>
+      <button class="jel-move" id="jelFlyUp" type="button" aria-label="Naga naik">⬆️<small>NAIK</small></button>
+      <div id="jelFlyAlt" style="color:#fde68a;font-weight:900;font-size:11px">🐉 0 m</div>
+      <button class="jel-move" id="jelFlyDown" type="button" aria-label="Naga turun">⬇️<small>TURUN</small></button>
+      <button class="jel-move" id="jelFlyLand" type="button" aria-label="Naga landing">🛬<small>LANDING</small></button>
+    </div>
+    <button id="jelFlyPill" type="button" aria-label="Buka kontrol terbang naga" style="display:none;position:absolute;right:10px;bottom:196px;z-index:30;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,184,0,.85);background:rgba(43,26,84,.92);font-size:22px">🐉</button>
     <div id="jelHotbar">
       <button class="jel-skill" data-jelspell="lightning">⚡<small>PETIR</small><span class="cnt" id="jelSpellL">0</span></button>
       <button class="jel-skill" data-jelspell="heal">💚<small>SEMBUH</small><span class="cnt" id="jelSpellH">0</span></button>
@@ -8649,6 +8657,10 @@ function menuAction(act){
 /* ================= DUNIA 3D JELAJAH (Three.js terbundel) ================= */
 var renderer=null,scene=null,camera=null,worldGroup=null,buildingGroup=null;
 var heroGroup=null,heroParts=null,dragonGroup=null,dragonParts=null,riding=false,dragonFlapPh=0;
+var flyAlt=0,flyTarget=0,flyLanding=false,flyDockMin=false; /* naga: naik/turun/landing */
+function flyAdjust(d){if(!riding)return false;flyLanding=false;flyTarget=Math.max(0,Math.min(7.5,flyTarget+d));return true}
+function flyLand(){if(!riding)return false;flyLanding=true;flyTarget=0;return true}
+window.__dkFly={alt:function(){return flyAlt},target:function(){return flyTarget},up:function(){return flyAdjust(1.5)},down:function(){return flyAdjust(-1.5)},land:flyLand,riding:function(){return riding}};
 var npcList=[],smokeEmitters=[],portalFx=null,cloudList=[],birdList=[],butterflyList=[];
 var glowList=[],smokePoints=null,glowPoints=null,pointMats=[];
 var swayList=[],effectList=[],targetRing=null,builtSig="",heroBuiltFor="";
@@ -11075,6 +11087,8 @@ function initScene(){
 }
 
 function collide(pos,radius){
+  if(riding&&flyAlt>2.2&&!window.__dkDungeonInterior){ /* terbang tinggi: lewati pagar/bangunan */
+    pos.x=clamp(pos.x,-33.4,33.4);pos.z=clamp(pos.z,-56.4,18.4);pos._pz=pos.z;return}
   if(window.__dkDungeonInterior&&window.__dkDungeonCollide){
     window.__dkDungeonCollide(pos,radius);pos._pz=pos.z;return}
   var prevZ=pos._pz==null?pos.z:pos._pz;
@@ -11342,7 +11356,7 @@ function animate(now){
     var cw2=camInputToWorld(ix/Math.max(mag,1),iz/Math.max(mag,1));
     var nx=cw2.x,nz=cw2.z;
     var run=mag>0.86;
-    speed=(run?6.1:3.7)*(riding?1.55:1)*Math.min(mag,1)*((window.DKPemandian&&DKPemandian.speedMul)?DKPemandian.speedMul():1);
+    speed=(run?6.1:3.7)*(riding?1.55+Math.min(flyAlt,7.5)*0.06:1)*Math.min(mag,1)*((window.DKPemandian&&DKPemandian.speedMul)?DKPemandian.speedMul():1);
     heroPos.x+=nx*speed*dt;heroPos.z+=nz*speed*dt;
     collide(heroPos,riding?0.85:0.45);
     var targetAngle=Math.atan2(nx,nz);
@@ -11385,7 +11399,16 @@ function animate(now){
   if(attackAnim.t>0)attackAnim.t=Math.max(0,attackAnim.t-dt);
   var attackDur=attackAnim.kind==="combo3"?0.68:(attackAnim.kind==="combo1"||attackAnim.kind==="combo2")?0.46:0.62;
   var attackK=attackAnim.t>0?1-attackAnim.t/attackDur:0;
-  var heroY=(riding?1.72+Math.sin(t*5.2)*0.13:heroMove.y)+((window.DKPemandian&&DKPemandian.heroYOffset)?DKPemandian.heroYOffset():0);
+  if(riding){var flyRate=quality===0?1.9:2.4;
+    flyAlt+=Math.max(-flyRate*dt,Math.min(flyRate*dt,flyTarget-flyAlt));
+    if(flyLanding&&flyAlt<=0.05){flyAlt=0;flyLanding=false;
+      if(typeof toast==="function")toast("🛬 Naga landing! Ketuk NAGA untuk turun, ⬆️ untuk terbang lagi.")}}
+  else{flyAlt=0;flyTarget=0;flyLanding=false}
+  var flyDock=$("jelFlyDock"),flyPill=$("jelFlyPill");
+  if(flyDock){flyDock.style.display=riding&&!flyDockMin?"flex":"none";
+    var fa=$("jelFlyAlt");if(fa)fa.textContent="🐉 "+flyAlt.toFixed(1)+" m"}
+  if(flyPill)flyPill.style.display=riding&&flyDockMin?"block":"none";
+  var heroY=(riding?1.72+flyAlt+Math.sin(t*5.2)*0.13:heroMove.y)+((window.DKPemandian&&DKPemandian.heroYOffset)?DKPemandian.heroYOffset():0);
   if(heroGroup){
     heroGroup.position.set(heroPos.x,heroY,heroPos.z);
     heroGroup.rotation.y=heroAngle+heroMove.spinOff;
@@ -11451,14 +11474,14 @@ function animate(now){
     targetRing.rotation.y=t*1.7;
     var pulse=1+Math.sin(t*4.2)*0.09;
     targetRing.scale.set(pulse,1,pulse);
-    targetRing.position.y=riding?-1.62:-heroMove.y; /* cincin tetap di tanah saat lompat */
+    targetRing.position.y=riding?-1.62-flyAlt:-heroMove.y; /* cincin tetap di tanah saat lompat */
   }
   setHeroOpacity(now<invisUntil?0.34:1);
   if(dragonGroup&&riding&&!window.__dkDungeonInterior){
     dragonGroup.visible=true;
-    dragonGroup.position.set(heroPos.x,Math.sin(t*5.2)*0.13,heroPos.z);
+    dragonGroup.position.set(heroPos.x,flyAlt+Math.sin(t*5.2)*0.13,heroPos.z);
     dragonGroup.rotation.y=heroAngle;
-    var flapRate=speed>0.1?9.5:5.5;
+    var flapRate=(flyTarget>flyAlt+0.1?12:flyAlt>0.3?(speed>0.1?9.5:6.5):5.5);
     dragonFlapPh+=dt*flapRate; /* fase berakumulasi: ganti rate tidak melompat */
     var flap=Math.sin(dragonFlapPh);
     var dsec=quality===0?Math.min(DKAnim.secondary(),0.3):DKAnim.secondary();
@@ -11618,7 +11641,7 @@ function animate(now){
   var leadX=clamp(heroMove.vx*0.09,-1.1,1.1),leadZ=clamp(heroMove.vz*0.09,-1.1,1.1);
   var desired=new THREE.Vector3(
     heroPos.x+Math.sin(camOrbit.yaw)*horiz+leadX*0.3,
-    1.35+Math.sin(camOrbit.pitch)*orbitDist+heroMove.y*0.35,
+    1.35+Math.sin(camOrbit.pitch)*orbitDist+heroMove.y*0.35+flyAlt*0.72,
     heroPos.z+Math.cos(camOrbit.yaw)*horiz+leadZ*0.3);
   if(!camPos)camPos=desired.clone();
   camPos.lerp(desired,1-Math.exp(-7.5*dt));
@@ -11868,12 +11891,21 @@ function bindInput(){
   document.querySelectorAll("[data-jelspell]").forEach(function(b){
     b.onclick=function(){castSkill(b.getAttribute("data-jelspell"));updateHUD()};
   });
+  $("jelFlyUp").onclick=function(){flyAdjust(1.5)};
+  $("jelFlyDown").onclick=function(){flyAdjust(-1.5)};
+  $("jelFlyLand").onclick=function(){flyLand()};
+  $("jelFlyMin").onclick=function(){flyDockMin=true};
+  $("jelFlyPill").onclick=function(){flyDockMin=false};
   $("jelDragonBtn").onclick=function(){
+    if(riding&&flyAlt>0.4){flyLand();
+      if(typeof toast==="function")toast("🛬 Naga landing dulu sebelum turun…");return}
     riding=!riding;
+    if(riding){flyTarget=3.2;flyLanding=false;flyDockMin=false}
+    else{flyAlt=0;flyTarget=0}
     heroMove.kind="";heroMove.vx=0;heroMove.vz=0;heroMove.y=0;heroMove.env=0;heroMove.spinOff=0;
     if(window.AudioSys)AudioSys.play("pop");
     if(typeof toast==="function")
-      toast(riding?"🐉 Naga dipanggil! Hero naik naga — gerak lebih cepat, sayap mengepak!":
+      toast(riding?"🐉 Naga terbang naik! ⬆️ naik, ⬇️ turun, 🛬 landing. Terbang tinggi melewati pagar!":
         "🐉 Naga dilepas. Hero jalan kaki lagi.");
     if(riding)burst(heroPos.x,1.2,heroPos.z,0xc084fc,quality===0?14:28,2.2,0.9,0.15,0.5);
   };
@@ -22649,8 +22681,12 @@ var DECOR={
  rak:{icon:"📚",name:"Rak Buku Warga",price:300,slot:"rak"},
  karpet_bunga:{icon:"🌸",name:"Karpet Bunga",price:0,slot:"karpet",craft:"karpet_bunga"},
  trofi:{icon:"👑",name:"Trofi Raja Goblin Kristal",price:0,slot:"trofi",boss:true}};
-var MOUNTS={kuda:{icon:"🐴",name:"Kuda Kristal",price:800,speed:1.45,body:0xf5f0e6,mane:0x7c3aed},
- rusa:{icon:"🦌",name:"Rusa Bulan",price:1200,speed:1.52,body:0xb08968,mane:0xfde68a}};
+var MOUNTS={
+ kuda:{icon:"🐴",name:"Kuda Kristal",price:800,speed:1.45,body:0xf5f0e6,mane:0x7c3aed,scale:1,desc:"Seimbang & gagah untuk keliling desa."},
+ kerbau:{icon:"🐃",name:"Kerbau Sawah",price:650,speed:1.28,body:0x57534e,mane:0x292524,scale:1.12,desc:"Kuat dan santai, tanduk lebar khas sawah."},
+ rusa:{icon:"🦌",name:"Rusa Bulan",price:1200,speed:1.52,body:0xb08968,mane:0xfde68a,scale:0.98,desc:"Anggun, tanduk bercahaya bulan."},
+ serigala:{icon:"🐺",name:"Serigala Hutan",price:1500,speed:1.62,body:0x6b7280,mane:0x374151,scale:0.92,desc:"Cepat dan lincah menembus hutan."},
+ unicorn:{icon:"🦄",name:"Unicorn Kristal",price:2500,speed:1.75,body:0xfdf4ff,mane:0xc084fc,scale:1.02,desc:"Tercepat! Tanduk & sayap kristal berkilau."}};
 var PETS={kucing:{icon:"🐱",name:"Kucing Desa",price:300},anjing:{icon:"🐶",name:"Anjing Desa",price:350}};
 var COMPANIONS={nara:{icon:"🏹",name:"Nara",role:"Pemanah",hp:220,dmg:18,range:6,cd:1.4,line:"Aku jaga dari belakang, Ketua!"},
  dodi:{icon:"⚔️",name:"Dodi",role:"Petarung",hp:340,dmg:26,range:1.5,cd:1.1,line:"Goblin mana? Biar aku yang maju!"},
@@ -22663,7 +22699,8 @@ var DUNGEON_QUESTS=[
  {id:"boss3",icon:"👑",name:"Penakluk Dungeon",target:3,stat:"bossKills",desc:"Kalahkan boss 3x.",reward:{gold:350,gems:8,xp:80}}];
 /* ================= state + sanitasi ================= */
 function defDungeon(){return{runs:0,wins:0,fails:0,bossKills:0,roomsCleared:0,cooldownUntil:0,
- companion:"nara",outfits:[],outfit:"",quests:{},lastLoot:null,claimedRun:""}}
+ companion:"nara",outfits:[],outfit:"",quests:{},lastLoot:null,claimedRun:"",
+ level:1,unlockedLevel:1,levelWins:[0,0,0,0,0],bestLevel:0}}
 function sanDungeon(raw){var o=defDungeon();if(!plain(raw))return o;
  ["runs","wins","fails","bossKills","roomsCleared"].forEach(function(k){o[k]=clampInt(raw[k],1000000)});
  o.cooldownUntil=clampTs(raw.cooldownUntil,3600000);
@@ -22675,8 +22712,12 @@ function sanDungeon(raw){var o=defDungeon();if(!plain(raw))return o;
  if(plain(raw.lastLoot))o.lastLoot={gold:clampInt(raw.lastLoot.gold,100000),
   elixir:clampInt(raw.lastLoot.elixir,100000),gems:clampInt(raw.lastLoot.gems,1000),
   outfit:(raw.lastLoot.outfit==="mahkota"||raw.lastLoot.outfit==="jubah")?raw.lastLoot.outfit:"",
-  at:clampTs(raw.lastLoot.at)};
+  at:clampTs(raw.lastLoot.at),level:Math.max(1,Math.min(5,clampInt(raw.lastLoot.level,5)||1))};
  if(typeof raw.claimedRun==="string")o.claimedRun=raw.claimedRun.slice(0,40);
+ o.unlockedLevel=Math.max(1,Math.min(5,clampInt(raw.unlockedLevel,5)||1));
+ o.level=Math.max(1,Math.min(o.unlockedLevel,clampInt(raw.level,5)||1));
+ if(Array.isArray(raw.levelWins))for(var li=0;li<5;li++)o.levelWins[li]=clampInt(raw.levelWins[li],100000);
+ o.bestLevel=Math.max(0,Math.min(5,clampInt(raw.bestLevel,5)));
  return o}
 function defCerita(){return{step:0,done:false,claimed:{},base:{},title:"",finishedAt:0}}
 function sanCerita(raw){var o=defCerita();if(!plain(raw))return o;
@@ -22915,17 +22956,23 @@ function actBtn(act,arg,label,cls,dis){return '<button type="button" class="dk-d
 function cooldownLeft(){return Math.max(0,ensureDungeon().cooldownUntil-Date.now())}
 function fmtWait(ms){var s=Math.ceil(ms/1000);return Math.floor(s/60)+" mnt "+(s%60)+" dtk"}
 function renderDungeon(){var d=ensureDungeon(),h="";
- h+='<div class="dk-dh-empty">Gerbang di selatan Hutan Kristal. 3 ruangan: goblin → pemanah/penyihir → '+
-  '<b>Raja Goblin Kristal</b>. HP bar hero adalah HP nyata selama run; kalah tidak kehilangan resource. '+
-  'Cooldown menang 10 menit, gagal/menyerah 2 menit. Spell Petir/Sembuh/Gaib memakai stok existing '+
-  '(tidak dikuras di Jelajah, ada cooldown jurus di dungeon). Dash = dodge kebal sesaat.</div>';
- if(run.active)h+=rowHtml("⚔️","Run aktif — Ruangan "+(run.room>=3?"BOSS":run.room+"/3"),
+ h+='<div class="dk-dh-empty">Gerbang di selatan Hutan Kristal. Pilih <b>Level 1–5</b>: makin tinggi, musuh makin banyak/kuat, boss beda, hadiah makin besar. '+
+  'Menang membuka level berikutnya. HP bar hero adalah HP nyata selama run; kalah tidak kehilangan resource. '+
+  'Cooldown menang 10 menit, gagal/menyerah 2 menit. Dash = dodge kebal sesaat.</div>';
+ h+='<h4 class="dk-dh-sec">⭐ Level Dungeon (terbuka sampai Level '+d.unlockedLevel+')</h4><div class="dk-dh-grid">';
+ DUNGEON_LEVELS.forEach(function(L){var locked=L.level>d.unlockedLevel;
+  h+='<div class="dk-dh-card'+(d.level===L.level?" active":"")+'"><span class="ico">'+(locked?"🔒":L.icon)+'</span><b>Level '+L.level+" — "+esc(L.name)+'</b><small>'+
+   (locked?"Menang Level "+(L.level-1)+" dulu untuk membuka.":"Boss: "+esc(L.boss)+" • musuh "+L.room1+"+"+L.room2+" • hadiah ×"+L.rewardMul+(d.levelWins[L.level-1]?" • menang "+d.levelWins[L.level-1]+"×":""))+"</small>"+
+   actBtn("dungeon-level",String(L.level),locked?"🔒 Terkunci":d.level===L.level?"Dipilih ✓":"Pilih Level "+L.level,"alt",locked?"disabled":"")+"</div>"});
+ h+="</div>";
+ if(run.active)h+=rowHtml("⚔️","Run aktif Level "+run.level+" — Ruangan "+(run.room>=3?"BOSS":run.room+"/3"),
    "HP hero "+Math.ceil(run.heroHp)+"/"+run.heroMax+" • musuh tersisa "+enemiesLeft(),
    actBtn("dungeon-surrender","","🏳️ Menyerah","alt"));
  else if(cooldownLeft()>0)h+=rowHtml("⏳","Cooldown dungeon","Bisa masuk lagi dalam "+fmtWait(cooldownLeft())+".",
    actBtn("dungeon-start","","⚔️ Masuk","","disabled"));
- else h+=rowHtml("⚔️","Masuk Dungeon","Hadiah peti: 🪙220–320 + 🧪120–180 + 💎3–6, peluang outfit langka 35%.",
-   actBtn("dungeon-start","","⚔️ Masuk Dungeon"));
+ else{var LD=dungeonLevelDef(d.level);h+=rowHtml("⚔️","Masuk Dungeon Level "+LD.level+" — "+LD.name,
+   "Boss "+LD.boss+". Hadiah peti ×"+LD.rewardMul+", peluang outfit langka 35%.",
+   actBtn("dungeon-start","","⚔️ Masuk Level "+LD.level))}
  h+='<h4 class="dk-dh-sec">🧑‍🤝‍🧑 Pendamping</h4><div class="dk-dh-grid">';
  Object.keys(COMPANIONS).forEach(function(id){var c=COMPANIONS[id];
   h+='<div class="dk-dh-card'+(d.companion===id?" active":"")+'"><span class="ico">'+c.icon+"</span><b>"+
@@ -23023,11 +23070,13 @@ function renderDunia(){var n=duniaNow(),w=WEATHERS[weatherNow()],d=ensureDunia()
 /* ================= render: mount & pet ================= */
 function petFed(){return Date.now()-ensureMountPet().fedAt<6*3600000}
 function renderMountPet(){var m=ensureMountPet(),h="";
- h+='<h4 class="dk-dh-sec">🐴 Mount (kecepatan nyata, turun otomatis di dungeon/pemandian/rumah)</h4><div class="dk-dh-grid">';
+ h+='<h4 class="dk-dh-sec">🐎 Tunggangan (pilih/simpan, kecepatan nyata, turun otomatis di dungeon/pemandian/rumah)</h4>';
+ h+=rowHtml("🐉","Naga Terbang","Tombol NAGA di hotbar Jelajah: naik ⬆️, turun ⬇️, landing 🛬. Terbang tinggi melewati pagar & bangunan.","");
+ h+='<div class="dk-dh-grid">';
  Object.keys(MOUNTS).forEach(function(id){var r=MOUNTS[id],owned=m.mounts.indexOf(id)>=0;
   h+='<div class="dk-dh-card'+(m.mount===id?" active":"")+'"><span class="ico">'+r.icon+"</span><b>"+
-   esc(r.name)+"</b><small>Kecepatan ×"+r.speed+" dari jalan kaki.</small>"+
-   (owned?actBtn("mount-call",id,ridingMount===id?"Turun":"Panggil / Naik")
+   esc(r.name)+"</b><small>"+esc(r.desc||"")+" Kecepatan ×"+r.speed+"."+(m.mount===id?" Terpilih ✓":"")+"</small>"+
+   (owned?actBtn("mount-call",id,ridingMount===id?"Turun":"Pilih / Naik")
          :actBtn("mount-buy",id,"Beli 🪙"+r.price,"",(S.gold|0)>=r.price?"":"disabled"))+"</div>"});
  h+="</div>";
  h+=rowHtml("🎨","Warna sadel: "+m.saddle,"Pilih warna sadel mount.",
@@ -23349,7 +23398,14 @@ var GATE={id:"dungeon",name:"Dungeon Kristal",icon:"⚔️",x:-12,z:-51,tx:-12,t
 var ROOMS=[{x1:-11,x2:11,z1:-113,z2:-95,name:"Ruangan 1"},
  {x1:-12,x2:12,z1:-139,z2:-121,name:"Ruangan 2"},
  {x1:-14,x2:14,z1:-167,z2:-147,name:"Ruangan BOSS"}];
-var CORRIDORS=[{x1:-3,x2:3,z1:-121,z2:-113},{x1:-3,x2:3,z1:-147,z2:-139}];
+var CORRIDORS=[{x1:-4.5,x2:4.5,z1:-122.5,z2:-111.5},{x1:-4.5,x2:4.5,z1:-148.5,z2:-137.5}]; /* koridor LEBAR 9 overlap ruangan: tidak ada celah collision di sambungan, tanpa balok kuning */
+var DUNGEON_LEVELS=[
+ {level:1,name:"Gua Kristal",boss:"Raja Goblin Kristal",icon:"👹",hpMul:1,dmgMul:1,speedMul:1,scale:1.85,body:0x3f6212,cloth:0x581c87,room1:4,room2:6,adds:2,rewardMul:1,line:"Siapa berani masuk istana kristalku? Serpihan ini milikku, Ketua Desa!"},
+ {level:2,name:"Tambang Amethyst",boss:"Kapten Goblin Amethyst",icon:"🟣",hpMul:1.45,dmgMul:1.2,speedMul:1.08,scale:1.95,body:0x4d7c0f,cloth:0x7e22ce,room1:5,room2:7,adds:2,rewardMul:1.4,line:"Tambang amethyst ini wilayahku! Pulang sebelum kristal menelanmu!"},
+ {level:3,name:"Sarang Pemanah Bulan",boss:"Ratu Pemanah Bulan",icon:"🌙",hpMul:1.9,dmgMul:1.4,speedMul:1.16,scale:1.8,body:0x65a30d,cloth:0x1e3a8a,room1:6,room2:8,adds:3,rewardMul:1.9,line:"Panah bulan tidak pernah meleset, Ketua. Berani mendekat?"},
+ {level:4,name:"Kawah Penyihir Api",boss:"Penyihir Api Kawah",icon:"🔥",hpMul:2.5,dmgMul:1.65,speedMul:1.22,scale:2.05,body:0x84cc16,cloth:0x991b1b,room1:7,room2:9,adds:3,rewardMul:2.5,line:"Api kawah akan melelehkan desamu! Rasakan lingkaran apiku!"},
+ {level:5,name:"Takhta Naga Kristal",boss:"Penguasa Naga Kristal",icon:"🐲",hpMul:3.3,dmgMul:1.95,speedMul:1.3,scale:2.3,body:0x365314,cloth:0x111827,room1:8,room2:10,adds:4,rewardMul:3.4,line:"Takhta naga kristal hanya untuk yang terkuat. Buktikan dirimu, Ketua!"}];
+function dungeonLevelDef(lv){return DUNGEON_LEVELS[Math.max(1,Math.min(5,lv|0||1))-1]}
 var ARENA={x1:-14,x2:14,z1:-167,z2:-95};
 var DUNGEON_ENTRY={x:0,z:-97.5},CHEST_POS={x:0,z:-164.6};
 var DUNGEON_PILLARS=[[-8,-104],[8,-104],[-8.5,-130],[8.5,-130],[0,-130],
@@ -23358,7 +23414,16 @@ function dungeonRects(unlocked){var out=[];
  for(var i=0;i<Math.min(unlocked||run.room||1,3);i++){out.push(ROOMS[i]);
   if(i<2&&i+1<Math.min(unlocked||run.room||1,3))out.push(CORRIDORS[i])}
  return out}
+function inRects(x,z,rects,radius){return rects.some(function(r){
+ return x>=r.x1+radius&&x<=r.x2-radius&&z>=r.z1+radius&&z<=r.z2-radius})}
 function clampToRects(pos,rects,radius){radius=radius||0.45;
+ /* Union collision + axis slide: hero tidak nyangkut di mulut koridor
+    saat tidak tepat tengah (bug lama: nearest-rect menarik balik ke ruangan). */
+ if(inRects(pos.x,pos.z,rects,radius))return pos;
+ var px=(typeof pos._px==="number")?pos._px:null,pz=(typeof pos._pz==="number")?pos._pz:null;
+ if(px!==null&&pz!==null){
+  if(inRects(pos.x,pz,rects,radius)){pos.z=pz;return pos}
+  if(inRects(px,pos.z,rects,radius)){pos.x=px;return pos}}
  var best=null,bd=1e18;
  rects.forEach(function(r){var cx=clampNum(pos.x,r.x1+radius,r.x2-radius,pos.x);
   var cz=clampNum(pos.z,r.z1+radius,r.z2-radius,pos.z);
@@ -23373,7 +23438,7 @@ function dungeonCollide(pos,radius){if(!run.active)return pos;
  clampToRects(pos,dungeonRects(run.chestReady?3:run.room),radius);
  dungeonObstacles(pos,radius);
  clampToRects(pos,dungeonRects(run.chestReady?3:run.room),radius);
- pos._pz=pos.z;return pos}
+ pos._px=pos.x;pos._pz=pos.z;return pos}
 window.__dkDungeonCollide=dungeonCollide;
 function dungeonCamera(){try{var cam=window.__jelajahCamera&&window.__jelajahCamera();
   if(!cam||!cam.set)return;var hem=hemat();
@@ -23419,7 +23484,7 @@ var ENEMY_DEF={goblin:{hp:90,dmg:12,speed:1.7,range:1.35,cd:1.1,scale:1,body:0x4
  boss:{hp:950,dmg:26,speed:1.55,range:1.9,cd:1.3,scale:1.85,body:0x3f6212,cloth:0x581c87,boss:true}};
 var run={active:false,room:0,heroHp:0,heroMax:650,enemies:[],queue:[],projectiles:[],
  telegraphs:[],companion:null,runId:"",chestReady:false,claimed:false,phase:1,
- iframeUntil:0,invisUntil:0,spellCd:{},bossRef:null,addsSpawned:false,startedAt:0,camKey:"",enteredRoom:0};
+ iframeUntil:0,invisUntil:0,spellCd:{},bossRef:null,addsSpawned:false,startedAt:0,camKey:"",enteredRoom:0,level:1,gateSince:0,gateX:0,gateZ:0};
 function heroMaxHp(){var base=650;
  try{if(typeof getHero==="function")base=getHero().hp||650}catch(e){}
  if(buffKind()==="maxhp")base=Math.round(base*1.15);return base}
@@ -23429,7 +23494,7 @@ function startRun(){var d=ensureDungeon();
  if(cooldownLeft()>0){say("⏳ Dungeon cooldown: "+fmtWait(cooldownLeft())+" lagi.");return false}
  var p=heroPos();if(!p){say("🌍 Masuk Mode Jelajah dulu untuk masuk dungeon.");return false}
  dismount("dungeon");insideHouse=false;
- d.runs++;run.active=true;run.room=1;run.enteredRoom=1;run.heroMax=heroMaxHp();run.heroHp=run.heroMax;
+ d.runs++;run.active=true;run.level=Math.max(1,Math.min(d.unlockedLevel,d.level||1));run.room=1;run.enteredRoom=1;run.gateSince=0;run.heroMax=heroMaxHp();run.heroHp=run.heroMax;
  run.enemies=[];run.projectiles=[];run.telegraphs=[];run.chestReady=false;run.claimed=false;
  run.phase=1;run.bossRef=null;run.addsSpawned=false;run.spellCd={};
  run.runId="run-"+Date.now()+"-"+Math.floor(Math.random()*1e6);
@@ -23442,29 +23507,31 @@ function startRun(){var d=ensureDungeon();
  spawnWave(1);
  window.__dkZoneOverride="dungeon";
  dungeonCamera();
- caption("⚔️ <b>Dungeon Kristal — Ruangan 1/3</b><br>Arena besar! Kalahkan goblin, pintu koridor ke utara terbuka. Combo ⚔️, Dash 💨 dodge.",5000);
+ caption("⚔️ <b>Dungeon Level "+run.level+" — "+dungeonLevelDef(run.level).name+" • Ruangan 1/3</b><br>Kalahkan goblin, pintu koridor lebar ke utara terbuka. Boss: "+dungeonLevelDef(run.level).boss+".",5000);
  if(comp.line)speak(compId==="sari"?"Bu Sari":comp.name,comp.line);
  sound("zap");refresh();syncRunHud();syncHeroHpHud();syncContextBtn();
  if(panelOpen("dungeon"))renderPanel("dungeon");return true}
-function spawnWave(room){var hem=hemat();
- if(room===1)run.queue=["goblin","goblin","goblin","goblin"];
- else if(room===2)run.queue=["goblin","goblin","pemanah","goblin","penyihir","pemanah"];
+function spawnWave(room){var L=dungeonLevelDef(run.level),pat=["goblin","goblin","pemanah","goblin","penyihir","pemanah","goblin","penyihir","pemanah","goblin"];
+ if(room===1)run.queue=pat.slice(0,L.room1);
+ else if(room===2)run.queue=pat.slice(0,L.room2);
  else run.queue=["boss"];
  fillSpawns()}
 function maxConcurrent(){return hemat()?3:4}
 function fillSpawns(){while(run.queue.length&&
  run.enemies.filter(function(e){return e.hp>0}).length<maxConcurrent()){
   spawnEnemy(run.queue.shift())}}
-function spawnEnemy(type,x,z){var def=ENEMY_DEF[type],rm=ROOMS[run.room-1];
- var e={type:type,hp:def.hp,maxHp:def.hp,dmg:def.dmg,speed:def.speed,range:def.range,
+function spawnEnemy(type,x,z){var def=ENEMY_DEF[type],rm=ROOMS[run.room-1],L=dungeonLevelDef(run.level);
+ var hpMul=type==="boss"?L.hpMul:1+(L.level-1)*0.35,dmgMul=type==="boss"?L.dmgMul:1+(L.level-1)*0.18;
+ var e={type:type,hp:Math.round(def.hp*hpMul),maxHp:Math.round(def.hp*hpMul),
+  dmg:Math.round(def.dmg*dmgMul),speed:def.speed*(type==="boss"?L.speedMul:1+(L.level-1)*0.05),range:def.range,
   cd:0.6+Math.random()*0.6,atkCd:def.cd,ranged:!!def.ranged,boss:!!def.boss,
   x:x!=null?x:(type==="boss"?0:(Math.random()-0.5)*(rm.x2-rm.x1-5)),
   z:z!=null?z:(type==="boss"?-160:rm.z1+3.2+Math.random()*4.5),
-  phase:Math.random()*6,hitT:0,deadT:0,teleCd:5,comboCd:8,group:null,hpBar:null,hpFill:null};
+  phase:Math.random()*6,hitT:0,deadT:0,teleCd:5,comboCd:8,group:null,hpBar:null,hpFill:null,level:run.level,bossName:type==="boss"?L.boss:"",scaleMul:type==="boss"?L.scale/def.scale:1,bodyColor:type==="boss"?L.body:null,clothColor:type==="boss"?L.cloth:null};
  run.enemies.push(e);buildEnemy3D(e);
  if(e.boss){run.bossRef=e;window.__dkZoneOverride="boss";
-  caption("👹 <b>RAJA GOBLIN KRISTAL</b><br>HP "+e.hp+" — hati-hati lingkaran merah di tanah, Dash untuk menghindar!",6000);
-  speak("Raja Goblin Kristal","Siapa berani masuk istana kristalku? Serpihan ini milikku, Ketua Desa!")}
+  caption(dungeonLevelDef(run.level).icon+" <b>"+dungeonLevelDef(run.level).boss.toUpperCase()+" — Level "+run.level+"</b><br>HP "+e.hp+" — hati-hati lingkaran merah di tanah, Dash untuk menghindar!",6000);
+  speak(dungeonLevelDef(run.level).boss,dungeonLevelDef(run.level).line)}
  return e}
 function damageEnemy(e,dmg,src){if(!e||e.hp<=0||!run.active)return false;
  e.hp-=dmg;e.hitT=0.25;sound("pop");
@@ -23477,11 +23544,11 @@ function checkBossPhase(){var b=run.bossRef;if(!b||b.hp<=0)return;
  var frac=b.hp/b.maxHp,newPhase=frac<0.3?3:frac<0.6?2:1;
  if(newPhase>run.phase){run.phase=newPhase;
   if(newPhase===2){caption("👹 <b>Fase 2!</b> Raja Goblin lebih cepat + serangan area lingkaran merah!",5000);
-   speak("Raja Goblin Kristal","Kristalku retak? Rasakan amukan tanah kristal!")}
+   speak(dungeonLevelDef(run.level).boss,"Kristalku retak? Rasakan amukan tanah kristal!")}
   else{caption("👹 <b>Fase 3!</b> Boss memanggil bantuan + serangan beruntun!",5000);
-   speak("Raja Goblin Kristal","Goblin kecil, bantu rajamu! Serang bersama-sama!");
-   if(!run.addsSpawned){run.addsSpawned=true;
-    spawnEnemy("goblin",b.x-3.2,b.z+2.2);spawnEnemy("goblin",b.x+3.2,b.z+2.2)}}}}
+   speak(dungeonLevelDef(run.level).boss,"Pasukan kecil, bantu aku! Serang bersama-sama!");
+   if(!run.addsSpawned){run.addsSpawned=true;var adds=dungeonLevelDef(run.level).adds;
+    for(var ai=0;ai<adds;ai++)spawnEnemy(ai%2?"pemanah":"goblin",b.x+(ai-(adds-1)/2)*3.2,b.z+2.2)}}}}
 function checkRoomClear(){if(!run.active||run.room>=3)return;
  if(enemiesLeft()>0)return;
  var d=ensureDungeon();d.roomsCleared++;
@@ -23498,8 +23565,8 @@ function onBossDefeated(){var d=ensureDungeon();
  d.bossKills++;d.roomsCleared++;d.wins++;
  run.chestReady=true;window.__dkZoneOverride="dungeon";dungeonCamera();
  var rm=ensureRumah();if(rm.decorOwned.indexOf("trofi")<0)rm.decorOwned.push("trofi");
- caption("🏆 <b>Raja Goblin Kristal kalah!</b> Peti harta muncul — dekati & buka petinya!",6500);
- speak("Raja Goblin Kristal","Tidak mungkin... kristal... kembali ke desa...");
+ caption("🏆 <b>"+dungeonLevelDef(run.level).boss+" kalah! (Level "+run.level+")</b> Peti harta muncul — dekati & buka petinya!",6500);
+ speak(dungeonLevelDef(run.level).boss,"Tidak mungkin... kristal... kembali ke desa...");
  sound("heal");refresh();showChest3D();syncRunHud();syncContextBtn();
  storyPoll();
  if(panelOpen("dungeon"))renderPanel("dungeon")}
@@ -23507,15 +23574,20 @@ function claimLoot(){var d=ensureDungeon();
  if(!run.active||!run.chestReady||run.claimed||d.claimedRun===run.runId){
   if(run.claimed||d.claimedRun===run.runId)say("🎁 Peti run ini sudah dibuka.");return false}
  run.claimed=true;d.claimedRun=run.runId;
- var loot={gold:220+Math.floor(Math.random()*101),
-  elixir:120+Math.floor(Math.random()*61),gems:3+Math.floor(Math.random()*4),outfit:"",at:Date.now()};
+ var rmul=dungeonLevelDef(run.level).rewardMul;
+ var loot={gold:Math.round((220+Math.floor(Math.random()*101))*rmul),
+  elixir:Math.round((120+Math.floor(Math.random()*61))*rmul),
+  gems:Math.round((3+Math.floor(Math.random()*4))*rmul),outfit:"",at:Date.now(),level:run.level};
  if(Math.random()<0.35){var cand=["mahkota","jubah"].filter(function(id){return d.outfits.indexOf(id)<0});
   if(cand.length){loot.outfit=cand[Math.floor(Math.random()*cand.length)];d.outfits.push(loot.outfit)}
   else loot.gems+=2}
- d.lastLoot=loot;d.cooldownUntil=Date.now()+10*60000;
- giveReward(loot);addXp(buffKind()==="xp"?63:50);
+ d.lastLoot=loot;d.levelWins[run.level-1]++;d.bestLevel=Math.max(d.bestLevel,run.level);
+ if(run.level>=d.unlockedLevel&&d.unlockedLevel<5)d.unlockedLevel=run.level+1;
+ d.cooldownUntil=Date.now()+10*60000;
+ giveReward(loot);addXp(Math.round((buffKind()==="xp"?63:50)*rmul));
  caption("🎁 <b>Peti terbuka!</b> "+rewardText(loot)+
   (loot.outfit?" + outfit "+(loot.outfit==="mahkota"?"👑 Mahkota Kristal":"🧥 Jubah Penakluk Dungeon"):"")+
+  (run.level<5?"<br>⭐ Level "+(run.level+1)+" terbuka!":"<br>👑 Semua level dungeon sudah ditaklukkan!")+
   "<br>Cooldown dungeon 10 menit.",6500);
  sound("heal");refresh();syncContextBtn();
  endRun("win");return true}
@@ -23594,6 +23666,16 @@ function updateRun(dt){if(!run.active)return;
  var p=heroPos();if(!p)return;
  /* clamp interior: ruangan terbuka + koridor, ruangan terkunci belum bisa */
  dungeonCollide(p,0.45);
+ /* Bantuan gerbang: sudah separuh koridor / nyangkut dekat pintu >3 dtk
+    -> antar masuk ruangan berikutnya, tidak akan terkunci di koridor. */
+ if(run.room>1&&run.enteredRoom<run.room){
+  var cor=CORRIDORS[run.room-2],nearGate=p.z<=ROOMS[run.room-2].z1+2.5&&Math.abs(p.x)<=6;
+  if(p.z<=cor.z1+2||(nearGate&&run.gateSince&&Date.now()-run.gateSince>3000&&
+     Math.hypot(p.x-run.gateX,p.z-run.gateZ)<1.2)){
+   p.x=0;p.z=ROOMS[run.room-1].z2-2.2;p._px=p.x;p._pz=p.z;run.gateSince=0;
+   caption("🚪 <b>Dibantu masuk ruangan!</b> Koridor terbuka lebar, lanjut bertarung.",3000)}
+  else if(nearGate){if(!run.gateSince){run.gateSince=Date.now();run.gateX=p.x;run.gateZ=p.z}}
+  else run.gateSince=0}
  if(run.room>1&&run.enteredRoom<run.room&&p.z<=ROOMS[run.room-1].z2-0.5){
   run.enteredRoom=run.room;dungeonCamera();
   caption(run.room>=3?"👹 <b>Masuk Ruangan BOSS!</b>":"⚔️ <b>Masuk Ruangan "+run.room+"/3!</b> Kalahkan semua musuh.",3500);
@@ -23629,9 +23711,9 @@ function updateRun(dt){if(!run.active)return;
   /* boss telegraph */
   if(e.boss&&run.phase>=2&&!invis){e.teleCd-=dt;
    if(e.teleCd<=0){e.teleCd=run.phase>=3?4.2:6;
-    addTelegraph(p.x,p.z,2.2,55);
-    if(run.phase>=3){addTelegraph(p.x+1.8,p.z+0.8,1.8,45,0.45);
-     addTelegraph(p.x-1.8,p.z-0.8,1.8,45,0.9)}}}});
+    addTelegraph(p.x,p.z,2.2,Math.round(55*dungeonLevelDef(run.level).dmgMul));
+    if(run.phase>=3){addTelegraph(p.x+1.8,p.z+0.8,1.8,Math.round(45*dungeonLevelDef(run.level).dmgMul),0.45);
+     addTelegraph(p.x-1.8,p.z-0.8,1.8,Math.round(45*dungeonLevelDef(run.level).dmgMul),0.9)}}}});
  /* proyektil */
  run.projectiles=run.projectiles.filter(function(pr){
   pr.life-=dt;pr.x+=pr.vx*dt;pr.z+=pr.vz*dt;
@@ -23693,11 +23775,11 @@ function syncRunHud(){var boss=el("dkDHBoss"),room=el("dkDHRoom");
   if(show){var f=el("dkDHBossFill");
    if(f)f.style.transform="scaleX("+Math.max(0,run.bossRef.hp/run.bossRef.maxHp)+")";
    var n=el("dkDHBossName");
-   if(n)n.textContent="👹 Raja Goblin Kristal — Fase "+run.phase+"/3"}}
+   if(n)n.textContent=dungeonLevelDef(run.level).icon+" "+dungeonLevelDef(run.level).boss+" Lv"+run.level+" — Fase "+run.phase+"/3"}}
  if(room){var showRoom=run.active&&!(run.bossRef&&run.bossRef.hp>0);
   room.classList.toggle("show",!!showRoom);
   if(showRoom)room.textContent=run.chestReady?"🎁 Buka peti harta!":
-   (run.enteredRoom<run.room?"⬆️ Pintu terbuka! Jalan ke utara ke "+
+   (run.enteredRoom<run.room?"⬆️ Pintu terbuka lebar! Jalan ke utara ke "+
      (run.room>=3?"Ruangan BOSS":"Ruangan "+run.room+"/3"):
     "⚔️ "+(run.room>=3?"Ruang BOSS":"Ruangan "+run.room+"/3")+" • musuh "+enemiesLeft())}
  syncStoryHud()}
@@ -23725,6 +23807,9 @@ function claimQuest(kind,id){var map={
 function handleAction(act,arg){
  if(act==="dungeon-start"){minimizePanel("dungeon");startRun()}
  else if(act==="dungeon-surrender")surrenderRun();
+ else if(act==="dungeon-level"){var lv=parseInt(arg,10),dd2=ensureDungeon();
+  if(lv>=1&&lv<=dd2.unlockedLevel){dd2.level=lv;refresh();renderPanel("dungeon");
+   say("⭐ Dungeon Level "+lv+" dipilih: "+dungeonLevelDef(lv).name)}else say("🔒 Level itu belum terbuka. Menang level sebelumnya dulu ya.")}
  else if(act==="dungeon-companion"){if(hasOwn(COMPANIONS,arg))ensureDungeon().companion=arg;refresh();renderPanel("dungeon")}
  else if(act==="dungeon-outfit"){var d=ensureDungeon();
   if(arg==="mahkota"||arg==="jubah")d.outfit=d.outfit===arg?"":arg;
@@ -23830,7 +23915,8 @@ function animatePerson(g,t,moving,phase){if(!g||!g.userData.arms)return;var u=g.
  u.legs[0].rotation.x=moving?Math.sin(ph)*0.6:0;
  u.legs[1].rotation.x=moving?-Math.sin(ph)*0.6:0}
 function buildGoblin(e){var def=ENEMY_DEF[e.type],g=new THREE.Group();
- var s=def.scale;g.scale.set(s,s,s);
+ var s=def.scale*(e.scaleMul||1);g.scale.set(s,s,s);
+ if(e.bodyColor||e.clothColor)def=Object.assign({},def,{body:e.bodyColor||def.body,cloth:e.clothColor||def.cloth});
  var hips=new THREE.Group();hips.position.y=0.62;g.add(hips);
  cyl(hips,0.3,0.4,0.66,M(def.cloth),0,0.3,0,10);
  box(hips,0.56,0.13,0.38,M(0xf59e0b),0,0.55,0);
@@ -23918,30 +24004,26 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
    mat(i===2?0xef4444:0xc084fc,{emissive:i===2?0x991b1b:0x6d28d9,transparent:true,opacity:0.75,double:true}),
    cx,0.11,cz);ring.rotation.x=-Math.PI/2;
   /* utara tinggi dengan celah koridor 5 (boss: dinding penuh + takhta) */
-  if(i<2){var seg=(w-6)/2;
+  if(i<2){var seg=(w-9)/2; /* celah koridor 9, TANPA balok kuning di atas pintu */
    wallRun(seg,0.7,rm.x1+seg/2,rm.z1-0.35,4.4);
    wallRun(seg,0.7,rm.x2-seg/2,rm.z1-0.35,4.4);
-   box(arena,7.2,0.65,0.8,trim,0,4.15,rm.z1-0.35);
-   [-3.4,3.4].forEach(function(dx){cyl(arena,0.34,0.44,4.4,stoneDark,dx,2.2,rm.z1-0.35,9);
+   [-4.9,4.9].forEach(function(dx){cyl(arena,0.34,0.44,4.4,stoneDark,dx,2.2,rm.z1-0.35,9);
     cone(arena,0.4,1.0,crystalMat,dx,4.9,rm.z1-0.35,7)})}
   else{wallRun(w+1.4,0.8,cx,rm.z1-0.4,5.2);
-   box(arena,7.5,0.7,0.9,trim,0,4.9,rm.z1-0.4);
    /* takhta kristal boss di utara, peti di depannya */
    box(arena,3.4,0.5,2.2,stoneDark,0,0.25,-165.6);
    box(arena,2.2,2.6,0.6,M(0x581c87),0,1.8,-166.5);
    [-1.7,0,1.7].forEach(function(dx,j){
     cone(arena,0.42,2.6+j%2,crystalMat,dx,2.4,-166.2,7)})}
   /* selatan cutaway rendah; ruangan 1 celah pintu masuk visual */
-  if(i===0){var segS=(w-4.6)/2;
+  if(i===0){var segS=(w-9)/2;
    wallRun(segS,0.6,rm.x1+segS/2,rm.z2+0.3,1.05);
    wallRun(segS,0.6,rm.x2-segS/2,rm.z2+0.3,1.05);
-   box(arena,5.6,0.45,0.7,trim,0,2.7,rm.z2+0.3);
-   [-2.6,2.6].forEach(function(dx){cyl(arena,0.3,0.4,2.7,stoneDark,dx,1.35,rm.z2+0.3,9)})}
-  else{var segE=(w-6)/2; /* celah koridor masuk: JANGAN dinding penuh */
+   [-4.9,4.9].forEach(function(dx){cyl(arena,0.3,0.4,2.7,stoneDark,dx,1.35,rm.z2+0.3,9)})}
+  else{var segE=(w-9)/2; /* celah koridor masuk 9: JANGAN dinding penuh, tanpa balok atas */
    wallRun(segE,0.6,rm.x1+segE/2,rm.z2+0.3,1.05);
    wallRun(segE,0.6,rm.x2-segE/2,rm.z2+0.3,1.05);
-   box(arena,7.2,0.5,0.7,trim,0,3.1,rm.z2+0.3);
-   [-3.4,3.4].forEach(function(dx){cyl(arena,0.32,0.42,3.1,stoneDark,dx,1.55,rm.z2+0.3,9)})}
+   [-4.9,4.9].forEach(function(dx){cyl(arena,0.32,0.42,3.1,stoneDark,dx,1.55,rm.z2+0.3,9)})}
   /* timur/barat parapet rendah + pilar sudut tinggi */
   wallRun(0.6,d,rm.x1-0.3,cz,1.15);wallRun(0.6,d,rm.x2+0.3,cz,1.15);
   [[rm.x1-0.3,rm.z1-0.3],[rm.x2+0.3,rm.z1-0.3],[rm.x1-0.3,rm.z2+0.3],[rm.x2+0.3,rm.z2+0.3]]
@@ -23963,26 +24045,25 @@ function buildWorld(c){disposeGroup(st3.group);MATS={};GEOS={};
  ROOMS.forEach(roomBuild);
  /* koridor + pintu jeruji terkunci (terbuka setelah ruangan bersih) */
  CORRIDORS.forEach(function(cor,i){
-  var cz=(cor.z1+cor.z2)/2;
-  box(arena,6.2,0.14,9.2,M(0x3a3350),0,0.02,cz);
+  var cz=(ROOMS[i].z1+ROOMS[i+1].z2)/2;
+  box(arena,9.2,0.14,9.2,M(0x3a3350),0,0.02,cz);
   wallRun(0.6,8.6,cor.x1-0.3,cz,1.5);wallRun(0.6,8.6,cor.x2+0.3,cz,1.5);
-  [-3.4,3.4].forEach(function(dx){cyl(arena,0.3,0.4,3.1,stoneDark,dx,1.55,cz,9);
+  [-4.9,4.9].forEach(function(dx){cyl(arena,0.3,0.4,3.1,stoneDark,dx,1.55,cz,9);
    cone(arena,0.36,0.95,crystalMat,dx,3.55,cz,7)});
   if(false)[cor.z1+1.6,cor.z2-1.6].forEach /* performa: kristal koridor mati */(function(dz){
    cone(arena,0.28,1.35,crystalMat,-3.5,0.67,dz,7);
    cone(arena,0.28,1.35,crystalMat,3.5,0.67,dz,7)});
-  var door=new THREE.Group();door.position.set(0,0,cor.z2-0.4);arena.add(door);
-  for(var bx2=-2.75;bx2<=2.76;bx2+=0.79)
+  var door=new THREE.Group();door.position.set(0,0,ROOMS[i].z1-0.4);arena.add(door);
+  for(var bx2=-4.25;bx2<=4.26;bx2+=0.85)
    cyl(door,0.07,0.07,2.9,M(0x9a8fb0),bx2,1.45,0,6);
-  box(door,6.2,0.32,0.18,trim,0,2.95,0);
-  box(door,6.2,0.22,0.16,M(0x78716c),0,0.35,0);
+  box(door,9.2,0.22,0.16,M(0x78716c),0,0.35,0); /* tanpa palang atas kuning */
   var dl=textSprite(i===0?"🔒 Ruangan 2":"🔒 👹 BOSS",2.5,"rgba(127,29,29,.94)");
   dl.position.y=3.65;door.add(dl);door.userData.label=dl;
   /* terbuka = tenggelam PENUH ke lantai (-3.6), bukan sisa palang kuning */
   if(run.active&&run.room>i+1){door.position.y=-3.6;dl.visible=false}
   st3.doors.push(door);
   /* panah objektif melayang di mulut koridor setelah pintu terbuka */
-  var arrow=new THREE.Group();arrow.position.set(0,2.3,cor.z2-1.6);arena.add(arrow);
+  var arrow=new THREE.Group();arrow.position.set(0,2.3,ROOMS[i].z1-1.6);arena.add(arrow);
   var ah=cone(arrow,0.55,1.5,mat(0xfbbf24,{emissive:0xb45309}),0,0,0,10);
   ah.rotation.x=-Math.PI/2;
   var al=textSprite(i===0?"⬆️ Ke Ruangan 2":"⬆️ Ke Ruangan BOSS",2.7,"rgba(21,101,52,.94)");
@@ -24122,11 +24203,25 @@ function syncCompanion3D(t){var c=ctx();if(!c||!c.scene||typeof THREE==="undefin
  animatePerson(g,t,!!run.companion.moving&&!run.companion.faint,run.companion.phase)}
 function buildMount(id){var def=MOUNTS[id],g=new THREE.Group(),legs=[];
  var saddleCols={ungu:0x7c3aed,emas:0xf59e0b,teal:0x0d9488,merah:0xdc2626};
- var body=sph(g,0.72,M(def.body),0,1.05,0,0.72,0.78,1.35);
+ var body=sph(g,0.72,M(def.body),0,1.05,0,0.72,0.78,1.35);g.scale.setScalar(def.scale||1);
  var neck=box(g,0.42,0.85,0.5,M(def.body),0,1.55,0.95);neck.rotation.x=-0.5;
  box(g,0.4,0.42,0.85,M(def.body),0,1.95,1.35);
  sph(g,0.07,M(0x111827),0.18,2.05,1.55);sph(g,0.07,M(0x111827),-0.18,2.05,1.55);
- if(id==="rusa"){[-1,1].forEach(function(s){
+ if(id==="kerbau"){[-1,1].forEach(function(s2){
+   var horn=cyl(g,0.05,0.09,0.95,M(0xe7e5e4),s2*0.55,2.05,1.3,7);
+   horn.rotation.z=s2*1.25;horn.rotation.x=0.25;
+   cone(g,0.12,0.3,M(def.body),s2*0.34,1.88,1.25,6).rotation.z=s2*1.2});
+  sph(g,0.42,M(def.body),0,1.48,0.55,0.9,0.7,0.9);
+  sph(g,0.09,mat(0xfda4af),0,1.82,1.78,1.4,0.8,0.6)}
+ else if(id==="serigala"){[-1,1].forEach(function(s3){
+   cone(g,0.13,0.42,M(def.mane),s3*0.2,2.32,1.28,5)});
+  box(g,0.3,0.28,0.55,M(def.mane),0,1.82,1.72);
+  sph(g,0.07,M(0x111827),0,1.86,2.0)}
+ else if(id==="unicorn"){cone(g,0.13,0.85,mat(0xc084fc,{emissive:0x7c3aed}),0,2.55,1.42,7).rotation.x=0.35;
+  [-1,1].forEach(function(s4){var wing=cone(g,0.34,1.25,mat(0xe9d5ff,{emissive:0xa855f7,transparent:true,opacity:0.9}),s4*0.72,1.75,-0.15,6);
+   wing.rotation.z=s4*1.05;wing.scale.z=0.35});
+  box(g,0.18,1.0,0.62,M(0xf0abfc),0,1.74,0.76)}
+ else if(id==="rusa"){[-1,1].forEach(function(s){
    cyl(g,0.035,0.05,0.75,M(0xd6c7a8),s*0.28,2.5,1.2,6).rotation.z=s*-0.5;
    cyl(g,0.025,0.035,0.5,M(0xd6c7a8),s*0.5,2.72,1.2,6).rotation.z=s*-1.0});
   sph(g,0.16,mat(0xfde68a,{emissive:0xb45309}),0,2.35,1.35)}
@@ -24457,7 +24552,7 @@ function installHooks(){
    if(buffKind()==="speed")mul*=1.12;
    if(ensureMountPet().pet&&petFed())mul*=1.03;
    if(weatherNow()==="angin")mul*=1.05;
-   return base*Math.min(mul,1.65)};
+   return base*Math.min(mul,1.85)};
   sm.__dkDH=true;DKPemandian.speedMul=sm}}catch(e){}
  /* toko tutup malam */
  try{if(window.DKKota&&DKKota.open&&!DKKota.open.__dkDH){
@@ -24580,7 +24675,7 @@ function init(){ensureAll();
    quests:DUNGEON_QUESTS,companions:COMPANIONS,zone:GATE,rooms:ROOMS,corridors:CORRIDORS,
    arena:ARENA,entry:DUNGEON_ENTRY,chest:CHEST_POS,pillars:DUNGEON_PILLARS,
    collide:dungeonCollide,rects:dungeonRects,minimap:drawDungeonMinimap,
-   claimQuest:function(id){return claimQuest("dungeon",id)}},
+   claimQuest:function(id){return claimQuest("dungeon",id)},levels:DUNGEON_LEVELS,levelDef:dungeonLevelDef},
   cerita:{ensure:ensureCerita,sanitize:sanCerita,steps:STORY,talk:storyTalk,poll:storyPoll,
    complete:storyComplete,teleport:storyTeleport,showCine:showCine,cineSkip:cineSkip,cineNext:cineNext},
   dapur:{ensure:ensureDapur,sanitize:sanDapur,foods:FOODS,crafts:CRAFTS,cook:cook,craft:craft,
@@ -24589,13 +24684,13 @@ function init(){ensureAll();
   dunia:{ensure:ensureDunia,sanitize:sanDunia,now:duniaNow,weather:weatherNow,isNight:isNight,
    isFestival:isFestival,clockText:clockText,festivalAntar:festivalAntar,festivalTebak:festivalTebak,
    reanchor:reanchor},
-  mountPet:{ensure:ensureMountPet,sanitize:sanMountPet,buyMount:buyMount,callMount:callMount,
+  mountPet:{ensure:ensureMountPet,sanitize:sanMountPet,buyMount:buyMount,callMount:callMount,mounts:MOUNTS,
    buyPet:buyPet,petElus:petElus,petFeed:petFeed,setPetName:setPetName,sanPetName:sanPetName,
    riding:function(){return ridingMount},claimQuest:function(id){return claimQuest("mountpet",id)}},
   rumah:{ensure:ensureRumah,sanitize:sanRumah,enter:enterHouse,exit:exitHouse,sleep:sleepHouse,
    buyDecor:buyDecor,placeDecor:placeDecor,storageMove:storageMove,storageTotal:storageTotal,
    inside:function(){return insideHouse},claimQuest:function(id){return claimQuest("rumah",id)}},
-  state:function(){return{runActive:run.active,room:run.room,phase:run.phase,
+  state:function(){return{runActive:run.active,room:run.room,level:run.level,phase:run.phase,
    enemies:enemiesLeft(),heroHp:run.heroHp,storyStep:ensureCerita().step,
    clock:clockText(),weather:weatherNow(),night:isNight(),festival:isFestival(),
    riding:ridingMount,insideHouse:insideHouse,interior:!!window.__dkDungeonInterior,
@@ -24607,6 +24702,8 @@ function init(){ensureAll();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
+</script>
+</script>
 </script>
 <!-- Identitas tamu jelas + login rapi + admin tersembunyi.
      Main Sekarang = Tamu Online BARU terpisah (nama acak Tamu-XXXX),
@@ -25363,5 +25460,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else init();
 })();
 </script>
-<script id="dkDungeonPintuScript">window.__dkBuild="performa-ringan-20261213";var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","performa-ringan-20261213");</script></body>
+<script id="dkDungeonPintuScript">window.__dkBuild="tunggangan-naga-20261213";var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","tunggangan-naga-20261213");</script></body>
 </html>
