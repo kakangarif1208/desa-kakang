@@ -9488,7 +9488,7 @@ function portalModel(night){
   }
   /* kristal utama melayang berputar: atas + bawah + inti menyala */
   var crystalGroup=markAnim(new THREE.Group());
-  crystalGroup.position.set(0,5.88,0);g.add(crystalGroup);
+  crystalGroup.position.set(0,5.88,0);crystalGroup.visible=false;/* piramida kristal dihapus, tidak ditambah ke scene */
   cone(crystalGroup,0.44,1.18,crystalMat,0,0.32,0,6,false);
   var low=cone(crystalGroup,0.44,0.62,crystalMat,0,-0.56,0,6,false);
   low.rotation.x=Math.PI;
@@ -10979,7 +10979,7 @@ function buildHero(){
   var pn=$("hudPlayerName");
   var labelText=h.name+((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
   var label=makeLabel("⭐ "+labelText,2.45,0.82,"#ffffff");
-  heroGroup.add(label);
+  heroGroup.add(label);heroGroup.userData.nameLabel=label;
   /* lingkaran target berputar + berdenyut */
   targetRing=markAnim(new THREE.Group());
   var ring=addMesh(targetRing,new THREE.RingGeometry(0.62,0.78,36),
@@ -11442,7 +11442,7 @@ function animate(now){
   if(flyDock){flyDock.style.display=riding&&!flyDockMin?"flex":"none";
     var fa=$("jelFlyAlt");if(fa)fa.textContent="🐉 "+flyAlt.toFixed(1)+" m"}
   if(flyPill)flyPill.style.display=riding&&flyDockMin?"block":"none";
-  var heroY=(riding?1.72+flyAlt+Math.sin(t*5.2)*0.13:heroMove.y)+((window.DKPemandian&&DKPemandian.heroYOffset)?DKPemandian.heroYOffset():0);
+  var heroY=(riding?1.26+flyAlt+Math.sin(t*5.2)*0.13:heroMove.y)+((window.DKPemandian&&DKPemandian.heroYOffset)?DKPemandian.heroYOffset():0);
   if(heroGroup){
     heroGroup.position.set(heroPos.x,heroY,heroPos.z);
     heroGroup.rotation.y=heroAngle+heroMove.spinOff;
@@ -11511,8 +11511,9 @@ function animate(now){
     targetRing.position.y=riding?-1.62-flyAlt:-heroMove.y; /* cincin tetap di tanah saat lompat */
   }
   setHeroOpacity(now<invisUntil?0.34:1);
+  if(heroGroup&&heroGroup.userData.nameLabel)heroGroup.userData.nameLabel.material.opacity=riding?0:1; /* label nama hilang saat terbang, anti tumpang tindih */
   if(dragonGroup&&riding&&!window.__dkDungeonInterior){
-    dragonGroup.visible=true;
+    dragonGroup.visible=true;dragonGroup.scale.setScalar(0.72); /* naga lebih kecil saat terbang, tidak menutup layar */
     dragonGroup.position.set(heroPos.x,flyAlt+Math.sin(t*5.2)*0.13,heroPos.z);
     dragonGroup.rotation.y=heroAngle;
     var flapRate=(flyTarget>flyAlt+0.1?12:flyAlt>0.3?(speed>0.1?9.5:6.5):5.5);
@@ -11670,20 +11671,22 @@ function animate(now){
   camOrbit.yaw=camNormAngle(camOrbit.yaw+yawDiff*camK);
   camOrbit.pitch+=(camOrbit.tPitch-camOrbit.pitch)*camK;
   camOrbit.dist+=(camOrbit.tDist-camOrbit.dist)*camK;
-  var orbitDist=camOrbit.dist*(riding?1.16:1);
-  var horiz=Math.cos(camOrbit.pitch)*orbitDist;
+  var orbitDist=camOrbit.dist*(riding?1.85:1); /* terbang: kamera jauh mundur */
+  var effPitch=camOrbit.pitch+(riding?0.16:0);
+  var horiz=Math.cos(effPitch)*orbitDist;
   var leadX=clamp(heroMove.vx*0.09,-1.1,1.1),leadZ=clamp(heroMove.vz*0.09,-1.1,1.1);
   var desired=new THREE.Vector3(
     heroPos.x+Math.sin(camOrbit.yaw)*horiz+leadX*0.3,
-    1.35+Math.sin(camOrbit.pitch)*orbitDist+heroMove.y*0.35+flyAlt*0.72,
+    1.35+Math.sin(effPitch)*orbitDist+heroMove.y*0.35+flyAlt*0.85+(riding?2.6:0),
     heroPos.z+Math.cos(camOrbit.yaw)*horiz+leadZ*0.3);
   if(!camPos)camPos=desired.clone();
   camPos.lerp(desired,1-Math.exp(-7.5*dt));
   camera.position.copy(camPos);
+  var lookFwd=riding?4.2:1.15;
   var lookTarget=new THREE.Vector3(
-    heroPos.x-Math.sin(camOrbit.yaw)*1.15+leadX,
-    1.35+heroY*0.42,
-    heroPos.z-Math.cos(camOrbit.yaw)*1.15+leadZ);
+    heroPos.x-Math.sin(camOrbit.yaw)*lookFwd+leadX,
+    1.35+heroY*0.42+(riding?2.4:0), /* naga di sepertiga bawah layar */
+    heroPos.z-Math.cos(camOrbit.yaw)*lookFwd+leadZ);
   if(!camLook)camLook=lookTarget.clone();
   camLook.lerp(lookTarget,1-Math.exp(-6.5*dt));
   camera.lookAt(camLook);
@@ -11695,7 +11698,7 @@ function animate(now){
     else if(heroMove.kind==="jump")fovKick=2.0*heroMove.env*kickK;
     else if(speed>5.2&&!riding)fovKick=2.4*kickK;
   }
-  var wantFov=58+fovKick;
+  var wantFov=58+fovKick+(riding?7:0);
   if(Math.abs(camera.fov-wantFov)>0.02){
     camera.fov=DKAnim.damp(camera.fov,wantFov,7,dt);
     camera.updateProjectionMatrix();
@@ -15629,16 +15632,9 @@ function buildDecor(rec){
       pBox(runeP,0.15*ps,0.34*ps,0.08*ps,Math.cos(ra)*1.78*ps,Math.sin(ra)*1.78*ps,0.05,0,ra-Math.PI/2);
     }
     var runes=mergedMesh(runeP,M.crystal,false);if(runes)ringG.add(runes);
-    var bigCrystalMat=M.crystal.clone();bigCrystalMat.transparent=true;bigCrystalMat.opacity=0.92;bigCrystalMat.depthWrite=false;
-    var bigCrystal=new THREE.Mesh(
-      geo("bigCrystal",function(){return new THREE.OctahedronGeometry(0.62)}),bigCrystalMat);
-    /* Jelajah: kristal jauh lebih kecil & tinggi agar tidak menutup hero/kamera */
-    var bcScale=kind==="jelajah"?ps*0.42:ps;
-    bigCrystal.scale.set(bcScale,bcScale*1.55,bcScale);
-    bigCrystal.position.set(0,(cfg.portalDisc?6.1:7.4)*ps,0);
-    bigCrystal.renderOrder=2;
-    portalGroup.add(bigCrystal);rec.bigCrystal=bigCrystal;
-    rec.bigCrystalY=bigCrystal.position.y;
+    /* Piramida kristal raksasa DIHAPUS total (permintaan CEO 2026-12-14):
+       menutup pandangan. Portal cukup ring rune + disc + glow kecil. */
+    rec.bigCrystal=null;rec.bigCrystalY=0;
     /* kristal tanah di kaki portal + gerbang (instanced, 1 draw) */
     for(var ci=0;ci<10;ci++){
       var ca=r()*Math.PI*2,cr=(2.1+r()*1.1)*ps;
