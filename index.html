@@ -15629,10 +15629,14 @@ function buildDecor(rec){
       pBox(runeP,0.15*ps,0.34*ps,0.08*ps,Math.cos(ra)*1.78*ps,Math.sin(ra)*1.78*ps,0.05,0,ra-Math.PI/2);
     }
     var runes=mergedMesh(runeP,M.crystal,false);if(runes)ringG.add(runes);
+    var bigCrystalMat=M.crystal.clone();bigCrystalMat.transparent=true;bigCrystalMat.opacity=0.92;bigCrystalMat.depthWrite=false;
     var bigCrystal=new THREE.Mesh(
-      geo("bigCrystal",function(){return new THREE.OctahedronGeometry(0.62)}),M.crystal);
-    bigCrystal.scale.set(ps,ps*1.9,ps);
-    bigCrystal.position.set(0,(cfg.portalDisc?6.1:5.4)*ps,0);
+      geo("bigCrystal",function(){return new THREE.OctahedronGeometry(0.62)}),bigCrystalMat);
+    /* Jelajah: kristal jauh lebih kecil & tinggi agar tidak menutup hero/kamera */
+    var bcScale=kind==="jelajah"?ps*0.42:ps;
+    bigCrystal.scale.set(bcScale,bcScale*1.55,bcScale);
+    bigCrystal.position.set(0,(cfg.portalDisc?6.1:7.4)*ps,0);
+    bigCrystal.renderOrder=2;
     portalGroup.add(bigCrystal);rec.bigCrystal=bigCrystal;
     rec.bigCrystalY=bigCrystal.position.y;
     /* kristal tanah di kaki portal + gerbang (instanced, 1 draw) */
@@ -16186,7 +16190,9 @@ function tick(kind,t,dt,jelajahQ){
       }
     }else rec.slowFrames=0;
   }
-  if(rec.effectiveQ===0)return; /* HEMAT: nol kerja per-frame */
+  if(rec.effectiveQ===0){ /* HEMAT: tetap fade kristal dekat kamera */
+    try{if(rec.bigCrystal&&rec.camera&&rec.portalGroup){var hdx=rec.camera.position.x-rec.portalGroup.position.x,hdz=rec.camera.position.z-rec.portalGroup.position.z,hdist=Math.sqrt(hdx*hdx+hdz*hdz);rec.bigCrystal.material.opacity=hdist<7?0.12:hdist<13?0.12+(hdist-7)/6*0.8:0.92;if(rec.portalRing)rec.portalRing.visible=hdist>5}}catch(e){}
+    return}
   /* langit senja poster: grade dari cache tiap tick (tahan setTime),
      pindai ulang berkala untuk kubah/orb baru dari buildWorld */
   if(t-rec.lastSkyScan>1.5){rec.lastSkyScan=t;try{scanSky(rec)}catch(e){}}
@@ -16211,6 +16217,17 @@ function tick(kind,t,dt,jelajahQ){
   if(rec.bigCrystal){
     rec.bigCrystal.position.y=rec.bigCrystalY+Math.sin(t*1.6)*0.22*S;
     rec.bigCrystal.rotation.y=t*0.9;
+    /* fade saat kamera dekat kristal/portal agar pandangan tidak tertutup */
+    try{
+      if(rec.camera&&rec.portalGroup){
+        var dx=rec.camera.position.x-rec.portalGroup.position.x;
+        var dz=rec.camera.position.z-rec.portalGroup.position.z;
+        var dist=Math.sqrt(dx*dx+dz*dz);
+        var fade=dist<7?0.12:dist<13?0.12+(dist-7)/6*0.8:0.92;
+        if(rec.bigCrystal.material)rec.bigCrystal.material.opacity=fade;
+        if(rec.portalRing)rec.portalRing.visible=dist>5;
+      }
+    }catch(e){}
   }
   if(rec.portalGlow)rec.portalGlow.material.opacity=0.30+Math.sin(t*3.2)*0.08;
   if(rec.portalLight)rec.portalLight.intensity=1.18+Math.sin(t*3.2)*0.28;
@@ -26104,18 +26121,20 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 
-<!-- HUD rapi 2026-12-14: bahasa tidak menutup resource, tombol konteks tidak terpotong -->
+<!-- HUD rapi v2 2026-12-14 hud-rapi-v2-kristal-20261214: globe dimatikan, status wrap, tombol konteks tidak terpotong -->
 <style id="dkHudRapi20261214">
-body:has(#jelajahRoot.open) #dkLangPill{top:var(--dk-edge-t,6px)!important;right:calc(var(--dk-edge-r,6px) + 100px)!important;width:36px!important;height:36px!important;font-size:18px!important}
-body:has(#jelajahRoot.open) #dkLangBar{top:var(--dk-edge-t,6px)!important;right:calc(var(--dk-edge-r,6px) + 100px)!important;max-width:calc(100dvw - 112px)!important}
-#jelRes{z-index:30!important}
-#jelRes .jel-pill{white-space:nowrap!important;box-sizing:border-box!important}
+/* Globe melayang dimatikan total: ganti bahasa tetap di login/Menu Jelajah/Pengaturan */
+#dkLangPill,#dkLangBar{display:none!important}
+#jelRes{z-index:30!important;right:calc(var(--dk-edge-r,6px) + 4px)!important;width:118px!important;max-width:min(118px,calc(100dvw - 12px))!important;box-sizing:border-box!important}
+#jelRes .jel-pill{white-space:nowrap!important;box-sizing:border-box!important;max-width:118px!important}
+#cloudAutoHud{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important}
+#jelRes #jelCloud{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;text-align:right!important;line-height:1.25!important;padding:3px 7px!important;border-radius:12px!important}
 #dkSocialJoinBtn,#dkPemandianBtn,#dkTirtaBtn{left:50%!important;transform:translateX(-50%)!important;width:min(176px,calc(100dvw - 216px))!important;max-width:min(176px,calc(100dvw - 216px))!important;min-width:0!important;min-height:44px!important;padding:8px 10px!important;font-size:12px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;box-sizing:border-box!important}
 #dkTirtaBtn{bottom:calc(var(--dk-edge-b,6px) + 122px)!important}
 #dkPemandianBtn{bottom:calc(var(--dk-edge-b,6px) + 174px)!important}
 #dkSocialJoinBtn{bottom:calc(var(--dk-edge-b,6px) + 226px)!important}
 body.dk-social-near #dkTirtaBtn{display:none!important}
-@media(max-width:360px){body:has(#jelajahRoot.open) #dkLangPill,body:has(#jelajahRoot.open) #dkLangBar{right:calc(var(--dk-edge-r,6px) + 92px)!important}#dkSocialJoinBtn,#dkPemandianBtn,#dkTirtaBtn{width:min(164px,calc(100dvw - 204px))!important;max-width:min(164px,calc(100dvw - 204px))!important;font-size:11.5px!important}}
+@media(max-width:360px){#jelRes{width:108px!important;max-width:108px!important}#jelRes .jel-pill{max-width:108px!important}#dkSocialJoinBtn,#dkPemandianBtn,#dkTirtaBtn{width:min(164px,calc(100dvw - 204px))!important;max-width:min(164px,calc(100dvw - 204px))!important;font-size:11.5px!important}}
 </style>
 </body>
 </html>
