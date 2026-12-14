@@ -16061,26 +16061,34 @@ function refreshEffective(rec){
   return rec.effectiveQ;
 }
 function ensureBuilt(rec){
-  if(rec.built||rec.effectiveQ===0)return;
+  if(rec.built)return;
   var decor=buildDecor(rec);
   rec.scene.add(decor);
   var fill=new THREE.HemisphereLight(0x8b7fd4,0x3a2a14,0.20);
-  decor.add(fill); /* ikut tersembunyi di HEMAT */
+  decor.add(fill);
   rec.built=true;
-  enhance(rec,rec.scene);
+  if(rec.effectiveQ>0)enhance(rec,rec.scene);
   scanSky(rec);
 }
 function applyToRecord(rec){
   refreshEffective(rec);
   var q=rec.effectiveQ;
-  if(q>0){try{ensureBuilt(rec)}catch(e){}}
-  if(rec.root)rec.root.visible=q>0;
+  try{ensureBuilt(rec)}catch(e){}
+  /* FIX istana hilang: dinding/gerbang/menara/portal poster adalah
+     bangunan inti, BUKAN detail opsional — tetap tampil di HEMAT.
+     Yang dimatikan di HEMAT hanya partikel/animasi/lampu/ultra;
+     geometri inti sudah merged/instanced + HEMAT 30fps tanpa shadow. */
+  if(rec.root)rec.root.visible=true;
   if(rec.ultraG)rec.ultraG.visible=q===2;
   if(rec.arcs)rec.arcs.visible=q===2;
-  if(rec.stars)rec.stars.geometry.setDrawRange(0,q===2?rec.starN:Math.floor(rec.starN*0.28));
-  if(rec.embers)rec.embers.geometry.setDrawRange(0,q===2?rec.emberN:Math.floor(rec.emberN*0.23));
+  if(rec.stars){rec.stars.visible=q>0;rec.stars.geometry.setDrawRange(0,q===2?rec.starN:Math.floor(rec.starN*0.28));}
+  if(rec.embers){rec.embers.visible=q>0;rec.embers.geometry.setDrawRange(0,q===2?rec.emberN:Math.floor(rec.emberN*0.23));}
+  if(rec.flames)rec.flames.visible=q>0;
+  if(rec.clouds)rec.clouds.visible=q>0;
+  if(rec.dragon)rec.dragon.visible=q>0;
+  if(rec.moon)rec.moon.visible=true;
   if(rec.rays){rec.rays.visible=q===2;rec.rays.material.opacity=0.09}
-  if(rec.fogMesh)rec.fogMesh.material.opacity=q===2?0.58:0.30;
+  if(rec.fogMesh){rec.fogMesh.visible=q>0;rec.fogMesh.material.opacity=q===2?0.58:0.30;}
   /* PointLight decor: NORMAL tepat 1, ULTRA maks 3 (Jelajah: portal lama
      sudah punya light sendiri, jadi decor cukup gate di NORMAL) */
   if(rec.portalLight)rec.portalLight.visible=q>0;
