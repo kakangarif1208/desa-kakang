@@ -25,3 +25,9 @@ https://kakangarif1208.github.io/desa-kakang/
 - Ada leaderboard online dan opsi Hapus Data Online di dalam game.
 
 Dibuat oleh Arif Taklimul Iman (Kakang Arif).
+
+## Lisensi
+
+© 2026 Arif Taklimul Iman (Kakang Arif). All rights reserved.
+
+Kode, artwork, musik, karakter, dan aset Desa Kakang adalah milik Kakang Arif. Dilarang menyalin, mengubah, mendistribusikan, atau menggunakan project ini untuk tujuan komersial tanpa izin tertulis. Lihat file `LICENSE` untuk keterangan lengkap.
