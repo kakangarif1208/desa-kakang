@@ -1400,7 +1400,7 @@ window.DKIntro={skip:function(){dismiss(true)},
     <h2 style="margin-top:20px;font-size:19px">⭐ 3. Pilih Hero Utama</h2>
     <p style="margin-top:2px">Hero terpilih langsung jadi penjaga desa 3D-mu (warna armor &amp; papan namanya berubah), memimpin pasukan saat menyerang, dan statistiknya dipakai di pertempuran. Latih heromu di Barak seperti biasa.</p>
     <div class="hero-pick-grid" id="heroPickGrid"></div>
-    <p style="margin-top:14px;font-size:12px;opacity:.75">Model &amp; animasi hero 3D di Mode Jelajah (NORMAL/ULTRA): KayKit Adventurers &amp; Character Animations oleh Kay Lousberg (www.kaylousberg.com), lisensi CC0. Mode HEMAT memakai hero prosedural Desa Kakang.</p>
+    <p style="margin-top:14px;font-size:12px;opacity:.75">Model &amp; animasi hero 3D di Mode Jelajah (NORMAL/ULTRA): KayKit Adventurers &amp; Character Animations oleh Kay Lousberg (www.kaylousberg.com), lisensi CC0. Mode HEMAT memakai hero prosedural Desa Kakang. Satu rumah GLB di Desa Cahaya: Timber House Small dari 3DAssets.dev, lisensi CC0.</p>
     <button class="btn btn-green" style="width:100%;margin-top:16px" onclick="closeSheet('heroSheet')">✅ Selesai — Pakai Pilihan Ini</button>
   </div>
 </div>
@@ -9768,6 +9768,7 @@ function buildOutsideWorld(night){
    var houses=[[50,-40,0x0f766e],[62,-40,0x7c3aed],[50,-26,0xb45309],[62,-26,0xbe185d],[56,-42.5,0x1d4ed8]];
    houses.forEach(function(h,i){
     var g=new THREE.Group();g.position.set(h[0],0,h[1]);g.rotation.y=(i%2? -0.18:0.18);worldGroup.add(g);
+    if(i===2)window.__cahayaHouseProc=g; /* rumah tes GLB: fallback prosedural */
     bx(g,3.6,2.3,3.0,mat(night?0xd8c9a8:0xf3e5c3,{rough:0.92}),0,1.15,0);
     var roof=cone(g,3.0,1.5,mat(h[2],{rough:0.8}),0,3.05,0,4);roof.rotation.y=Math.PI/4;roof.scale.z=0.84;
     bx(g,0.95,1.6,0.1,woodD,0,0.8,1.53,false);
@@ -9775,6 +9776,7 @@ function buildOutsideWorld(night){
     bx(g,0.75,0.75,0.08,mat(0xfde68a,{emissive:0xd97706,emissiveI:night?1.1:0.6}),1.05,1.45,1.53,false);
     sph(g,0.22,mat(0xfbbf24,{emissive:0xf59e0b,emissiveI:1.2}),0,4.05,0,false);
     registerGlow(g,0,2.2,1.8,2.0,0xfbbf24,night?0.55:0.32);
+    if(i===2)g.traverse(function(o){o.userData.noBatch=true}); /* jangan di-merge: harus bisa disembunyikan saat GLB tampil */
     worldColliders.push({x:h[0],z:h[1],r:2.25});
    });
    /* sumur + lapak warga + papan nama desa */
@@ -11074,6 +11076,46 @@ function heroGLBLoadWeapons(root,weapons,token){
     }).catch(function(){});
   });
 }
+
+/* ===== Rumah tes GLB Desa Cahaya (Timber House Small, CC0) =====
+   Sumber 3DAssets.dev, lisensi CC0 1.0 (kredit sukarela di
+   assets/cahaya-house/CREDITS.md). 133KB, 2.564 tris, tanpa tekstur.
+   Lazy-load hanya NORMAL/ULTRA saat hero mendekati jembatan/Desa
+   Cahaya (x>28); HEMAT/gagal muat -> rumah prosedural tetap tampil.
+   Mengganti satu rumah prosedural di (50,-26), collider sama. */
+var cahayaHouse={state:"idle",root:null};
+function cahayaHouseTick(){
+  var proc=window.__cahayaHouseProc;
+  if(cahayaHouse.root){
+    if(worldGroup&&cahayaHouse.root.parent!==worldGroup)worldGroup.add(cahayaHouse.root); /* rebuild siang/malam */
+    var use=quality>0;
+    cahayaHouse.root.visible=use;
+    if(proc)proc.visible=!use;
+    return;
+  }
+  if(cahayaHouse.state!=="idle"||quality===0||typeof THREE==="undefined")return;
+  if(!heroPos||heroPos.x<28)return;
+  cahayaHouse.state="loading";
+  heroGLBLoadScript("assets/vendor/GLTFLoader.js").then(function(){
+    return heroGLBLoadModel("assets/cahaya-house/timber-house.glb");
+  }).then(function(gltf){
+    var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
+    if(!root){cahayaHouse.state="unavailable";return}
+    root.scale.setScalar(0.72);
+    root.position.set(50,0,-26);
+    root.rotation.y=Math.PI; /* pintu menghadap plaza (utara) */
+    root.traverse(function(o){
+      o.userData.noBatch=true;
+      if(o.isMesh){o.castShadow=quality>0;o.receiveShadow=true;o.frustumCulled=false}
+    });
+    worldGroup.add(root);
+    cahayaHouse.root=root;cahayaHouse.state="ready";
+    if(proc)proc.visible=quality===0;
+    root.visible=quality>0;
+  }).catch(function(){cahayaHouse.state="unavailable";/* prosedural tetap tampil */});
+}
+window.__cahayaHouseGLB=function(){return {state:cahayaHouse.state,
+  loaded:!!cahayaHouse.root,visible:!!(cahayaHouse.root&&cahayaHouse.root.visible)}};
 window.__jelajahHeroGLB=function(){
   return {state:heroGLB.state,heroId:heroGLB.heroId,character:heroGLB.character,
     weapons:heroGLB.weapons,clipMap:heroGLB.clipMap,
@@ -11605,6 +11647,7 @@ function animate(now){
       if(heroParts.hairTail)heroParts.hairTail.rotation.x+=0.45*env*secM;
     }
     heroGLBTick(dt,riding?0:speed);
+    cahayaHouseTick();
     try{if(window.DKWardrobe&&DKWardrobe.tick)DKWardrobe.tick(t,riding?0:speed,heroMove.kind,heroMove.env,quality)}catch(e){}
     try{if(window.DKPemandian&&DKPemandian.poseHero)DKPemandian.poseHero(heroParts,t)}catch(e){}
     /* squash saat mendarat */

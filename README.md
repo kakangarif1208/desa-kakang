@@ -31,3 +31,8 @@ Dibuat oleh Arif Taklimul Iman (Kakang Arif).
 © 2026 Arif Taklimul Iman (Kakang Arif). All rights reserved.
 
 Kode, artwork, musik, karakter, dan aset Desa Kakang adalah milik Kakang Arif. Dilarang menyalin, mengubah, mendistribusikan, atau menggunakan project ini untuk tujuan komersial tanpa izin tertulis. Lihat file `LICENSE` untuk keterangan lengkap.
+
+## Kredit Aset Pihak Ketiga
+
+- Hero 3D Mode Jelajah: KayKit Adventurers & Character Animations oleh Kay Lousberg (www.kaylousberg.com), lisensi CC0.
+- Satu rumah tes GLB di Desa Cahaya: "Timber House Small (Medieval MMO Starter Realm)" dari 3DAssets.dev (https://3dassets.dev/assets/medieval-mmo-starter-realm-timber-house-small-25223f49), lisensi CC0 1.0 Universal. Detail: `assets/cahaya-house/CREDITS.md`.
