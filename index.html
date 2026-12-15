@@ -11080,39 +11080,62 @@ function heroGLBLoadWeapons(root,weapons,token){
 /* ===== Rumah tes GLB Desa Cahaya (Timber House Small, CC0) =====
    Sumber 3DAssets.dev, lisensi CC0 1.0 (kredit sukarela di
    assets/cahaya-house/CREDITS.md). 133KB, 2.564 tris, tanpa tekstur.
-   Lazy-load hanya NORMAL/ULTRA saat hero mendekati jembatan/Desa
-   Cahaya (x>28); HEMAT/gagal muat -> rumah prosedural tetap tampil.
+   Lazy-load saat hero mendekati jembatan/Desa Cahaya (x>28) di
+   semua kualitas (HEMAT tanpa shadow); gagal muat -> retry berkala,
+   rumah prosedural tetap tampil selama belum berhasil.
    Mengganti satu rumah prosedural di (50,-26), collider sama. */
-var cahayaHouse={state:"idle",root:null};
+var cahayaHouse={state:"idle",root:null,attempts:0,nextRetry:0,label:null};
 function cahayaHouseTick(){
   var proc=window.__cahayaHouseProc;
   if(cahayaHouse.root){
     if(worldGroup&&cahayaHouse.root.parent!==worldGroup)worldGroup.add(cahayaHouse.root); /* rebuild siang/malam */
-    var use=quality>0;
-    cahayaHouse.root.visible=use;
-    if(proc)proc.visible=!use;
+    /* Rumah GLB ringan (133KB/2.564 tris): tampil di SEMUA kualitas,
+       termasuk HEMAT (tanpa shadow) — auto-HEMAT di HP tidak boleh
+       menyembunyikannya lagi. */
+    cahayaHouse.root.visible=true;
+    if(proc)proc.visible=false;
+    if(cahayaHouse.shadowQ!==quality){cahayaHouse.shadowQ=quality;
+      cahayaHouse.root.traverse(function(o){
+        if(o.isMesh){o.castShadow=quality>0;o.receiveShadow=quality>0}
+      });
+    }
     return;
   }
-  if(cahayaHouse.state!=="idle"||quality===0||typeof THREE==="undefined")return;
-  if(!heroPos||heroPos.x<28)return;
-  cahayaHouse.state="loading";
-  heroGLBLoadScript("assets/vendor/GLTFLoader.js").then(function(){
-    return heroGLBLoadModel("assets/cahaya-house/timber-house.glb");
+  if(typeof THREE==="undefined"||!heroPos)return;
+  if(heroPos.x<20){cahayaHouse.attempts=0;return} /* reset retry saat jauh */
+  if(heroPos.x<28)return;
+  if(cahayaHouse.state==="loading")return;
+  if(cahayaHouse.state==="unavailable"&&performance.now()<cahayaHouse.nextRetry)return;
+  if(cahayaHouse.attempts>=6)return;
+  cahayaHouse.state="loading";cahayaHouse.attempts++;
+  heroGLBLoadScript("assets/vendor/GLTFLoader.js?v=fix-rumah-glb-20261216").then(function(){
+    return heroGLBLoadModel("assets/cahaya-house/timber-house.glb?v=fix-rumah-glb-20261216");
   }).then(function(gltf){
     var root=gltf.scene||(gltf.scenes&&gltf.scenes[0]);
-    if(!root){cahayaHouse.state="unavailable";return}
+    if(!root)throw new Error("scene GLB kosong");
     root.scale.setScalar(0.72);
     root.position.set(50,0,-26);
-    root.rotation.y=Math.PI; /* pintu menghadap plaza (utara) */
+    root.rotation.y=Math.PI; /* pintu menghadap plaza */
     root.traverse(function(o){
       o.userData.noBatch=true;
-      if(o.isMesh){o.castShadow=quality>0;o.receiveShadow=true;o.frustumCulled=false}
+      if(o.isMesh){o.castShadow=quality>0;o.receiveShadow=quality>0;o.frustumCulled=false}
     });
-    worldGroup.add(root);
+    /* penanda kecil biar rumah tes gampang ditemukan */
+    try{
+      var lab=makeLabel("🏠 Rumah Kayu",1.9,0.55,"#fde68a");
+      lab.position.set(0,6.1,0);lab.userData.noBatch=true;root.add(lab);
+      cahayaHouse.label=lab;
+    }catch(e){}
+    if(worldGroup)worldGroup.add(root);
     cahayaHouse.root=root;cahayaHouse.state="ready";
-    if(proc)proc.visible=quality===0;
-    root.visible=quality>0;
-  }).catch(function(){cahayaHouse.state="unavailable";/* prosedural tetap tampil */});
+    var p2=window.__cahayaHouseProc;if(p2)p2.visible=false;
+    root.visible=true;
+  }).catch(function(err){
+    cahayaHouse.state="unavailable";
+    cahayaHouse.nextRetry=performance.now()+Math.min(30000,4000*cahayaHouse.attempts);
+    if(window.console)console.warn("[DesaKakang] rumah GLB gagal dimuat, retry nanti:",err&&err.message||err);
+    /* prosedural tetap tampil selama belum berhasil */
+  });
 }
 window.__cahayaHouseGLB=function(){return {state:cahayaHouse.state,
   loaded:!!cahayaHouse.root,visible:!!(cahayaHouse.root&&cahayaHouse.root.visible)}};
