@@ -3091,17 +3091,21 @@ function copySave(){
 function importSave(){
   var code=$("saveCode").value.trim();
   if(!code){toast("Tempel kode simpan dulu di kotak itu ya.");return}
+  if(code.length>262144){toast("⚠️ Kode simpan terlalu besar, tidak dimuat.");return}
   try{
     var data=JSON.parse(decodeURIComponent(escape(atob(code))));
     if(!data||!Array.isArray(data.buildings)||!data.troops)throw new Error("format salah");
-    S.gold=data.gold|0; S.elixir=data.elixir|0; S.gems=data.gems|0; S.trophies=data.trophies|0;
-    S.xp=data.xp|0; S.xpMax=data.xpMax||500; S.level=data.level||1;
+    if(!window.confirm("Muat kode simpan ini dan ganti progres desa yang sedang tampil? Progres sekarang dibackup dulu di perangkat ini."))return;
+    try{localStorage.setItem("desakakang_import_backup_v1",JSON.stringify(authSerialize()))}catch(e){}
+    var _cl=function(v,hi){v=Math.floor(Number(v)||0);return Math.max(0,Math.min(hi,v))};
+    S.gold=_cl(data.gold,99999999); S.elixir=_cl(data.elixir,99999999); S.gems=_cl(data.gems,9999999); S.trophies=_cl(data.trophies,99999);
+    S.xp=_cl(data.xp,99999999); S.xpMax=Math.max(50,_cl(data.xpMax||500,99999999)); S.level=Math.max(1,_cl(data.level||1,999));
     S.activeVillage="utama"; document.body.classList.remove("night-village"); _mainBuildingsCache=null; _mainTroopsCache=null;
     S.buildings=sanitizeBuildings(data.buildings);
     S.troops={barb:0,archer:0,giant:0,justin:0,wizard:0,dragon:0,bomber:0,sneaky:0,boxer:0,nightwitch:0};
-    Object.keys(data.troops).forEach(function(k){if(k in S.troops)S.troops[k]=data.troops[k]|0});
+    Object.keys(data.troops).forEach(function(k){if(k in S.troops)S.troops[k]=Math.max(0,Math.min(9999,Math.floor(Number(data.troops[k])||0)))});
     if(data.builder&&typeof data.builder==="object"){S.builder=data.builder;S.builder.buildings=sanitizeBuildings(data.builder.buildings);ensureBuilder()}else{S.builder={level:1,buildings:[],troops:{},versus:{trophies:0,wins:0,total:0,lastYou:0,lastFoe:0,lastResult:""}};ensureBuilder()}
-    S.spells={lightning:0,heal:0,invis:0}; if(data.spells){S.spells.lightning=data.spells.lightning|0;S.spells.heal=data.spells.heal|0;S.spells.invis=data.spells.invis|0}
+    S.spells={lightning:0,heal:0,invis:0}; if(data.spells){var _cs=function(v){return Math.max(0,Math.min(999,Math.floor(Number(v)||0)))};S.spells.lightning=_cs(data.spells.lightning);S.spells.heal=_cs(data.spells.heal);S.spells.invis=_cs(data.spells.invis)}
     S.campaign=(data.campaign&&data.campaign.stars)?data.campaign:{stars:{}};
     if(data.war&&typeof data.war==="object"){S.war=data.war;ensureWar()}else{S.war=defaultWarState()}
     if(data.horde&&typeof data.horde==="object"){S.horde=data.horde;ensureHorde()}else{S.horde=defaultHordeState()}
@@ -3287,10 +3291,9 @@ function initVillage3D(){
   var sun=new THREE.DirectionalLight(0xfff2cc,1.18); sun.position.set(10,18,8); sun.castShadow=true; sun.shadow.mapSize.width=window.__perfShadow||768; sun.shadow.mapSize.height=window.__perfShadow||768; sun.shadow.camera.left=-14; sun.shadow.camera.right=14; sun.shadow.camera.top=14; sun.shadow.camera.bottom=-14; sun.shadow.bias=-0.0004; if('normalBias' in sun.shadow)sun.shadow.normalBias=0.03; if('radius' in sun.shadow)sun.shadow.radius=4; scene.add(sun);
   var hemi=new THREE.HemisphereLight(0xbfefff,0x4a7c2f,0.55); scene.add(hemi);
   /* === Langit gradasi 3D (kubah shader) === */
-  var skyUni={top:{value:new THREE.Color(0x2b6fd2)},mid:{value:new THREE.Color(0x87CEEB)},bot:{value:new THREE.Color(0xd9f2c2)}};
+  var skyUni={top:{value:new THREE.Color(0x3565c4)},mid:{value:new THREE.Color(0x93c9e8)},bot:{value:new THREE.Color(0xf2e3b3)}};
   var skyDome=new THREE.Mesh(new THREE.SphereGeometry(68,28,14),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.1?mix(mid,top,smoothstep(0.1,0.65,h)):mix(bot,mid,smoothstep(-0.3,0.1,h));gl_FragColor=vec4(c,1.0);}'}));
-  scene.add(skyDome); scene.fog=new THREE.Fog(0xa8d8ea,30,58);
-  try{if(window.DKPoster)DKPoster.attach('village',scene,renderer,camera)}catch(e){}
+  scene.add(skyDome); scene.fog=new THREE.Fog(0xb8d3e6,30,58);
   /* === Tekstur prosedural nyata: kayu, batu, daun, genteng, rumput, tanah ===
      Digambar per piksel di canvas (serat & corak acak), lalu ditempel sebagai
      map di material — permukaan tidak lagi polos/datar. Basisnya terang supaya
@@ -3316,7 +3319,7 @@ function initVillage3D(){
   window.__realSetTime=function(mode){
     if(mode==='senja'){sun.color.setHex(0xff9a3c);sun.intensity=1.02;sun.position.set(-13,6.5,7);hemi.intensity=0.38;ambLight.intensity=0.34;skyUni.top.value.setHex(0x35479e);skyUni.mid.value.setHex(0xff9a5c);skyUni.bot.value.setHex(0xffe3a3);scene.fog.color.setHex(0xf2b183);lanternBoost=1.7;renderer.toneMappingExposure=1.08}
     else if(mode==='malam'){sun.color.setHex(0x9db8ff);sun.intensity=0.42;sun.position.set(-8,16,-7);hemi.intensity=0.22;ambLight.intensity=0.2;skyUni.top.value.setHex(0x070d24);skyUni.mid.value.setHex(0x1d2f52);skyUni.bot.value.setHex(0x274435);scene.fog.color.setHex(0x1d2f52);lanternBoost=3.1;renderer.toneMappingExposure=0.96}
-    else{sun.color.setHex(0xfff2cc);sun.intensity=1.18;sun.position.set(10,18,8);hemi.intensity=0.55;ambLight.intensity=0.5;skyUni.top.value.setHex(0x2b6fd2);skyUni.mid.value.setHex(0x87CEEB);skyUni.bot.value.setHex(0xd9f2c2);scene.fog.color.setHex(0xa8d8ea);lanternBoost=1;renderer.toneMappingExposure=1.14}
+    else{sun.color.setHex(0xfff2cc);sun.intensity=1.18;sun.position.set(10,18,8);hemi.intensity=0.55;ambLight.intensity=0.5;skyUni.top.value.setHex(0x3565c4);skyUni.mid.value.setHex(0x93c9e8);skyUni.bot.value.setHex(0xf2e3b3);scene.fog.color.setHex(0xb8d3e6);lanternBoost=1;renderer.toneMappingExposure=1.14}
   };
   function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m}
   function cyl(rt,rb,h,c,x,y,z,parent,seg){var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||14),mat(c));m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m}
@@ -3707,7 +3710,6 @@ function initVillage3D(){
     /* napas idle saat aksi diam (wave/shield/thunder) */
     if(!moving)headG.rotation.x+=Math.sin(t*2.1)*0.03*DKAnim.secondary();
     blade.material.emissiveIntensity=0.55+Math.sin(t*4)*0.25;
-    try{if(window.DKPoster)DKPoster.tick('village',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
   animate();
@@ -3890,7 +3892,6 @@ container.appendChild(renderer.domElement);fitCamera();
     bSkyUni={top:{value:new THREE.Color(0x1e1148)},mid:{value:new THREE.Color(0x5b3f96)},bot:{value:new THREE.Color(0xc96a3e)}};
     var bSky=new THREE.Mesh(new THREE.SphereGeometry(68,28,14),new THREE.ShaderMaterial({uniforms:bSkyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.1?mix(mid,top,smoothstep(0.1,0.65,h)):mix(bot,mid,smoothstep(-0.3,0.1,h));gl_FragColor=vec4(c,1.0);}'}));
     scene.add(bSky); scene.fog=new THREE.Fog(0x3b2a63,24,64);
-    try{if(window.DKPoster)DKPoster.attach('battle',scene,renderer,camera)}catch(e){}
     window.__battleRealSetTime=function(mode){
       if(!bSun||!bSkyUni)return;
       if(mode==='senja'){bSun.color.setHex(0xff9a5c);bSun.intensity=1.0;bSkyUni.top.value.setHex(0x1e1148);bSkyUni.mid.value.setHex(0x5b3f96);bSkyUni.bot.value.setHex(0xc96a3e);scene.fog.color.setHex(0x3b2a63)}
@@ -4238,7 +4239,6 @@ function makeEnemyBuilding(type,level){
     var pip=new THREE.Mesh(sharedGeo('pip',function(){return new THREE.SphereGeometry(0.07,8,8)}),basicMat(0xFFD700));
     pip.position.set(-0.5+li*0.25,0.34,0.86);g.add(pip);
   }
-  try{if(window.DKPoster)DKPoster.buildingTrim(g,box,cone,true,type,'battle')}catch(e){}
   var bar=makeHpBar((type==='townhall'||type==='builderhall')?1.25:0.92);
   bar.position.y=(type==='townhall'||type==='builderhall'?4.05:type==='tower'||type==='clocktower'||type==='firecracker'?3.75:2.55);
   g.add(bar);
@@ -4425,7 +4425,6 @@ function addRubble(x,z,type){
     var ubar=makeHpBar(type==='justin'?0.85:type==='giant'||type==='dragon'?0.8:0.62);
   ubar.position.y=(type==='giant'?2.35:type==='dragon'?2.1:type==='justin'?2.15:1.85);
   g.add(ubar);g.userData.bar=ubar;g.userData.barFill=ubar.userData.fill;
-  try{if(window.DKPoster)DKPoster.unitTrim(g,box,cone,false,type,'battle')}catch(e){}
   batchStatic(g);
   /* shadow caster pasukan: hanya badan terbesar, anggota badan tidak */
   var bigMesh=null,bigR=-1;
@@ -4746,7 +4745,6 @@ p.m.position.y+=Math.sin(p.t*Math.PI)*p.arc;
       if(q.kind==='spark'){q.vel.y-=6*dt;q.m.material.opacity=1-q.life/q.max}
       else{q.m.scale.setScalar(1+q.life*1.2);q.m.material.opacity=0.55*(1-q.life/q.max)}
     }
-    try{if(window.DKPoster)DKPoster.tick('battle',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
 
@@ -4905,7 +4903,6 @@ scene.add(new THREE.AmbientLight(0xC4B5FD,0.42));
     var skyUni={top:{value:new THREE.Color(0x170B36)},mid:{value:new THREE.Color(0x4C1D95)},bot:{value:new THREE.Color(0xF97316)}};
     var sky=new THREE.Mesh(new THREE.SphereGeometry(70,24,12),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.12?mix(mid,top,smoothstep(0.12,0.65,h)):mix(bot,mid,smoothstep(-0.25,0.12,h));gl_FragColor=vec4(c,1.0);}'}));
     scene.add(sky); scene.fog=new THREE.Fog(0x3B1152,30,58);
-    try{if(window.DKPoster)DKPoster.attach('horde',scene,renderer,camera)}catch(e){}
     // bulan pucat di langit perang
     var moon=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),new THREE.MeshBasicMaterial({color:0xFEF9C3,fog:false}));
     moon.position.set(-20,17,-34); moon.lookAt(0,2,0); scene.add(moon);
@@ -5038,7 +5035,6 @@ function makeVillageBuilding(type,level){
   winM2.position.set(0.42,0.78,0.72);g.add(winM2);
 }
 for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH',function(){return new THREE.SphereGeometry(0.07,8,8)}),basicMatH(0xFFD700));pip.position.set(-0.5+li*0.25,0.3,0.88);g.add(pip)}
-    try{if(window.DKPoster)DKPoster.buildingTrim(g,box,cone,false,type,'horde')}catch(e){}
     var bar=makeHpBar(1); bar.position.y=(type==='townhall'?3.45:type==='tower'?3.0:2.3); g.add(bar);
     g.userData.bar=bar; g.userData.barFill=bar.userData.fill;
     return g;
@@ -5094,7 +5090,6 @@ for(var li=0;li<Math.min(level,5);li++){var pip=new THREE.Mesh(sharedGeoH('pipH'
       var spear=new THREE.Group(); spear.position.set(0,-0.38,0.05); u.armR.add(spear); box(0.05,0.85,0.05,0x92400E,0,-0.15,0,spear); cone(0.07,0.24,0xD1D5DB,0,0.38,0,spear);
       g.scale.setScalar(0.88);
     }
-    try{if(window.DKPoster)DKPoster.unitTrim(g,box,cone,true,type,'horde')}catch(e){}
     batchStaticH(g);
   var bigMesh=null,bigR=-1;
   g.traverse(function(o){if(o.isMesh){var r=(o.geometry&&o.geometry.boundingSphere)?o.geometry.boundingSphere.radius:0;
@@ -5374,7 +5369,6 @@ if(rec.barFill){rec.barFill.scale.x=Math.max(0.001,frac);rec.barFill.material.co
       if(q.kind==='spark'){q.vel.y-=6*dt;q.m.material.opacity=1-q.life/q.max}
       else{q.m.scale.setScalar(1+q.life*1.2);q.m.material.opacity=0.55*(1-q.life/q.max)}
     }
-    try{if(window.DKPoster)DKPoster.tick('horde',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
   function syncUnits(list,recs,isFoe,dt,t){
@@ -5841,16 +5835,18 @@ var VFX = (function(){
     // selangkah sampai lancar (berhenti kalau pemain memilih kualitas sendiri).
     if(!window.__vfxAutoTuner){
       window.__vfxAutoTuner=true;
-      var ftN=0, ftSum=0, ftLast=0;
+      var ftN=0, ftSum=0, ftLast=0, ftBorn=Date.now(), ftCoolUntil=0;
       (function sample(now){
         requestAnimationFrame(sample);
         if(!now) return;
         var d=now-ftLast; ftLast=now;
         if(document.hidden||d<=0||d>250) return;
+        if(now-ftBorn<5000||now<ftCoolUntil){ftN=0;ftSum=0;return} /* grace boot/login/build */
         ftN++; ftSum+=d;
-        if(ftN>=30){
+        if(ftN>=60){
           var avg=ftSum/ftN; ftN=0; ftSum=0;
-          if(avg>19.5 && !userPicked && quality!=='hemat'){
+          if(avg>24 && !userPicked && quality!=='hemat'){
+            ftCoolUntil=now+10000; /* cooldown antar-langkah */
             api.setQuality(quality==='ultra'?'normal':'hemat', true);
             if(typeof toast==='function') toast('⚡ Game terasa berat di HP ini — kualitas diturunkan otomatis biar lancar. Bisa diganti lagi di panel EFEK VISUAL.');
           }
@@ -5964,6 +5960,7 @@ function authEnter(name){
   authCurrent={key:name.toLowerCase(), name:acc?acc.name:name};
   try{ localStorage.setItem(AUTH_SES, authCurrent.key); }catch(e){}
   authApply(acc?acc.data:null);
+  document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
   authSaveNow(false);
   window.__dkLoginEntered=true;
   $("authOverlay").classList.remove("open");
@@ -6003,6 +6000,7 @@ function continueSavedAccount(){
   if(!authCurrent){ toast("Belum ada sesi tersimpan. Masuk atau daftar dulu ya."); return; }
   try{var st=authLoadStore(),acc=st.accounts[authCurrent.key];
     if(acc&&acc.data)authApply(acc.data);}catch(e){}
+  document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
   window.__dkLoginEntered=true;
   $("authOverlay").classList.remove("open");
   if(window.UIAnim)UIAnim.entered();
@@ -6011,7 +6009,13 @@ function continueSavedAccount(){
   if(window.AudioSys){ AudioSys.resume(); AudioSys.play("win"); }
 }
 function playAsGuest(){
+  /* Tamu Lokal = desa baru terpisah: simpan akun lama dulu, lalu reset
+     state+identity supaya tidak mewarisi desa pemilik sebelumnya. */
+  try{ if(authCurrent) authSaveNow(false); }catch(e){}
   authCurrent=null;
+  try{ localStorage.removeItem(AUTH_SES); }catch(e){}
+  try{ authApply(null); if(typeof S!=="undefined")S.identity=null; }catch(e){}
+  document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
   window.__dkLoginEntered=true;
   $("authOverlay").classList.remove("open");
   authRefreshUI();
@@ -6159,10 +6163,9 @@ function initTactical3D(){
   scene.add(sun);
   scene.add(new THREE.HemisphereLight(0xbfefff,0x4a7c2f,0.5));
   // langit gradasi seperti scene desa lainnya
-  var skyUni={top:{value:new THREE.Color(0x2b6fd2)},mid:{value:new THREE.Color(0x87CEEB)},bot:{value:new THREE.Color(0xd9f2c2)}};
+  var skyUni={top:{value:new THREE.Color(0x3565c4)},mid:{value:new THREE.Color(0x93c9e8)},bot:{value:new THREE.Color(0xf2e3b3)}};
   var skyDome=new THREE.Mesh(new THREE.SphereGeometry(70,24,12),new THREE.ShaderMaterial({uniforms:skyUni,side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;void main(){float h=normalize(vP).y;vec3 c=h>0.1?mix(mid,top,smoothstep(0.1,0.65,h)):mix(bot,mid,smoothstep(-0.3,0.1,h));gl_FragColor=vec4(c,1.0);}'}));
   scene.add(skyDome);
-  try{if(window.DKPoster)DKPoster.attach('tactical',scene,renderer,camera)}catch(e){}
 
   function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r||0.85,metalness:0.04})}
   function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m}
@@ -6406,7 +6409,6 @@ function initTactical3D(){
       var pulse=1+Math.sin(t*4)*0.02; selFrame.scale.set(pulse,1,pulse);
     } else selFrame.visible=false;
     refreshGhost();
-    try{if(window.DKPoster)DKPoster.tick('tactical',t,dt)}catch(e){}
     renderer.render(scene,camera);
   }
   animate();
@@ -6717,6 +6719,14 @@ async function onlineAfterLogin(options){
     onlineSyncMsg("Belum ada cloud save untuk akun ini. Tekan Simpan ke Cloud untuk membuat revision pertama.");
   }
   if(typeof cloudAutoAfterLogin==="function")cloudAutoAfterLogin(row,cloudAutoLoaded,cloudAutoDeclined,options.promptLoad,cloudAutoKnown);
+  if(options.restore&&row&&!cloudAutoLoaded&&typeof cloudAuto!=="undefined"&&cloudAuto){
+    var _differs2=false; try{_differs2=JSON.stringify(row.save_data)!==JSON.stringify(authSerialize())}catch(e){}
+    if(_differs2&&(cloudAutoKnown===null||Number(row.revision)!==Number(cloudAutoKnown))){
+      cloudAuto.blocked="conflict"; cloudAuto.dirty=false;
+      if(typeof cloudAutoSetStatus==="function")cloudAutoSetStatus("conflict");
+      onlineMsg("Ada cloud save berbeda. Buka menu Online lalu pilih Muat dari Cloud atau Simpan ke Cloud manual.","info");
+    }
+  }
   onlineRender();
   onlineLoadLeaderboard(false).catch(function(){});
 }
@@ -6744,7 +6754,13 @@ function onlineGuestLogin(){
     var data=await onlineFetch("/auth/v1/signup",{method:"POST",body:{},anonymous:true});
     if(!data||!data.access_token)throw new Error("Sesi Tamu Online belum terbentuk. Coba lagi sebentar lagi.");
     onlineStoreSession(data);
-    await onlineAfterLogin({promptLoad:true});
+    /* Tamu Online BARU: reset desa/identity lokal dulu agar autosave
+       tidak mengunggah desa pemilik sebelumnya ke cloud tamu ini. */
+    try{ if(authCurrent) authSaveNow(false); }catch(e){}
+    authCurrent=null;
+    try{ localStorage.removeItem(AUTH_SES); }catch(e){}
+    try{ authApply(null); if(typeof S!=="undefined")S.identity=null; }catch(e){}
+    await onlineAfterLogin({promptLoad:false});
     onlineMsg("Tamu Online aktif. Tekan Simpan ke Cloud, lalu upgrade ke email agar tidak hilang saat ganti HP.","ok");
     document.querySelectorAll(".sheet.open").forEach(function(sh){sh.classList.remove("open")});
     window.__dkLoginEntered=true;
@@ -7351,6 +7367,7 @@ async function cloudAutoPerformSave(opts){
       var waitSec=Math.ceil((cloudAuto.nextAllowedAt-Date.now())/1000);
       throw new Error("rate_limited_save: Terlalu sering menyimpan ke cloud. Tunggu sekitar "+waitSec+" detik lalu coba lagi.");
     }
+    if(cloudAuto.blocked==="identity"||cloudAuto.blocked==="session")throw new Error("Autosave berhenti karena akun berganti. Masuk online lagi dulu supaya progres akun lain tidak tersimpan ke cloud ini.");
     if(!cloudAutoEligible())throw new Error("Profil online belum terbentuk. Tekan Simpan Profil Online dulu ya.");
     /* Simpan manual selalu boleh mencoba lagi meski exhausted
        (tetap tunduk masa tunggu rate-limit di atas). Bila gagal
@@ -7696,12 +7713,16 @@ async function onlineInit(){
     onlineState.session=stored;
     onlineState.user=stored.user||null;
     try{
-      await onlineAfterLogin({promptLoad:true});
+      /* promptLoad:false: jangan confirm cloud di atas gerbang login;
+         cloud berbeda ditandai conflict-blocked di onlineAfterLogin. */
+      await onlineAfterLogin({promptLoad:false,restore:true});
       onlineMsg("Sesi online sebelumnya dipulihkan.","info");
     }catch(e){
-      onlineStoreSession(null);
-      onlineState.profile=null; onlineState.revision=null;
-      onlineMsg("Sesi online lama tidak bisa dipulihkan. "+onlineFriendlyError(e),"err");
+      /* Offline/gangguan jaringan BUKAN sesi invalid: pertahankan refresh
+         token (Tamu Online tidak bisa dipulihkan bila terhapus). */
+      var invalid=e&&(e.status===400||e.status===401);
+      if(invalid){ onlineStoreSession(null); onlineState.profile=null; onlineState.revision=null; }
+      onlineMsg(invalid?("Sesi online lama tidak bisa dipulihkan. "+onlineFriendlyError(e)):("Koneksi bermasalah, sesi online dipertahankan. Game lokal tetap bisa dimainkan; coba lagi saat jaringan stabil."),"err");
     }
   }
   onlineState.ready=true;
@@ -9495,8 +9516,8 @@ function portalModel(night){
   });
   registerGlow(g,-2.45,0.7,-0.7,1.5,0xc084fc,0.4);
   registerGlow(g,2.45,0.7,-0.7,1.5,0xc084fc,0.4);
-  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:0xa855f7,transparent:true,opacity:0.6,depthWrite:false}));
-  glow.scale.set(6.2,6.2,1);glow.position.set(0,2.15,0);g.add(glow);
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:0xa855f7,transparent:true,opacity:0.5,depthWrite:false}));
+  glow.scale.set(5.4,5.4,1);glow.position.set(0,2.15,0);g.add(glow);
   var light=new THREE.PointLight(0xa855f7,night?1.7:1.35,14,1.6);
   light.position.set(0,2.4,1.1);g.add(light);
   /* partikel ungu naik (existing, dipertahankan) */
@@ -9508,7 +9529,7 @@ function portalModel(night){
   var geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
   var pts=new THREE.Points(geo,new THREE.PointsMaterial({
-    color:0xd8b4fe,size:0.14,map:TEX.glow,transparent:true,opacity:0.9,depthWrite:false,
+    color:0xe9d5ff,size:0.11,map:TEX.glow,transparent:true,opacity:0.75,depthWrite:false,
     blending:THREE.AdditiveBlending}));
   g.add(pts);
   var label=makeLabel("🌀 Portal Petualangan",7.42,1.05,"#e9d5ff");g.add(label);
@@ -9522,7 +9543,7 @@ function buildOutsideWorld(night){
   worldColliders=[];outsideDetail=[];
   var seed=20261213;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
   function flat(geo,material,x,z,y){var m=addMesh(worldGroup,geo,material,x,y||0.025,z,false);m.rotation.x=-Math.PI/2;m.receiveShadow=true;return m}
-  function road(w,d,x,z,rot){var m=flat(new THREE.PlaneGeometry(w,d),mat(night?0x8a7a72:0xd8c2a4,{map:"dirt",rough:1}),x,z,0.03);if(rot)m.rotation.z=rot;return m}
+  function road(w,d,x,z,rot){var m=flat(new THREE.PlaneGeometry(w,d),mat(night?0x8a7a72:0xe3cda6,{map:"dirt",rough:1}),x,z,0.03);if(rot)m.rotation.z=rot;return m}
   road(4.2,39,0,-38.5);road(23,3.2,-11.5,-31);road(17,3.2,8.5,-33);road(23,3.2,-11.5,-47);
   flat(new THREE.CircleGeometry(9,28),mat(night?0x4a2b55:0x7c4a72,{rough:1}),-23,-31,0.028);
   flat(new THREE.CircleGeometry(10,28),mat(night?0x27365e:0x365f7a,{rough:1}),23,-33,0.028);
@@ -9591,7 +9612,7 @@ function buildOutsideWorld(night){
    var waterM=mat(night?0x2dd4bf:0x5eead4,{rough:0.12,metal:0.25,emissive:0x0f766e,emissiveI:night?0.85:0.55,opacity:0.94});
    /* tanah & jalan setapak dari Jalan Portal ke gerbang pemandian */
    flat(new THREE.CircleGeometry(10,30),mat(night?0x1f3d3a:0x2f5b52,{rough:1}),23,-50,0.028);
-   var sp=flat(new THREE.PlaneGeometry(19,3.0),mat(night?0x8a7a72:0xd8c2a4,{map:"dirt",rough:1}),8.6,-48.6,0.032);
+   var sp=flat(new THREE.PlaneGeometry(19,3.0),mat(night?0x8a7a72:0xe3cda6,{map:"dirt",rough:1}),8.6,-48.6,0.032);
    sp.rotation.z=Math.atan2(-50+47,17.8-0)-0.06;
    /* dek kayu: papan instanced */
    var planks=[];
@@ -9695,11 +9716,11 @@ function buildOutsideWorld(night){
 function buildEnvironment(night){
   /* tanah rumput + jalan tanah */
   var ground=addMesh(worldGroup,new THREE.PlaneGeometry(84,96),
-    mat(night?0x667a72:0xb9c4a8,{map:"grass",rough:1}),0,0,-18,false);
+    mat(night?0x5d7268:0x9fbf7a,{map:"grass",rough:1}),0,0,-18,false);
   ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;
   function path(w,d,x,z){
     var p=addMesh(worldGroup,new THREE.PlaneGeometry(w,d),
-      mat(night?0x8a7a72:0xd8c2a4,{map:"dirt",rough:1}),x,0.02,z,false);
+      mat(night?0x8a7a72:0xe3cda6,{map:"dirt",rough:1}),x,0.02,z,false);
     p.rotation.x=-Math.PI/2;p.receiveShadow=true;return p;
   }
   path(3.4,40,0,1.5);            /* jalan utama utara-selatan ke portal */
@@ -10448,9 +10469,9 @@ function buildSky(night){
   var skyMat=new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,fog:false,
     uniforms:{
-      top:{value:new THREE.Color(night?0x10082e:0x241452)},
-      mid:{value:new THREE.Color(night?0x2c1c55:0x68449e)},
-      bot:{value:new THREE.Color(night?0x4c2c68:0xd97c4a)}
+      top:{value:new THREE.Color(night?0x10082e:0x2a1a63)},
+      mid:{value:new THREE.Color(night?0x2c1c55:0x7452b8)},
+      bot:{value:new THREE.Color(night?0x4c2c68:0xe88a4e)}
     },
     vertexShader:"varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
     fragmentShader:"uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;"+
@@ -10462,8 +10483,8 @@ function buildSky(night){
     {emissive:night?0xd9d29a:0xff8c3c,emissiveI:1.6,rough:1}),night?-38:-34,night?34:24,-62,false);
   orb.material=new THREE.MeshBasicMaterial({color:night?0xf5f3ce:0xffc98a,fog:false});
   var og=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,
-    color:night?0xe7e5c8:0xff9a5c,transparent:true,opacity:0.8,depthWrite:false,fog:false}));
-  og.scale.set(26,26,1);og.position.copy(orb.position);worldGroup.add(og);
+    color:night?0xe7e5c8:0xff9a5c,transparent:true,opacity:0.65,depthWrite:false,fog:false}));
+  og.scale.set(22,22,1);og.position.copy(orb.position);worldGroup.add(og);
   /* awan */
   cloudList=[];
   for(var i=0;i<(quality===0?5:8);i++){
@@ -10987,7 +11008,6 @@ function buildHero(){
   heroGroup.add(targetRing);
   heroGroup.position.set(heroPos.x,0,heroPos.z);
   heroGroup.rotation.y=heroAngle;
-  try{if(window.DKPoster)DKPoster.heroTrim(heroParts,function(p,w,h,d,m,x,y,z,c){return ell(p,0.5,m,x,y,z,w,h,d,c,14)},mat)}catch(e){}
   scene.add(heroGroup);
   batchStatic(heroGroup);
   try{if(window.DKWardrobe)DKWardrobe.applyJelajah(heroGroup)}catch(e){}
@@ -11002,15 +11022,15 @@ function buildWorld(){
   if(worldGroup)disposeGroup(worldGroup);
   smokeEmitters=[];swayList=[];portalFx=null;glowList=[];
   worldGroup=new THREE.Group();scene.add(worldGroup);
-  scene.fog=new THREE.Fog(night?0x241843:0x3b2a63,38,118);
+  scene.fog=new THREE.Fog(night?0x241843:0x43306e,40,110);
   if(hemiLight){
-    hemiLight.color.set(night?0x8b7fd4:0xa78bdb);
-    hemiLight.groundColor.set(night?0x2e2a3a:0x4a3421);
-    hemiLight.intensity=night?0.6:0.72;
+    hemiLight.color.set(night?0x8b7fd4:0xb7a6e8);
+    hemiLight.groundColor.set(night?0x2e2a3a:0x3d4a2e);
+    hemiLight.intensity=night?0.6:0.62;
   }
   if(sunLight){
-    sunLight.color.set(night?0xb9a8ff:0xffb37a);
-    sunLight.intensity=night?0.68:1.08;
+    sunLight.color.set(night?0xb9a8ff:0xffc07d);
+    sunLight.intensity=night?0.68:1.18;
     sunLight.position.set(night?-16:-20,night?24:19,-14);
   }
   buildEnvironment(night);
@@ -11019,7 +11039,7 @@ function buildWorld(){
   buildBuildings(night);
   buildNPCs();
   if(!dragonGroup||!dragonGroup.parent){
-    var dm=dragonModel();try{if(window.DKPoster)DKPoster.dragonTrim(dm,bx,cone,mat)}catch(e){}dragonParts=dm;dragonGroup=dm.group;scene.add(dragonGroup);
+    var dm=dragonModel();dragonParts=dm;dragonGroup=dm.group;scene.add(dragonGroup);
   }
 }
 function applyQuality(q){
@@ -11029,7 +11049,7 @@ function applyQuality(q){
   var phone=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760;
   /* Performa HP: NORMAL 1.25->1.1 (-23% piksel), ULTRA 1.5->1.25,
      HEMAT 0.85. Mood ungu-emas dari warna/emissive, bukan resolusi. */
-  renderer.setPixelRatio(Math.min(dpr,quality===2?(phone?1.25:1.5):quality===1?(phone?1.1:1.2):0.85));
+  renderer.setPixelRatio(Math.min(dpr,quality===2?(phone?1.25:1.5):quality===1?(phone?1.0:1.2):0.85));
   renderer.shadowMap.enabled=quality>0;
   var wantShadowType=quality===2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   if(renderer.shadowMap.type!==wantShadowType){
@@ -11040,7 +11060,7 @@ function applyQuality(q){
   }
   if(sunLight){
     sunLight.castShadow=quality>0;
-    var sz=quality===2?(phone?1024:2048):768;
+    var sz=quality===2?(phone?1024:2048):512;
     if(sunLight.shadow.mapSize.x!==sz){
       sunLight.shadow.mapSize.set(sz,sz);
       if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null}
@@ -11058,7 +11078,7 @@ window.__jelajahInfo=function(){
     if(vis&&(o.isMesh||o.isPoints||o.isSprite||o.isLineSegments)){main++;if(o.castShadow)shadow++}});
   return {main:main,shadow:shadow,total:main+shadow,quality:quality,
     infoCalls:renderer.info?renderer.info.render.calls:null,
-    poster:(window.DKPoster&&DKPoster.info)?DKPoster.info():null};
+    poster:null};
 };
 function resizeRenderer(){
   if(!renderer)return;
@@ -11076,16 +11096,16 @@ function initScene(){
   try{
     renderer.outputEncoding=THREE.sRGBEncoding;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.08;
+    renderer.toneMappingExposure=1.12;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     $("jelCanvasWrap").appendChild(renderer.domElement);
     renderer.domElement.addEventListener("webglcontextlost",function(e){e.preventDefault();webglFailed=true;pendingLoginEnterUntil=0;if(active)exitJelajah(false);if(typeof toast==="function")toast("🌍 Grafis 3D kehabisan memori — kembali ke Mode Desa, progres aman. Muat ulang halaman untuk coba Jelajah lagi.")});
     scene=new THREE.Scene();
     camera=new THREE.PerspectiveCamera(58,window.innerWidth/window.innerHeight,0.1,240);
-    hemiLight=new THREE.HemisphereLight(0xa78bdb,0x4a3421,0.72);
+    hemiLight=new THREE.HemisphereLight(0xb7a6e8,0x3d4a2e,0.62);
     scene.add(hemiLight);
-    sunLight=new THREE.DirectionalLight(0xffb37a,1.08);
+    sunLight=new THREE.DirectionalLight(0xffc07d,1.18);
     sunLight.position.set(-20,19,-14);
     sunLight.castShadow=true;
     sunLight.shadow.camera.left=-42;sunLight.shadow.camera.right=42;
@@ -11094,13 +11114,12 @@ function initScene(){
     sunLight.shadow.bias=-0.0006;
     sunLight.shadow.mapSize.set(768,768);
     scene.add(sunLight);scene.add(sunLight.target);
-    var fill=new THREE.DirectionalLight(0x8b7fd4,0.38);
+    var fill=new THREE.DirectionalLight(0x7dd3fc,0.30);
     fill.position.set(-14,18,20);scene.add(fill);
     var coarse=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
     applyQuality(qualityPicked?quality:(coarse||window.innerWidth<760?1:2));
     buildWorld();
     buildHero();
-    try{if(window.DKPoster)DKPoster.attach("jelajah",scene,renderer,camera)}catch(e){}
     window.addEventListener("resize",resizeRenderer);
     return true;
   }catch(e){
@@ -11346,9 +11365,9 @@ function animate(now){
      1,2 dtk -> PR 1.1/0.95/0.85 + shadow 512; masih berat -> HEMAT. */
   if(rawMs>0&&rawMs<250)frameMsEMA=frameMsEMA*0.88+rawMs*0.12;
   fpsEMA=1000/Math.max(frameMsEMA,1);
-  if(quality>0&&frameMsEMA>20){
+  if(quality>0&&frameMsEMA>24){
     if(!perfSlowSince)perfSlowSince=now;
-    else if(now-perfSlowSince>(frameMsEMA>32?450:800)){
+    else if(now-perfSlowSince>(frameMsEMA>36?700:1400)){
       perfSlowSince=0;frameMsEMA=20;
       if(quality===1&&perfStep<2){
         perfStep++;
@@ -11724,7 +11743,6 @@ function animate(now){
     var pScale=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
     for(var pm=0;pm<pointMats.length;pm++)pointMats[pm].uniforms.uScale.value=pScale;
   }
-  try{if(window.DKPoster&&(quality===2||ambientRun))DKPoster.tick('jelajah',t,Math.max(dt,adt),quality)}catch(e){}
   if(worldGroup)worldGroup.visible=!window.__dkDungeonInterior;
   renderer.render(scene,camera);
 }
@@ -11924,7 +11942,9 @@ function bindInput(){
   $("jelFlyLand").onclick=function(){flyLand()};
   $("jelFlyMin").onclick=function(){flyDockMin=true};
   $("jelFlyPill").onclick=function(){flyDockMin=false};
+  window.__dkResetDragon=function(){riding=false;flyAlt=0;flyTarget=0;flyLanding=false;try{document.body.classList.remove("dk-flying");document.body.dataset.dkFlying="0"}catch(e){}};
   $("jelDragonBtn").onclick=function(){
+    if(window.__dkDungeonInterior){if(typeof toast==="function")toast("🐉 Naga tidak bisa terbang di dalam dungeon. Selesaikan dungeon dulu ya.");return}
     if(riding&&flyAlt>0.4){flyLand();
       if(typeof toast==="function")toast("🛬 Naga landing dulu sebelum turun…");return}
     riding=!riding;
@@ -15308,7 +15328,7 @@ function init(){
   }
   if(typeof window.openOnlineAccount==="function"&&!window.__dkOpenOnlineWrapped){
     var oldOnline=window.openOnlineAccount;window.__dkOpenOnlineWrapped=true;
-    window.openOnlineAccount=function(){openDetail("dkDetailProfil");return oldOnline.apply(this,arguments)};
+    window.openOnlineAccount=function(){var g=$("authOverlay");if(!(g&&g.classList.contains("open")&&!window.__dkLoginEntered))openDetail("dkDetailProfil");return oldOnline.apply(this,arguments)};
   }
   /* Sembunyikan bottom nav saat layar penuh/login aktif. */
   function syncNav(){
@@ -22240,7 +22260,7 @@ function startRun(){var d=ensureDungeon();
  if(run.active)return false;
  if(cooldownLeft()>0){say("⏳ Dungeon cooldown: "+fmtWait(cooldownLeft())+" lagi.");return false}
  var p=heroPos();if(!p){say("🌍 Masuk Mode Jelajah dulu untuk masuk dungeon.");return false}
- dismount("dungeon");insideHouse=false;
+ dismount("dungeon");insideHouse=false;if(window.__dkResetDragon)window.__dkResetDragon();
  d.runs++;run.active=true;run.level=Math.max(1,Math.min(d.unlockedLevel,d.level||1));run.room=1;run.enteredRoom=1;run.gateSince=0;run.heroMax=heroMaxHp();run.heroHp=run.heroMax;
  run.enemies=[];run.projectiles=[];run.telegraphs=[];run.chestReady=false;run.claimed=false;
  run.phase=1;run.bossRef=null;run.addsSpawned=false;run.spellCd={};
@@ -23450,8 +23470,6 @@ function init(){ensureAll();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
-</script>
-</script>
 </script>
 <!-- Identitas tamu jelas + login rapi + admin tersembunyi.
      Main Sekarang = Tamu Online BARU terpisah (nama acak Tamu-XXXX),
@@ -24824,5 +24842,26 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 body.dk-social-near #dkTirtaBtn{display:none!important}
 @media(max-width:360px){#jelRes{width:108px!important;max-width:108px!important}#jelRes .jel-pill{max-width:108px!important}#dkSocialJoinBtn,#dkPemandianBtn,#dkTirtaBtn{width:min(164px,calc(100dvw - 204px))!important;max-width:min(164px,calc(100dvw - 204px))!important;font-size:11.5px!important}}
 </style>
+<!-- Audit+visual 2026-12-16: HUD portrait tidak ketutup, toast di atas hotbar,
+     arbitrase tombol konteks tengah, backdrop panel di atas Jelajah,
+     dungeon/terbang bersih, boss tidak tabrakan caption. -->
+<style id="dkAuditVisual20261216">
+body:has(#jelajahRoot.open) .toast{bottom:calc(var(--dk-edge-b,6px) + 240px)!important;max-width:min(92vw,calc(100dvw - 120px))!important;z-index:98!important}
+#dkPanelBackdrop,#dkKotaBackdrop,#dkDHBackdrop{z-index:41!important}
+body:has(#dkTirtaBtn.show) #jelActionBtn{display:none!important}
+body:has(#dkKotaBtn.show) #dkAktBtn{display:none!important}
+body:has(#dkPemandianBtn.show) #dkAktBtn{display:none!important}
+body.dk-dungeon-active #dkTasBtn,body.dk-dungeon-active #dkKebunBtn,body.dk-dungeon-active #dkNpcBtn,body.dk-dungeon-active #dkTirtaBtn,body.dk-dungeon-active #dkFarmNpcBtn,body.dk-dungeon-active #dkSocialJoinBtn,body.dk-dungeon-active #dkSocialCaption{display:none!important}
+body.dk-flying #dkTasBtn,body.dk-flying #dkKebunBtn,body.dk-flying #dkTirtaBtn,body.dk-flying #dkFarmNpcBtn,body.dk-flying #dkSocialCaption{display:none!important}
+body.dk-boss-active #dkSocialCaption{display:none!important}
+.jel-card{background:linear-gradient(160deg,rgba(32,20,66,.92),rgba(58,32,110,.88))!important}
+#jelHpFill{background:linear-gradient(90deg,#16a34a,#a3e635)!important}
+.jel-bar{box-shadow:inset 0 1px 2px rgba(0,0,0,.45)}
+#dkBottomNav{background:linear-gradient(180deg,rgba(43,26,84,.97),rgba(18,10,38,.97))!important}
+.sheet-box{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}
+</style>
+<script id="dkAuditVisual20261216Script">
+(function(){var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","audit-visual-20261216");window.__dkBuild="audit-visual-20261216";})();
+</script>
 </body>
 </html>
