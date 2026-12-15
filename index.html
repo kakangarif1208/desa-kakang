@@ -8627,7 +8627,7 @@ function drawWorldMap(){
  c.fillStyle="#ffb800";c.strokeStyle="#451a03";c.beginPath();c.moveTo(0,-10);c.lineTo(7,8);c.lineTo(0,4);c.lineTo(-7,8);c.closePath();c.fill();c.stroke();c.restore();
  c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="right";c.fillText("U ↑",W-8,16);
  var box=$("jelWorldBtns");
- if(box){box.innerHTML="";var cur=zoneAt(heroPos.x,heroPos.z);WORLD_ZONES.forEach(function(zn){
+ if(box){box.innerHTML="";var cur=zoneAt(heroPos.x,heroPos.z);var ordered=WORLD_ZONES.slice().sort(function(a,b){var rank=function(z){return z.id==="cahaya"?0:z.id==="jembatan"?1:2};return rank(a)-rank(b)});ordered.forEach(function(zn){
   var b=document.createElement("button");b.className="jel-menubtn jel-zonebtn"+(zn.id===cur.id?" gold":"");
   b.innerHTML=zn.icon+" "+zn.name+(zn.id===cur.id?" 📍 Kamu di sini":"")+"<small>"+zn.desc+"</small>";
   b.onclick=function(){closePanels(null);teleportWorld(zn.id)};box.appendChild(b);
@@ -9565,7 +9565,7 @@ function buildOutsideWorld(night){
   flat(new THREE.CircleGeometry(10.5,28),mat(night?0x2b214d:0x44356e,{rough:1}),-23,-50,0.028);
   var lake=flat(new THREE.CircleGeometry(6.4,36),mat(night?0x273b8f:0x2563eb,{rough:0.12,metal:0.3,emissive:0x6d28d9,emissiveI:0.38,opacity:0.94}),23,-33,0.055);
   swayList.push({o:lake,ph:1.3,amp:0.025,axis:"pond"});
-  worldColliders.push({x:23,z:-33,r:6.15});
+  worldColliders.push({x:23,z:-33,r:6.15,lane:true}); /* jalur papan ke jembatan bebas */
   /* penanda zona + papan nama */
   WORLD_ZONES.slice(2).forEach(function(zn){
     var ring=flat(new THREE.RingGeometry(1.15,1.42,32),mat(0xffb800,{emissive:0x92600a,emissiveI:0.65,rough:0.35}),zn.tx,zn.tz,0.07);
@@ -9737,14 +9737,16 @@ function buildOutsideWorld(night){
    flat(new THREE.PlaneGeometry(6.4,34),mat(night?0x1d4ed8:0x38bdf8,{rough:0.12,metal:0.3,emissive:0x1d4ed8,emissiveI:night?0.55:0.35,opacity:0.94}),38,-36,0.045);
    road(13.5,3.4,40,-33);road(15,3.2,52,-33);road(3.2,22,56,-33);
    /* dek jembatan papan + rel */
-   var planks=[];for(var px=29.5;px<=46.5;px+=0.62)planks.push([px,0.16,-33,1,0,0,0,1]);
+   var planks=[];for(var px=16.8;px<=46.5;px+=0.62)planks.push([px,0.16,-33,1,0,0,0,1]);
    instanced(new THREE.BoxGeometry(0.54,0.18,3.6),wood,planks,false);
+   var railPosts=[];
    [-34.85,-31.15].forEach(function(rz){
-    bx(worldGroup,17.5,0.14,0.14,woodD,38,1.05,rz,false);
-    bx(worldGroup,17.5,0.1,0.1,woodD,38,0.62,rz,false);
-    for(var rx=30;rx<=46;rx+=2.3){bx(worldGroup,0.14,1.05,0.14,woodD,rx,0.55,rz,false);
+    bx(worldGroup,30.5,0.14,0.14,woodD,31.5,1.05,rz,false);
+    bx(worldGroup,30.5,0.1,0.1,woodD,31.5,0.62,rz,false);
+    for(var rx=17;rx<=46;rx+=2.3){railPosts.push([rx,0.55,rz,1]);
      worldColliders.push({x:rx,z:rz,r:0.3});}
    });
+   instanced(new THREE.BoxGeometry(0.14,1.05,0.14),woodD,railPosts,false);
    [[30,-35.2],[30,-30.8],[46,-35.2],[46,-30.8]].forEach(function(p){
     cyl(worldGroup,0.17,0.22,2.6,woodD,p[0],1.3,p[1],9);
     bx(worldGroup,0.46,0.42,0.46,mat(0xfde68a,{emissive:0xf59e0b,emissiveI:night?1.5:0.9,rough:0.4}),p[0],2.85,p[1],false);
@@ -9752,7 +9754,7 @@ function buildOutsideWorld(night){
     worldColliders.push({x:p[0],z:p[1],r:0.38});
    });
    var bsign=makeLabel("🌉 Jembatan Cahaya → Desa Cahaya",4.6,0.95,"#ffffff");
-   bsign.position.set(31.5,3.9,-33);worldGroup.add(bsign);
+   bsign.position.set(18.5,3.9,-33);worldGroup.add(bsign);
    var bsign2=makeLabel("🏡 ← Desa Kakang",3.6,0.85,"#fde68a");
    bsign2.position.set(45,3.9,-33);worldGroup.add(bsign2);
    /* collider sungai: kecuali jalur jembatan |z+33|<1.9 */
@@ -11150,7 +11152,7 @@ function applyQuality(q){
   var phone=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||window.innerWidth<760;
   /* Performa HP: NORMAL 1.25->1.1 (-23% piksel), ULTRA 1.5->1.25,
      HEMAT 0.85. Mood ungu-emas dari warna/emissive, bukan resolusi. */
-  renderer.setPixelRatio(Math.min(dpr,quality===2?(phone?1.25:1.5):quality===1?(phone?1.0:1.2):0.85));
+  renderer.setPixelRatio(Math.min(dpr,quality===2?(phone?1.15:1.5):quality===1?(phone?0.92:1.2):0.78)); /* HP lebih ringan */
   renderer.shadowMap.enabled=quality>0;
   var wantShadowType=quality===2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   if(renderer.shadowMap.type!==wantShadowType){
@@ -11243,6 +11245,7 @@ function collide(pos,radius){
   }
   if(pos.z>-19)pos.x=clamp(pos.x,-18.4,18.4);
   worldColliders.forEach(function(c){
+    if(c.lane&&pos.x>15.5&&Math.abs(pos.z+33)<1.85)return; /* dek papan Danau->Jembatan */
     var dx=pos.x-c.x,dz=pos.z-c.z,d=Math.hypot(dx,dz),min=c.r+radius;
     if(d>0.001&&d<min){pos.x=c.x+dx/d*min;pos.z=c.z+dz/d*min}
     else if(d<=0.001)pos.x=c.x+min;
@@ -11469,13 +11472,13 @@ function animate(now){
      1,2 dtk -> PR 1.1/0.95/0.85 + shadow 512; masih berat -> HEMAT. */
   if(rawMs>0&&rawMs<250)frameMsEMA=frameMsEMA*0.88+rawMs*0.12;
   fpsEMA=1000/Math.max(frameMsEMA,1);
-  if(quality>0&&frameMsEMA>24){
+  if(quality>0&&frameMsEMA>22){
     if(!perfSlowSince)perfSlowSince=now;
     else if(now-perfSlowSince>(frameMsEMA>36?700:1400)){
       perfSlowSince=0;frameMsEMA=20;
       if(quality===1&&perfStep<2){
         perfStep++;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfStep===1?0.85:0.75));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,perfStep===1?0.8:0.7));
         if(perfStep===2&&sunLight&&sunLight.shadow.mapSize.x>512){
           sunLight.shadow.mapSize.set(512,512);
           if(sunLight.shadow.map){sunLight.shadow.map.dispose();sunLight.shadow.map=null;}
@@ -11672,7 +11675,7 @@ function animate(now){
     }
     n.parts.group.position.set(n.pos.x,0,n.pos.z);
     n.parts.group.rotation.y=n.angle;
-    if(ambientRun&&Math.hypot(n.pos.x-heroPos.x,n.pos.z-heroPos.z)<28)animateCharacter(n.parts,t,sp,0,"",Math.max(dt,adt)); /* NPC jauh: pose dilewati */
+    if(ambientRun&&Math.hypot(n.pos.x-heroPos.x,n.pos.z-heroPos.z)<(quality===0?16:quality===1?22:28))animateCharacter(n.parts,t,sp,0,"",Math.max(dt,adt)); /* NPC jauh: pose dilewati */
   });
 
   /* lingkungan hidup */
@@ -11832,7 +11835,7 @@ function animate(now){
       ((pn&&pn.textContent&&pn.textContent!=="Desa Kakang")?" • "+pn.textContent:"");
     if(wantHero!==heroBuiltFor)buildHero();
   }
-  if(hudTimer>(quality===0?1.0:quality===1?0.65:0.34)){
+  if(hudTimer>(quality===0?1.4:quality===1?0.9:0.4)){
     hudTimer=0;updateHUD();drawMinimap();updateZoneChip();
     nearTarget=nearestTarget();
     var jb=$("jelJumpBtn"),sb=$("jelSpinBtn"),db=$("jelDashBtn");
@@ -24968,7 +24971,10 @@ body.dk-social-near #dkTirtaBtn{display:none!important}
      dungeon/terbang bersih, boss tidak tabrakan caption. -->
 <style id="dkAuditVisual20261216">
 body:has(#jelajahRoot.open) .toast{bottom:calc(var(--dk-edge-b,6px) + 240px)!important;max-width:min(92vw,calc(100dvw - 120px))!important;z-index:98!important}
-#dkPanelBackdrop,#dkKotaBackdrop,#dkDHBackdrop{z-index:41!important}
+#dkPanelBackdrop{z-index:15!important}#dkKotaBackdrop,#dkDHBackdrop{z-index:14!important}
+#jelWorldMap{z-index:25!important}#jelMinimapWrap{z-index:9;touch-action:manipulation}
+#jelWorldCanvas{max-height:34dvh;object-fit:contain}
+body:has(#jelActionBtn.show) #dkAktBtn{display:none!important}
 body:has(#dkTirtaBtn.show) #jelActionBtn{display:none!important}
 body:has(#dkKotaBtn.show) #dkAktBtn{display:none!important}
 body:has(#dkPemandianBtn.show) #dkAktBtn{display:none!important}
@@ -24984,6 +24990,6 @@ body.dk-boss-active #dkSocialCaption{display:none!important}
 <script id="dkAuditVisual20261216Script">
 (function(){var m=document.querySelector('meta[name="dk-build"]');if(m)m.setAttribute("content","audit-visual-20261216");window.__dkBuild="audit-visual-20261216";})();
 </script>
-<script id="dkDesaSebelahBuild">window.__dkBuild="desa-sebelah-20261216";var __m=document.querySelector('meta[name="dk-build"]');if(__m)__m.setAttribute("content","desa-sebelah-20261216");</script>
+<script id="dkDesaSebelahBuild">window.__dkBuild="fix-nyebrang-20261216";var __m=document.querySelector('meta[name="dk-build"]');if(__m)__m.setAttribute("content","fix-nyebrang-20261216");</script>
 </body>
 </html>
